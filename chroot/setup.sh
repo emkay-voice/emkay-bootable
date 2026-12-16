@@ -76,7 +76,13 @@ sed -i 's/^127\.0\.1\.1.*/127.0.1.1\temkay/' /etc/hosts
 grep -q '^127\.0\.1\.1' /etc/hosts || echo -e "127.0.1.1\temkay" >> /etc/hosts
 # ssh is off until it is turned on: in the control panel, or by Raspberry
 # Pi Imager (OS customisation → Services)
-systemctl disable ssh.service ssh.socket 2>/dev/null || true
+systemctl disable ssh.service ssh.socket || true
+find /etc/systemd/system -type l \( -name ssh.service -o -name ssh.socket -o -name sshd.service \) -print -delete
+for u in ssh.service ssh.socket; do
+	state=$(systemctl is-enabled "$u" 2>&1 || true)
+	echo "$u: $state"
+	[ "$state" != enabled ] || { echo "ssh is still on" >&2; exit 1; }
+done
 
 if [ "$KIND" = mark2 ]; then
 step "The SJ201 board, in the kernel (leds-sj201-dkms)"
