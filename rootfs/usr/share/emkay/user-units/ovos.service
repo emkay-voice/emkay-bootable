@@ -1,0 +1,13 @@
+# OpenVoiceOS, the way ovos-installer and raspOVOS run it: user services of
+# emkay under this one. `systemctl --user restart ovos` restarts all of it.
+[Unit]
+Description=Open Voice OS – Emkay
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/true
+RemainAfterExit=yes
+
+[Install]
+WantedBy=default.target

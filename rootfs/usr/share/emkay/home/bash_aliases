@@ -1,0 +1,9 @@
+# OpenVoiceOS' shortcuts, the same as on raspOVOS
+# (OpenVoiceOS/raspOVOS overlays/base_ovos/home/ovos/.bash_aliases)
+
+# follow OVOS' logs (not the bus's: too much)
+alias ologs='tail -f $(ls ~/.local/state/mycroft/*.log 2>/dev/null | grep -v "/bus.log$")'
+
+# OVOS' services, and starting them again
+alias ovos-status="systemctl --user list-units | grep ovos"
+alias ovos-restart="systemctl --user restart ovos"

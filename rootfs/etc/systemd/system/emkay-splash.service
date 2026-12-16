@@ -1,0 +1,21 @@
+# Emkay's start screen from the first second: its eyes and its name on the
+# screen while Linux starts, instead of text (as raspOVOS shows its splash).
+# Emkay's screen (emkay-screen) takes over with the same picture, moving,
+# until Emkay is ready.
+[Unit]
+Description=Emkay – the start screen
+DefaultDependencies=no
+After=local-fs.target
+ConditionPathExists=/dev/fb0
+ConditionVirtualization=!container
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/fbi -d /dev/fb0 -T 1 --noverbose -a /usr/share/emkay/splash.png
+StandardInput=tty
+StandardOutput=tty
+TTYPath=/dev/tty1
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

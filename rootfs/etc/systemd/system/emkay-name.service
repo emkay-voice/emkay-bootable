@@ -6,7 +6,7 @@ ConditionPathExists=!/var/lib/emkay/name
 # this can run early: before the network asks DHCP, before avahi announces
 # the name, and before the setup Wi-Fi is named
 After=local-fs.target cloud-init-local.service
-Before=avahi-daemon.service NetworkManager.service emkay.target emkay-wifi.service
+Before=avahi-daemon.service NetworkManager.service emkay-wifi.service user@1000.service
 
 [Service]
 Type=oneshot

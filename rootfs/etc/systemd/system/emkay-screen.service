@@ -1,10 +1,10 @@
 # Emkay's face on the Mark II's screen: Chromium in kiosk mode under cage,
 # on the first console. It talks to ovos-gui through the core bus (the
-# legacy protocol bridged in the page, as Emkay in a browser does).
+# legacy protocol bridged in the page, as Emkay in a browser does). Until
+# Emkay is ready it shows Emkay's start screen (starting.html).
 [Unit]
 Description=Emkay – the face on the screen
-PartOf=emkay.target
-After=emkay-screen-files.service ovos-gui.service systemd-user-sessions.service user@1000.service
+After=emkay-screen-files.service systemd-user-sessions.service user@1000.service emkay-splash.service
 Wants=emkay-screen-files.service
 Conflicts=getty@tty1.service
 ConditionVirtualization=!container
@@ -28,4 +28,4 @@ Restart=always
 RestartSec=3s
 
 [Install]
-WantedBy=emkay.target
+WantedBy=multi-user.target

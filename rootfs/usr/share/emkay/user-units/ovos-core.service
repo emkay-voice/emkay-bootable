@@ -1,0 +1,18 @@
+[Unit]
+Description=Open Voice OS – core (skills)
+PartOf=ovos.service
+Requires=ovos.service ovos-messagebus.service ovos-phal.service ovos-audio.service
+After=ovos.service ovos-messagebus.service ovos-phal.service ovos-audio.service
+
+[Service]
+WorkingDirectory=%h/.venvs/ovos
+ExecStart=%h/.venvs/ovos/bin/ovos-core
+ExecReload=/usr/bin/kill -s HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=10min
+
+[Install]
+WantedBy=ovos.service
+# raspOVOS calls it ovos-skills: both names work
+Alias=ovos-skills.service

@@ -1,9 +1,0 @@
-# Emkay: OpenVoiceOS with Emkay's skills, its screen and the control panel.
-# `systemctl restart emkay.target` restarts all of it.
-[Unit]
-Description=Emkay
-Wants=ovos-messagebus.service ovos-core.service ovos-audio.service ovos-media.service ovos-listener.service ovos-phal.service ovos-phal-admin.service ovos-gui.service emkay-panel.service emkay-screen-files.service emkay-screen.service
-After=network-online.target
-
-[Install]
-WantedBy=multi-user.target

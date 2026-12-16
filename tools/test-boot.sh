@@ -5,8 +5,10 @@
 #   - ovos-core says its skills are loaded (mycroft.skills.is_ready)
 #   - the control panel answers (80)
 #   - the screen's files are served (8099)
-# The hardware services (listener, screen, board) do not start in a
-# container: there is no microphone and no screen (ConditionVirtualization).
+# The hardware services (listener, screen, board, start screen) do not start
+# in a container: there is no microphone and no screen
+# (ConditionVirtualization). OVOS runs as emkay's user services, so the
+# checks ask emkay's service manager (systemctl --user -M emkay@).
 #
 #
 # The system starts on an overlay: what its first start writes (machine-id,
@@ -92,11 +94,28 @@ for u in ssh userconfig user@1000 emkay-name; do
 	echo "----- $u"
 	in_it journalctl -b -u "$u" --no-pager -n 25 -o cat || true
 done
-for u in ovos-core ovos-messagebus emkay-panel ovos-audio ovos-media ovos-phal ovos-gui; do
-	echo "----- $u"
-	in_it journalctl -b -u "$u" --no-pager -n 40 -o cat || true
+# OpenVoiceOS: emkay's user services under ovos.service, as ovos-installer
+# and raspOVOS run them
+log "OpenVoiceOS' services (systemctl --user, as emkay):"
+in_it systemctl --user -M emkay@ list-units --all --plain --no-legend 'ovos*' || true
+for u in ovos ovos-messagebus ovos-core ovos-phal ovos-audio ovos-media ovos-gui-websocket; do
+	state=$(in_it systemctl --user -M emkay@ is-active "$u.service" 2>/dev/null | tr -d '\r')
+	[ "$state" = active ] || { log "$u: $state"; ok=0; }
 done
-in_it bash -c 'journalctl -b -u ovos-core -o cat --no-pager | grep -c "loaded successfully"' || true
+# raspOVOS' name for the skills works too
+in_it systemctl --user -M emkay@ is-active ovos-skills.service >/dev/null 2>&1 || { log "ovos-skills.service is not an alias of ovos-core"; ok=0; }
+for u in ovos-core ovos-messagebus ovos-audio ovos-media ovos-phal ovos-gui-websocket; do
+	echo "----- $u"
+	in_it journalctl -b _SYSTEMD_USER_UNIT=$u.service --no-pager -n 40 -o cat || true
+done
+for u in emkay-panel ovos-phal-admin; do
+	echo "----- $u"
+	in_it journalctl -b -u "$u" --no-pager -n 30 -o cat || true
+done
+# Emkay's terminal answers, as emkay
+in_it runuser -l emkay -c '/usr/local/bin/emkay -c "echo emkay-terminal answers"' | grep -q "emkay-terminal answers" \
+	&& log "emkay-terminal: ok" || { log "emkay-terminal did not answer"; ok=0; }
+log "skills loaded: $(in_it bash -c 'journalctl -b _SYSTEMD_USER_UNIT=ovos-core.service -o cat --no-pager | grep -c "loaded successfully"' | tr -d '\r')"
 
 machinectl poweroff "$NAME" 2>/dev/null || kill $NSPAWN
 for _ in $(seq 60); do kill -0 $NSPAWN 2>/dev/null || break; sleep 1; done

@@ -1,0 +1,19 @@
+[Unit]
+Description=Open Voice OS – listener
+PartOf=ovos.service
+Requires=ovos.service ovos-messagebus.service ovos-core.service ovos-phal.service
+After=ovos.service ovos-messagebus.service ovos-core.service ovos-phal.service
+# a container (the image's boot test) has no microphone
+ConditionVirtualization=!container
+
+[Service]
+WorkingDirectory=%h/.venvs/ovos
+ExecStart=%h/.venvs/ovos/bin/ovos-dinkum-listener
+ExecReload=/usr/bin/kill -s HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=5min
+
+[Install]
+WantedBy=ovos.service
+

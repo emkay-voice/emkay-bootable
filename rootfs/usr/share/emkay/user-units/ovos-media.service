@@ -1,0 +1,17 @@
+[Unit]
+Description=Open Voice OS – media (music, radio, podcasts)
+PartOf=ovos.service
+Requires=ovos.service ovos-messagebus.service
+After=ovos.service ovos-messagebus.service pipewire.service
+Wants=pipewire.service
+
+[Service]
+WorkingDirectory=%h/.venvs/ovos
+ExecStart=%h/.venvs/ovos/bin/ovos-media
+ExecReload=/usr/bin/kill -s HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=ovos.service
+

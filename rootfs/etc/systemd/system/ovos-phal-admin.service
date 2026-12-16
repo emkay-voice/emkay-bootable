@@ -1,8 +1,9 @@
+# OpenVoiceOS' admin PHAL, as root (as ovos-installer runs it): ssh on and
+# off, reboot, the clock (ovos-PHAL-plugin-system). The rest of OVOS is
+# emkay's user services (systemctl --user status ovos).
 [Unit]
-Description=Emkay – the device's admin side (ovos-PHAL admin: ssh, reboot, time)
-PartOf=emkay.target
-After=ovos-messagebus.service
-Requires=ovos-messagebus.service
+Description=Open Voice OS – PHAL admin (ssh, reboot, time)
+After=network.target user@1000.service
 
 [Service]
 # root, on emkay's virtualenv: no bytecode of root's among emkay's packages
@@ -15,4 +16,4 @@ Restart=on-failure
 RestartSec=5s
 
 [Install]
-WantedBy=emkay.target
+WantedBy=multi-user.target

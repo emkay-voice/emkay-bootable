@@ -1,0 +1,47 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emkay</title>
+<!-- Emkay's start screen on its own screen, the same as Emkay's in a browser
+     (emkay web/index.html, .boot): the eyes turning, the name, a bar. It asks
+     the bus whether Emkay's skills are ready, and then shows the face. -->
+<style>
+  html, body { background: #000; margin: 0; height: 100%; overflow: hidden; cursor: none;
+    font-family: system-ui, sans-serif; color: #fff; }
+  .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 14px; text-align: center; }
+  .boot h1 { font-weight: 300; letter-spacing: .3em; margin: 0; font-size: 28px; }
+  .boot-face { display: flex; gap: 60px; margin-bottom: 18px; }
+  .boot-face span { width: 54px; height: 54px; border-radius: 50%; border: 6px solid #555;
+    border-top-color: #fff; animation: spin 1.6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bar { width: 220px; height: 4px; background: #222; border-radius: 2px; overflow: hidden; }
+  .bar div { height: 100%; width: 30%; background: #22a7f0; animation: go 1.8s ease-in-out infinite; }
+  @keyframes go { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+</style></head>
+<body>
+<div class="boot">
+  <div class="boot-face" aria-hidden="true"><span></span><span></span></div>
+  <h1>Emkay</h1>
+  <div class="bar"><div></div></div>
+</div>
+<script>
+const FACE = "/?legacy=ws://127.0.0.1:8181/core&face=emkay";
+function ask() {
+  let ws;
+  try { ws = new WebSocket("ws://127.0.0.1:8181/core"); } catch (e) { return setTimeout(ask, 2000); }
+  const again = () => { try { ws.close(); } catch (e) {} setTimeout(ask, 2000); };
+  ws.onopen = () => ws.send(JSON.stringify({ type: "mycroft.skills.is_ready", data: {}, context: {} }));
+  ws.onmessage = (m) => {
+    try {
+      const msg = JSON.parse(m.data);
+      if (msg.type === "mycroft.skills.is_ready.response") {
+        if (msg.data && msg.data.status) { ws.close(); location.replace(FACE); } else again();
+      }
+    } catch (e) {}
+  };
+  ws.onerror = again;
+  setTimeout(() => { if (ws.readyState !== 3) again(); }, 6000);
+}
+ask();
+</script>
+</body></html>

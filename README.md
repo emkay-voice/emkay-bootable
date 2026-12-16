@@ -62,8 +62,10 @@ house don't clash, and the same Mark II or Pi gets the same name again when
 it is written anew. The digits are in the setup Wi-Fi's name too. A name
 set in Imager is kept as it is.
 
-On a Mark II the light ring fills as it starts and turns green when Emkay
-is ready; then Emkay's face is on the screen. The first start takes a few
+From the first second the screen shows Emkay's start screen – its eyes and
+its name, as Emkay in a browser does – and the face comes when Emkay is
+ready to answer. On a Mark II the light ring fills as it starts and turns
+green at the same moment. The first start takes a few
 minutes longer, while the system grows into the whole stick or card. A Mark
 II devkit starts once more by itself the first time (it gets its own
 board's drivers).
@@ -94,8 +96,25 @@ which asks you to choose a new one. Log in on the Mark II itself (a keyboard,
 Ctrl+Alt+F2) or – once SSH is turned on, in the control panel or in Imager –
 over the network: `ssh emkay@emkay-NNNN.local`.
 
-`ovos-tui-client` lets you type to Emkay and see what it hears and answers.
-Its services are `emkay.target` (`sudo systemctl restart emkay.target`).
+Inside, it is **OpenVoiceOS the way ovos-installer and raspOVOS set it up** –
+what you know from OVOS works here:
+
+| | |
+|---|---|
+| `systemctl --user restart ovos` | start OVOS again (all of it) |
+| `systemctl --user status ovos-core` | one service: `ovos-messagebus`, `ovos-core` (also `ovos-skills`, as on raspOVOS), `ovos-audio`, `ovos-media`, `ovos-listener`, `ovos-phal`, `ovos-gui-websocket` |
+| `ologs` · `ovos-status` · `ovos-restart` | raspOVOS' shortcuts |
+| `ovos-logs`, `ovos-listen`, `ovos-say-to`, `ovos-config`, `ovos-tui` | OVOS' own tools, on the PATH |
+
+They run as emkay's user services under `ovos.service`; only the admin
+PHAL (ssh, reboot, the clock) runs as root, `sudo systemctl status
+ovos-phal-admin`. Emkay's own parts are system services: `emkay-screen`
+(the face), `emkay-panel` (the control panel), `emkay-wifi`, `emkay-name`,
+`emkay-splash` and, on a Mark II, `emkay-board`.
+
+And Emkay's terminal: type **`emkay`** – the same terminal as in Emkay in a
+browser and on Emkay Home ([emkay-terminal](https://github.com/emkay-voice/terminal)):
+`ologs`, `xray`, the skills, the bus.
 
 ## What's inside
 

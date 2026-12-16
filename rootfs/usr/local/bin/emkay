@@ -1,0 +1,6 @@
+#!/bin/sh
+# Emkay's terminal (emkay-terminal): the same as in Emkay in a browser and on
+# Emkay Home – ologs, xray, skills, the bus, OVOS' own tools.
+#   emkay               the terminal
+#   emkay -c "ologs -f" one command line
+exec /home/emkay/.venvs/ovos/bin/emkay-terminal "$@"

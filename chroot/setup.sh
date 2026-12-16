@@ -41,7 +41,7 @@ apt-get install -y -q --no-install-recommends \
 	alsa-utils sox libsox-fmt-all mpv ffmpeg espeak-ng \
 	pipewire pipewire-alsa pipewire-pulse wireplumber \
 	cage chromium fonts-noto-color-emoji fonts-dejavu-core \
-	i2c-tools avahi-daemon python3-qrcode
+	i2c-tools avahi-daemon python3-qrcode fbi
 if [ "$KIND" = mark2 ]; then
 	apt-get install -y -q --no-install-recommends dkms device-tree-compiler linux-headers-rpi-v8
 fi
@@ -77,6 +77,26 @@ touch /var/lib/systemd/linger/$USER_NAME
 grep -q 'pam_succeed_if.so user = emkay' /etc/pam.d/systemd-user ||
 	sed -i '1i # Emkay: emkay'"'"'s user manager (PipeWire) also before the first login changes the password\naccount sufficient pam_succeed_if.so user = emkay quiet' /etc/pam.d/systemd-user
 head -3 /etc/pam.d/systemd-user
+
+step "OpenVoiceOS' services, the OVOS way"
+# as ovos-installer and raspOVOS run them: emkay's user services under
+# ovos.service (systemctl --user restart ovos), started without a login
+UNITS=$HOME_DIR/.config/systemd/user
+install -d -o $USER_NAME -g $USER_NAME $HOME_DIR/.config $UNITS $UNITS/default.target.wants $UNITS/ovos.service.wants
+install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/*.service $UNITS/
+ln -sf ../ovos.service $UNITS/default.target.wants/ovos.service
+for u in ovos-messagebus ovos-phal ovos-audio ovos-media ovos-core ovos-listener ovos-gui-websocket; do
+	ln -sf ../$u.service $UNITS/ovos.service.wants/$u.service
+done
+# raspOVOS' name for the skills
+ln -sf ovos-core.service $UNITS/ovos-skills.service
+chown -h $USER_NAME: $UNITS/default.target.wants/* $UNITS/ovos.service.wants/* $UNITS/ovos-skills.service
+# raspOVOS' shortcuts (ologs, ovos-status, ovos-restart); Debian's .bashrc
+# reads .bash_aliases
+install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/home/bash_aliases $HOME_DIR/.bash_aliases
+# Emkay's welcome (/etc/profile.d/emkay.sh) instead of Debian's
+: > /etc/motd
+chmod -x /etc/update-motd.d/10-uname 2>/dev/null || true
 
 step "The name and ssh"
 # "emkay" only until the first start: then emkay-NNNN, the device's own
@@ -185,6 +205,7 @@ step "Emkay's wake word and screen"
 install -D -m 644 $B/hey_emkay_v0.1.onnx /usr/share/emkay/wakewords/hey_emkay_v0.1.onnx
 rm -rf /usr/share/emkay/screen
 cp -a $B/screen /usr/share/emkay/screen
+cp /usr/share/emkay/start/starting.html /usr/share/emkay/screen/starting.html
 chmod -R a+rX /usr/share/emkay
 
 step "OpenVoiceOS with Emkay's skills"
@@ -250,11 +271,21 @@ EOF
 
 step "Services"
 if [ "$KIND" = mark2 ]; then systemctl enable emkay-board.service; fi
-systemctl enable emkay.target \
-	ovos-messagebus.service ovos-core.service ovos-audio.service ovos-media.service \
-	ovos-listener.service ovos-phal.service ovos-phal-admin.service ovos-gui.service \
+# OVOS itself is emkay's user services (above); these are the system's: the
+# admin PHAL, and Emkay's own parts
+systemctl enable ovos-phal-admin.service \
 	emkay-panel.service emkay-screen-files.service emkay-screen.service \
-	emkay-wifi.service emkay-name.service
+	emkay-wifi.service emkay-name.service emkay-splash.service
+
+step "A quiet start"
+# Emkay's start screen (emkay-splash) instead of Linux's text: the kernel's
+# messages go to the third console, no logo, no cursor
+CMDLINE=/boot/firmware/cmdline.txt
+sed -i 's/console=tty1/console=tty3/' "$CMDLINE"
+for opt in quiet loglevel=3 logo.nologo vt.global_cursor_default=0 consoleblank=0; do
+	grep -qw "$opt" "$CMDLINE" || sed -i "1s/\$/ $opt/" "$CMDLINE"
+done
+cat "$CMDLINE"
 # the screen's console is tty1; logging in is on tty2 (Ctrl+Alt+F2)
 systemctl enable getty@tty2.service 2>/dev/null || true
 

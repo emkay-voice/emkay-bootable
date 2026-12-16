@@ -2,7 +2,7 @@
 Description=Emkay – which Mark II board this is (once)
 ConditionPathExists=!/var/lib/emkay/board
 After=local-fs.target
-Before=emkay.target
+Before=user@1000.service
 ConditionVirtualization=!container
 
 [Service]
