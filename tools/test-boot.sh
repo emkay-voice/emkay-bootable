@@ -124,32 +124,50 @@ in_it runuser -l emkay -c '/usr/local/bin/emkay -c "echo emkay-terminal answers"
 # (ovos-tui --run all), as on any OVOS device. It says, it doesn't stop the
 # build (yet): two skills that want the same sentence are a finding, the
 # same as Emkay's nightly routing report (emkay#212).
-if [ "$ok" = 1 ] && [ -n "${REPORT_DIR:-}" ]; then
+memory() {
+	in_it bash -c '
+		echo "| MB | process |"; echo "|---:|---|"
+		ps -u emkay -o rss=,args= --sort=-rss | head -15 | awk "{ mb=\$1/1024; \$1=\"\"; printf \"| %.0f | %s |\\n\", mb, substr(\$0, 2, 90) }"
+		ps -u emkay -o rss= | awk "{ s+=\$1 } END { printf \"\\nAll of emkay'"'"'s processes: **%.0f MB**\\n\", s/1024 }"
+		ps -o rss= -p "$(pgrep -d, -f ovos_PHAL_admin)" 2>/dev/null | awk "{ s+=\$1 } END { printf \"The admin PHAL (root): %.0f MB\\n\", s/1024 }"
+		free -m | awk "/^Mem/ { printf \"The whole container: %s MB used\\n\", \$3 }"
+	' 2>/dev/null
+}
+# Emkay just started, before any sentence
+if [ -n "${REPORT_DIR:-}" ]; then
 	mkdir -p "$REPORT_DIR"
+	{ echo "## Just started"; echo; memory; } > "$REPORT_DIR/memory.md"
+fi
+if [ "$ok" = 1 ] && [ -n "${REPORT_DIR:-}" ]; then
 	for lang in ${ROUTING_LANGS:-en-us}; do
-		log "routing ($lang): ovos-tui --run all"
-		in_it runuser -l emkay -c "timeout 1800 ovos-tui --run all --lang $lang --output /tmp/routing-$lang --report -" \
-			> "$REPORT_DIR/routing-$lang.report.json" 2> "$REPORT_DIR/routing-$lang.log"
-		rc=$?
+		# Each language on a freshly started ovos-core, in pieces of 20
+		# minutes: a skill that hangs costs one piece, not the run - the
+		# skills start again and the run goes on where it was (--resume).
+		resume=""
+		for piece in 1 2; do
+			as_emkay systemctl --user restart ovos-core >/dev/null 2>&1
+			sleep 5
+			in_it /usr/local/bin/emkay-wait-ready 600 >/dev/null 2>&1
+			log "routing ($lang, piece $piece): ovos-tui --run all $resume"
+			in_it runuser -l emkay -c "timeout 1200 ovos-tui --run all --lang $lang --output /tmp/routing-$lang --report - $resume" \
+				> "$REPORT_DIR/routing-$lang.report.json" 2>> "$REPORT_DIR/routing-$lang.log"
+			rc=$?
+			[ "$rc" = 124 ] || break
+			resume="--resume"
+		done
 		in_it bash -c "cat /tmp/routing-$lang/*.md" > "$REPORT_DIR/routing-$lang.md" 2>/dev/null
 		log "routing ($lang): exit $rc – $(tail -n 3 "$REPORT_DIR/routing-$lang.log" | tr -d '\r' | tr '\n' ' ')"
 	done
 fi
 
 # How much memory Emkay takes (a Mark II has 2 GB): each OVOS service and
-# Emkay's own, after the start and after the routing run's sentences. No
-# screen in a container: Chromium's share is not in it.
+# Emkay's own, just after the start (above) and after the routing run's
+# sentences. No screen in a container: Chromium's share is not in it.
 if [ -n "${REPORT_DIR:-}" ]; then
-	mkdir -p "$REPORT_DIR"
-	in_it bash -c '
-		echo "| MB | process |"; echo "|---:|---|"
-		ps -u emkay -o rss=,args= --sort=-rss | head -15 | awk "{ mb=\$1/1024; \$1=\"\"; printf \"| %.0f | %s |\\n\", mb, substr(\$0, 2, 90) }"
-		ps -u emkay -o rss= | awk "{ s+=\$1 } END { printf \"\\nAll of emkay'"'"'s processes: **%.0f MB**\\n\", s/1024 }"
-		ps -o rss= -p "$(pgrep -d, -f ovos_PHAL_admin)" 2>/dev/null | awk "{ s+=\$1 } END { printf \"The admin PHAL (root): %.0f MB\\n\", s/1024 }"
-		echo
-		echo "Not in it: the listener (no microphone in a container) with its wake word, VAD and speech recognition model, and the screen (Chromium)."
-	' > "$REPORT_DIR/memory.md" 2>/dev/null
-	log "memory: $(grep -o 'All of.*' "$REPORT_DIR/memory.md")"
+	{ echo; echo "## After the routing run"; echo; memory; echo
+	  echo "Not in it: the listener (no microphone in a container) with its wake word, VAD and speech recognition model, and the screen (Chromium)."
+	} >> "$REPORT_DIR/memory.md"
+	log "memory: $(grep -o 'All of.*' "$REPORT_DIR/memory.md" | tr '\n' ' ')"
 fi
 
 log "skills loaded: $(in_it bash -c 'journalctl -b _SYSTEMD_USER_UNIT=ovos-core.service -o cat --no-pager | grep -c "loaded successfully"' | tr -d '\r')"

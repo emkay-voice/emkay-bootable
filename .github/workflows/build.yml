@@ -32,7 +32,7 @@ permissions:
 jobs:
   image:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 150
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
