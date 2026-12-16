@@ -139,11 +139,13 @@ chown -R $USER_NAME: $HOME_DIR
 runuser -u $USER_NAME -- bash -euo pipefail <<EOF
 cd $HOME_DIR
 python3 -m venv $VENV
-$VENV/bin/pip install -q -U pip uv
-# --prerelease=allow: OVOS' alpha channel, as Emkay is built (pip --pre)
-$VENV/bin/uv pip install --python $VENV/bin/python --prerelease=allow -r /tmp/main.txt
-$VENV/bin/uv pip install --python $VENV/bin/python --prerelease=allow --no-deps -r /tmp/nodeps.txt
-$VENV/bin/uv pip freeze --python $VENV/bin/python > $HOME_DIR/.venvs/ovos-packages.txt
+$VENV/bin/pip install -q -U pip wheel
+# pip --pre: OVOS' alpha channel, the same way Emkay's own packages are built
+# (pip resolves them as Emkay's build does; another resolver can settle on
+# different, much older versions)
+$VENV/bin/pip install --pre --progress-bar off -r /tmp/main.txt
+$VENV/bin/pip install --pre --progress-bar off --no-deps -r /tmp/nodeps.txt
+$VENV/bin/pip freeze > $HOME_DIR/.venvs/ovos-packages.txt
 EOF
 echo "$(grep -c . $HOME_DIR/.venvs/ovos-packages.txt) packages installed"
 
@@ -202,5 +204,5 @@ step "What this image is"
 step "Tidy"
 apt-get clean
 rm -rf /var/lib/apt/lists/* /tmp/main.txt /tmp/nodeps.txt /tmp/emkay-hello.wav
-rm -rf $HOME_DIR/.cache/pip $HOME_DIR/.cache/uv /root/.cache
+rm -rf $HOME_DIR/.cache/pip /root/.cache
 echo "done"
