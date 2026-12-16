@@ -111,6 +111,18 @@ if [ "${TEST:-0}" = 1 ]; then
 	"$HERE/tools/test-boot.sh" "$MNT"
 fi
 
+step "Nothing of a first start in it"
+# each device starts for the first time on its own: its own machine-id, ssh
+# host keys and name
+bad=0
+mid=$(cat "$MNT/etc/machine-id" 2>/dev/null || true)
+case "$mid" in ""|uninitialized) echo "machine-id: empty, as it should be" ;; *) echo "machine-id is set: $mid"; bad=1 ;; esac
+for f in "$MNT"/etc/ssh/ssh_host_*_key "$MNT/var/lib/emkay/name" "$MNT/var/lib/emkay/board"; do
+	[ -e "$f" ] && { echo "left from a start: ${f#$MNT}"; bad=1; }
+done
+[ "$(cat "$MNT/etc/hostname")" = emkay ] || { echo "hostname is not emkay: $(cat "$MNT/etc/hostname")"; bad=1; }
+[ "$bad" = 0 ] || exit 1
+
 step "Pack it"
 umount "$MNT/boot/firmware"; umount "$MNT"
 # unused space as zeros, so it packs small

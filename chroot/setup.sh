@@ -79,6 +79,8 @@ grep -q 'pam_succeed_if.so user = emkay' /etc/pam.d/systemd-user ||
 head -3 /etc/pam.d/systemd-user
 
 step "The name and ssh"
+# "emkay" only until the first start: then emkay-NNNN, the device's own
+# (emkay-name), unless Imager gave it a name
 echo emkay > /etc/hostname
 sed -i 's/^127\.0\.1\.1.*/127.0.1.1\temkay/' /etc/hosts
 grep -q '^127\.0\.1\.1' /etc/hosts || echo -e "127.0.1.1\temkay" >> /etc/hosts
@@ -252,7 +254,7 @@ systemctl enable emkay.target \
 	ovos-messagebus.service ovos-core.service ovos-audio.service ovos-media.service \
 	ovos-listener.service ovos-phal.service ovos-phal-admin.service ovos-gui.service \
 	emkay-panel.service emkay-screen-files.service emkay-screen.service \
-	emkay-wifi.service
+	emkay-wifi.service emkay-name.service
 # the screen's console is tty1; logging in is on tty2 (Ctrl+Alt+F2)
 systemctl enable getty@tty2.service 2>/dev/null || true
 

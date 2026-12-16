@@ -6,7 +6,8 @@
 # screen shows a QR code for it. A phone that scans it joins, and the page
 # there (any address – the phone shows it by itself as the network's sign-in
 # page) lists the networks the device can see. The one chosen is joined; if
-# that does not reach the internet, the page says so and asks again.
+# that does not reach the internet, the page says so and asks again. The
+# setup Wi-Fi is "Emkay setup NNNN" – the digits of the device's name.
 #
 # While it asks, the page has port 80 (the control panel waits) and the
 # screen shows /screen of it. Run by emkay-wifi.service.
@@ -15,6 +16,11 @@ STATUS=/run/emkay-wifi.json
 CHOICE=/run/emkay-wifi-choice
 SCREEN_URL=/run/emkay-screen.url
 AP=emkay-setup
+# the setup Wi-Fi carries the device's digits (emkay-name), so two Emkays
+# being set up at once are told apart: "Emkay setup 4821"
+NAME=$(hostname)
+case "$NAME" in emkay-[0-9][0-9][0-9][0-9]) SSID="Emkay setup ${NAME#emkay-}" ;; *) SSID="Emkay setup" ;; esac
+echo "$SSID" > /run/emkay-wifi.ssid
 log() { echo "emkay-wifi: $*"; }
 
 online() { # seconds: wait until the internet answers
@@ -46,13 +52,13 @@ mkdir -p /etc/NetworkManager/dnsmasq-shared.d
 echo "address=/#/10.42.0.1" > /etc/NetworkManager/dnsmasq-shared.d/emkay-setup.conf
 
 networks() {
-	nmcli -t -f SSID,SIGNAL,SECURITY device wifi list --rescan yes 2>/dev/null | python3 -c '
-import json, sys
+	nmcli -t -f SSID,SIGNAL,SECURITY device wifi list --rescan yes 2>/dev/null | SSID="$SSID" python3 -c '
+import json, os, sys
 seen = {}
 for line in sys.stdin:
     ssid, signal, security = (line.rstrip("\n").replace("\\:", "\0").split(":") + ["", ""])[:3]
     ssid = ssid.replace("\0", ":")
-    if ssid and ssid != "Emkay setup" and (ssid not in seen or int(signal or 0) > seen[ssid]["signal"]):
+    if ssid and ssid != os.environ["SSID"] and (ssid not in seen or int(signal or 0) > seen[ssid]["signal"]):
         seen[ssid] = {"ssid": ssid, "signal": int(signal or 0), "open": security in ("", "--")}
 print(json.dumps(sorted(seen.values(), key=lambda n: -n["signal"])[:20]))'
 }
@@ -68,7 +74,7 @@ while :; do
 	printf '{"step": "wifi", "error": %s, "networks": %s}\n' "$error" "$(networks || echo '[]')" > "$STATUS"
 	rm -f "$CHOICE"
 	nmcli connection delete "$AP" >/dev/null 2>&1
-	nmcli connection add type wifi ifname wlan0 con-name "$AP" autoconnect no ssid "Emkay setup" \
+	nmcli connection add type wifi ifname wlan0 con-name "$AP" autoconnect no ssid "$SSID" \
 		802-11-wireless.mode ap ipv4.method shared ipv4.addresses 10.42.0.1/24 >/dev/null
 	nmcli connection up "$AP" >/dev/null || { sleep 30; continue; }
 	log "the setup Wi-Fi is up: waiting for a network to join"
@@ -88,7 +94,7 @@ sys.exit(subprocess.run(args, stdout=subprocess.DEVNULL).returncode)' "$CHOICE" 
 	error=true
 done
 
-rm -f "$CHOICE" "$STATUS" "$SCREEN_URL" /etc/NetworkManager/dnsmasq-shared.d/emkay-setup.conf
+rm -f "$CHOICE" "$STATUS" "$SCREEN_URL" /run/emkay-wifi.ssid /etc/NetworkManager/dnsmasq-shared.d/emkay-setup.conf
 kill $SERVER 2>/dev/null
 systemctl start emkay-panel.service
 systemctl try-restart emkay-screen.service

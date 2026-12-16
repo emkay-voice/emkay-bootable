@@ -3,7 +3,7 @@
   /          for the phone: the Wi-Fis Emkay can see, and a password
   /screen    for Emkay's own screen: the QR code that joins the setup Wi-Fi
   /status    how far it is (/run/emkay-wifi.json), and Emkay's language
-  /qr.svg    the QR code: WIFI:T:nopass;S:Emkay setup;;
+  /qr.svg    the QR code that joins it: WIFI:T:nopass;S:Emkay setup NNNN;;
   /i18n.js   the texts, in Emkay's languages
   POST /wifi {"ssid", "password"}: the one to join
 
@@ -18,7 +18,22 @@ from pathlib import Path
 HERE = Path(__file__).parent
 STATUS = Path("/run/emkay-wifi.json")
 CHOICE = Path("/run/emkay-wifi-choice")
-QR_TEXT = "WIFI:T:nopass;S:Emkay setup;;"
+import socket
+
+
+def ssid():
+    """The setup Wi-Fi's name (emkay-wifi writes it)."""
+    try:
+        return Path("/run/emkay-wifi.ssid").read_text().strip() or "Emkay setup"
+    except OSError:
+        return "Emkay setup"
+
+
+def wifi_qr_text():
+    name = ssid()
+    for c in "\\;,:\"":
+        name = name.replace(c, "\\" + c)
+    return f"WIFI:T:nopass;S:{name};;"
 
 
 def language():
@@ -36,7 +51,7 @@ def language():
 def qr_svg():
     import qrcode
     import qrcode.image.svg
-    img = qrcode.make(QR_TEXT, image_factory=qrcode.image.svg.SvgPathFillImage, border=2)
+    img = qrcode.make(wifi_qr_text(), image_factory=qrcode.image.svg.SvgPathFillImage, border=2)
     out = io.BytesIO()
     img.save(out)
     return out.getvalue()
@@ -51,6 +66,8 @@ class Page(http.server.BaseHTTPRequestHandler):
             except (OSError, ValueError):
                 status = {"step": "wifi", "networks": []}
             status["lang"] = language()
+            status["ssid"] = ssid()
+            status["address"] = f"http://{socket.gethostname()}.local"
             body, kind = json.dumps(status).encode(), "application/json"
         elif path == "/qr.svg":
             body, kind = qr_svg(), "image/svg+xml"

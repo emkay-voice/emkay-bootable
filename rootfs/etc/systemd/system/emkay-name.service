@@ -1,0 +1,16 @@
+# Each Emkay its own name on the network, emkay-NNNN (emkay-name), once.
+[Unit]
+Description=Emkay – its own name on the network (once)
+ConditionPathExists=!/var/lib/emkay/name
+# Imager's settings are read from user-data directly (a hostname: line), so
+# this can run early: before the network asks DHCP, before avahi announces
+# the name, and before the setup Wi-Fi is named
+After=local-fs.target cloud-init-local.service
+Before=avahi-daemon.service NetworkManager.service emkay.target emkay-wifi.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/emkay-name
+
+[Install]
+WantedBy=multi-user.target

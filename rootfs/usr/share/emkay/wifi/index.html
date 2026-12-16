@@ -37,7 +37,7 @@
 </main>
 <script src="/i18n.js"></script>
 <script>
-let T = textsFor(navigator.language), shown = false;
+let T = textsFor(navigator.language), shown = false, address = "http://emkay.local";
 fill(T);
 const form = document.getElementById("form"), ssid = document.getElementById("ssid"), pw = document.getElementById("pw");
 function choose(name, open) {
@@ -46,6 +46,7 @@ function choose(name, open) {
   if (open) join(); else (name ? pw : ssid).focus();
 }
 function show(s) {
+  if (s.address) address = s.address;
   document.getElementById("bad").hidden = !s.error;
   if (shown) return; shown = true;
   const list = document.getElementById("list");
@@ -62,7 +63,7 @@ async function join() {
   const name = ssid.value.trim(); if (!name) return;
   document.getElementById("ask").hidden = true;
   document.getElementById("done").hidden = false;
-  document.getElementById("joining").textContent = T.joining.replace("{0}", name);
+  document.getElementById("joining").textContent = T.joining.replace("{0}", name).replace("{1}", address);
   try {
     await fetch("/wifi", { method: "POST", headers: { "Content-Type": "application/json" },
                            body: JSON.stringify({ ssid: name, password: pw.value }) });

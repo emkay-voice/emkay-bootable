@@ -43,17 +43,24 @@ with `SHA256SUMS.txt` to check it against.
      the back.
    - **Raspberry Pi**: an SD card, or a USB stick or SSD.
 2. When Imager asks about **OS customisation**, set your **Wi-Fi** and your
-   **time zone**. Leave the hostname as **emkay**, and the user as **emkay**.
+   **time zone**. Leave the hostname empty – Emkay names itself (below) – or
+   give it a name of your own. Leave the user as **emkay**.
    Turn on **SSH** there only if you want to log in from another machine.
 3. **Mark II**: put the stick in the USB port at the back and turn it on.
    **Raspberry Pi**: plug in the screen, the microphone and the speaker
    first, then the power.
 
 **No Wi-Fi set in Imager?** Then Emkay opens a Wi-Fi of its own, **Emkay
-setup**, and its screen shows a QR code for it. Scan it with your phone's
+setup NNNN**, and its screen shows a QR code for it. Scan it with your phone's
 camera: the phone joins, a page opens by itself, and you pick your Wi-Fi
 and type its password there – on the phone, never on Emkay's screen. (No
-screen? Join "Emkay setup" from the phone's Wi-Fi list.)
+screen? Join "Emkay setup NNNN" from the phone's Wi-Fi list.)
+
+**Its name.** Each Emkay names itself at its first start: **emkay-NNNN**,
+four digits from the device's own serial number – so two Emkays in one
+house don't clash, and the same Mark II or Pi gets the same name again when
+it is written anew. The digits are in the setup Wi-Fi's name too. A name
+set in Imager is kept as it is.
 
 On a Mark II the light ring fills as it starts and turns green when Emkay
 is ready; then Emkay's face is on the screen. The first start takes a few
@@ -66,13 +73,15 @@ button on top.
 
 ## The control panel
 
-On a phone or computer on the same network, open **http://emkay.local**.
+On a phone or computer on the same network, open **http://emkay-NNNN.local**
+(its name, above).
 That is OpenVoiceOS' control panel, in Emkay's colours: language, voice,
 skills, the Emkay store, and everything else. The first time, it asks you to
 choose a password (a token) – nobody can change your Emkay without it.
 
-If `emkay.local` isn't found (some Android phones and Windows PCs don't know
-`.local` names), look up the Mark II's address in your router.
+Don't know the digits, or the name isn't found (some Android phones and
+Windows PCs don't know `.local` names)? Ask **"Hey Emkay, what's your IP
+address?"** and open that address instead – or look it up in your router.
 
 Emkay can also join an **Emkay Home** – the house's OpenVoiceOS – and use the
 house's lights, music and other Emkays: ask it, or use the control panel.
@@ -83,7 +92,7 @@ The Mark II is an Emkay, not a house.
 The user is **emkay**, and its password is **emkay** until the first login,
 which asks you to choose a new one. Log in on the Mark II itself (a keyboard,
 Ctrl+Alt+F2) or – once SSH is turned on, in the control panel or in Imager –
-over the network: `ssh emkay@emkay.local`.
+over the network: `ssh emkay@emkay-NNNN.local`.
 
 `ovos-tui-client` lets you type to Emkay and see what it hears and answers.
 Its services are `emkay.target` (`sudo systemctl restart emkay.target`).

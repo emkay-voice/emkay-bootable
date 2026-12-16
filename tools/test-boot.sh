@@ -8,12 +8,27 @@
 # The hardware services (listener, screen, board) do not start in a
 # container: there is no microphone and no screen (ConditionVirtualization).
 #
+#
+# The system starts on an overlay: what its first start writes (machine-id,
+# ssh host keys, its name, logs) goes to a scratch layer that is thrown away,
+# so the image still starts for the first time on each device.
+#
 #   sudo tools/test-boot.sh ROOT_DIR [SECONDS]
 set -uo pipefail
-ROOT="${1:?the root directory of the system}"
+LOWER="${1:?the root directory of the system}"
 WAIT="${2:-900}"
 NAME=emkay-test
 log() { echo "[test] $*"; }
+
+SCRATCH=$(mktemp -d /var/tmp/emkay-test.XXXXXX)
+mkdir -p "$SCRATCH/upper" "$SCRATCH/work" "$SCRATCH/root"
+mount -t overlay overlay -o "lowerdir=$LOWER,upperdir=$SCRATCH/upper,workdir=$SCRATCH/work" "$SCRATCH/root"
+ROOT="$SCRATCH/root"
+done_overlay() {
+	umount -l "$ROOT" 2>/dev/null
+	rm -rf "$SCRATCH"
+}
+trap done_overlay EXIT
 
 # what a container has no use for, or cannot do: the boot partition (no
 # disk), growing the file system, cloud-init's first boot

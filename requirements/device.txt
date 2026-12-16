@@ -21,6 +21,9 @@ ovos-PHAL-plugin-hotkeys>=0.2.0a1
 ovos-phal-plugin-sj201-leds>=0.3.0a1
 # a terminal to type to Emkay in, over ssh when it is turned on
 ovos-tui-client
+# "what's your IP address?" – one way to find the device on the network (left
+# out of Emkay in a browser, where it has none of its own)
+ovos-skill-ip
 
 # what the plugins in device-nodeps.txt need
 SpeechRecognition>=3.8.1          # microphone (sounddevice)

@@ -34,6 +34,7 @@ async function tick() {
     const s = await (await fetch("/status", { cache: "no-store" })).json();
     const T = textsFor(s.lang);
     fill(T);
+    document.getElementById("p").textContent = T.s_p.replace("{0}", s.ssid || "Emkay setup");
     document.getElementById("bad").hidden = !s.error;
     const joining = s.step === "joining";
     document.body.classList.toggle("busy", joining);
