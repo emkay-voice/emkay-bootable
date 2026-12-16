@@ -142,6 +142,27 @@ sudo TEST=1 tools/build.sh mark2      # -> out/emkay-dev-mark2.img.xz
 sudo TEST=1 tools/build.sh pi         # -> out/emkay-dev-pi.img.xz
 ```
 
+### The XVF3510 firmware
+
+The Mark II image carries one piece that isn't open source: the firmware of
+the **XMOS VocalFusion XVF3510**, the voice processor on the SJ201 that does
+the microphones' echo cancelling and noise suppression. Without it the Mark
+II hears nothing.
+
+- It is XMOS' own: **XVF3510-INT Release v4.2.0** (2021-01-08) from
+  [xmos.com/xvf3510](https://www.xmos.com/xvf3510), © XMOS Ltd, all rights
+  reserved.
+- Mycroft AI shipped it with the Mark II, and OpenVoiceOS keeps it in
+  [ovos-buildroot](https://github.com/OpenVoiceOS/ovos-buildroot/tree/c67d7f0b7f2a3eff5faab96d6adf7495e9b48b93/buildroot-external/package/vocalfusion),
+  where ovos-installer fetches it for every Mark II. The image carries that
+  same file, unchanged and checked against its sha256 ([`pins.env`](pins.env)),
+  in `/lib/firmware/sj201/` with a [note](rootfs/lib/firmware/sj201/README.md)
+  saying where it comes from.
+- It is not covered by this repo's Apache-2.0 licence, and it is only for the
+  XVF3510 on an SJ201. If you are XMOS and want it out, open an issue.
+
+The Raspberry Pi image doesn't have it.
+
 ### With thanks
 
 The Mark II knowledge comes from OpenVoiceOS'
@@ -155,6 +176,6 @@ Ask, share an idea or show what you made in [Emkay Help](https://github.com/orgs
 
 ## License
 
-Apache-2.0. Raspberry Pi OS, OpenVoiceOS and the other parts come under their own licenses.
+Apache-2.0. Raspberry Pi OS, OpenVoiceOS and the other parts come under their own licenses; the XVF3510 firmware is XMOS' (see above).
 
 Made by [emkay-voice](https://github.com/emkay-voice).

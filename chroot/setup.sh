@@ -95,6 +95,7 @@ done
 if [ "$KIND" = mark2 ]; then
 step "The SJ201 board, in the kernel (leds-sj201-dkms)"
 install -D -m 644 $B/xvf3510.bin /lib/firmware/sj201/app_xvf3510_int_spi_boot_v4_2_0.bin
+# (its README, saying where it comes from, came with rootfs/)
 VER=$(sed -n 's/^PACKAGE_VERSION="\(.*\)"$/\1/p' $B/sj201/driver/dkms.conf)
 rm -rf /usr/src/leds-sj201-$VER
 install -d /usr/src/leds-sj201-$VER
@@ -163,6 +164,7 @@ dtparam=i2c_arm=on
 dtparam=spi=on
 EOF2
 # no Mark II here: its board check, its buttons and its sound card profile go
+rm -rf /lib/firmware/sj201
 rm -f /etc/systemd/system/emkay-board.service /usr/local/sbin/emkay-board \
 	/etc/wireplumber/wireplumber.conf.d/90-sj201-profile.conf
 rm -rf /etc/systemd/system/sj201-stage-ready.service.d
