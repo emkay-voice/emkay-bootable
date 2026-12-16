@@ -156,7 +156,7 @@ II hears nothing.
   [ovos-buildroot](https://github.com/OpenVoiceOS/ovos-buildroot/tree/c67d7f0b7f2a3eff5faab96d6adf7495e9b48b93/buildroot-external/package/vocalfusion),
   where ovos-installer fetches it for every Mark II. The image carries that
   same file, unchanged and checked against its sha256 ([`pins.env`](pins.env)),
-  in `/lib/firmware/sj201/` with a [note](rootfs/lib/firmware/sj201/README.md)
+  in `/lib/firmware/sj201/` with a [note](rootfs/usr/lib/firmware/sj201/README.md)
   saying where it comes from.
 - It is not covered by this repo's Apache-2.0 licence, and it is only for the
   XVF3510 on an SJ201. If you are XMOS and want it out, open an issue.
