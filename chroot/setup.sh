@@ -263,7 +263,15 @@ def tts(lang, voice):
                                "ovos-tts-plugin-piper": {"voice": voice}})
     t.get_tts("Hello", "/tmp/emkay-hello.wav")
 
+def m2v():
+    # the intent model ovos-m2v-pipeline loads at its first sentence
+    # (OpenVoiceOS/ovos-m2v-intents-multilingual, int8, every language)
+    from ovos_utils.fakebus import FakeBus
+    from ovos_m2v_pipeline import Model2VecIntentPipeline
+    Model2VecIntentPipeline(bus=FakeBus())._load_model_now()
+
 tryit("openWakeWord", oww)
+tryit("intent model (m2v)", m2v)
 tryit("speech recognition, English", lambda: stt("en-US"))
 tryit("speech recognition, Danish", lambda: stt("da-DK"))
 tryit("voice, English (Alan)", lambda: tts("en-GB", "en_GB-alan-low"))
@@ -276,7 +284,7 @@ if [ "$KIND" = mark2 ]; then systemctl enable emkay-board.service; fi
 # admin PHAL, and Emkay's own parts
 systemctl enable ovos-phal-admin.service \
 	emkay-panel.service emkay-screen-files.service emkay-screen.service \
-	emkay-wifi.service emkay-name.service emkay-splash.service
+	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service
 
 step "A quiet start"
 # Emkay's start screen (emkay-splash) instead of Linux's text: the kernel's

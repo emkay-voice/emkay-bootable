@@ -34,6 +34,9 @@ the Mark II's own board, and the Pi image uses what a Pi has.
 Get it from the [releases](https://github.com/emkay-voice/emkay-bootable/releases),
 with `SHA256SUMS.txt` to check it against.
 
+The Emkay manual tells about it too, in
+[Emkay on a Mark II or a Raspberry Pi](https://emkay.ai/manual/17-on-a-device.html).
+
 ## Put it on the device
 
 1. Open [Raspberry Pi Imager](https://www.raspberrypi.com/software/), choose
@@ -72,6 +75,21 @@ board's drivers).
 
 Say **"Hey Emkay"** – pronounced as the letters, *hey M K*. Or press the
 button on top.
+
+## A ready-made Emkay
+
+For a class, a library or ten Mark IIs that should be the same: after
+Imager has written the stick or card, its boot partition (the one a PC can
+open) takes a setup – the same profiles as [emkay.ai/profiles](https://emkay.ai/profiles):
+
+- **`emkay-setup.txt`** with one line: a profile's name, e.g. `school-mads-12`,
+  or the https address of a setup file, or
+- **`emkay-setup.json`**: the setup itself (as Emkay's *Share my setup* makes it).
+
+At the first start, before Emkay starts, its language, settings and skills
+are laid in, the skills it adds installed, the teachers given their learner,
+and the settings locked if it says so. The file is then renamed
+`emkay-setup.applied.json`, so it is laid in once.
 
 ## The control panel
 

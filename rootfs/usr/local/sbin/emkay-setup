@@ -1,0 +1,36 @@
+#!/bin/bash
+# A ready-made Emkay from the first start: a setup (a profile, as on
+# emkay.ai/profiles) put next to Raspberry Pi Imager's files on the boot
+# partition, which a PC can read after the card or stick is written:
+#
+#   emkay-setup.json   the setup itself
+#   emkay-setup.txt    one line: a profile's name from emkay.ai/profiles
+#                      (school-mads-12) or the address of a setup file
+#
+# Laid in once, before OpenVoiceOS starts (apply_setup.py, as emkay), then
+# moved aside to emkay-setup.applied.json so it is not laid in again.
+# Run by emkay-setup.service.
+set -u
+BOOT=/boot/firmware
+WORK=/var/lib/emkay/setup.json
+mkdir -p /var/lib/emkay
+if [ -f "$BOOT/emkay-setup.json" ]; then
+	cp "$BOOT/emkay-setup.json" "$WORK"
+elif [ -f "$BOOT/emkay-setup.txt" ]; then
+	what=$(head -n1 "$BOOT/emkay-setup.txt" | tr -d '\r' | xargs)
+	case "$what" in
+		https://*) url=$what ;;
+		*[!a-z0-9-]*|"") echo "emkay-setup.txt: not a profile name or an https address: $what"; exit 0 ;;
+		*) url="https://app.emkay.ai/setups/$what.json" ;;
+	esac
+	# the network may need a moment at the first start
+	for _ in $(seq 30); do curl -fsSL --max-time 20 -o "$WORK" "$url" && break; sleep 5; done
+	[ -s "$WORK" ] || { echo "the setup could not be fetched: $url"; exit 0; }
+else
+	exit 0
+fi
+python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$WORK" || { echo "the setup is not JSON"; exit 0; }
+chown emkay: "$WORK"
+runuser -u emkay -- env HOME=/home/emkay /home/emkay/.venvs/ovos/bin/python /usr/local/lib/emkay/apply_setup.py "$WORK"
+mv "$WORK" "$BOOT/emkay-setup.applied.json" 2>/dev/null || cp "$WORK" "$BOOT/emkay-setup.applied.json"
+rm -f "$BOOT/emkay-setup.json" "$BOOT/emkay-setup.txt"

@@ -1,0 +1,17 @@
+# A ready-made Emkay from the first start (emkay-setup): a setup on the boot
+# partition, laid in before OpenVoiceOS starts. Does nothing without one.
+[Unit]
+Description=Emkay – a ready-made setup from the boot partition (once)
+ConditionPathExists=|/boot/firmware/emkay-setup.json
+ConditionPathExists=|/boot/firmware/emkay-setup.txt
+After=network-online.target emkay-name.service
+Wants=network-online.target
+Before=user@1000.service emkay-panel.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/emkay-setup
+TimeoutStartSec=20min
+
+[Install]
+WantedBy=multi-user.target
