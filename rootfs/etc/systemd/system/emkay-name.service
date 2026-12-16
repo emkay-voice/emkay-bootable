@@ -11,6 +11,7 @@ Before=avahi-daemon.service NetworkManager.service emkay.target emkay-wifi.servi
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/emkay-name
+RemainAfterExit=yes
 
 [Install]
 WantedBy=multi-user.target

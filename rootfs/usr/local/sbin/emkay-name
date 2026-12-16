@@ -26,7 +26,7 @@ else
 	[ -n "$serial" ] || serial=$(cat /etc/machine-id)
 	digits=$(printf '%s' "$serial" | sha256sum | python3 -c 'import sys; print("%04d" % (int(sys.stdin.read().split()[0], 16) % 10000))')
 	name="emkay-$digits"
-	hostnamectl set-hostname "$name"
+	hostnamectl set-hostname "$name" 2>/dev/null || { echo "$name" > /etc/hostname; hostname "$name"; }
 	sed -i "s/^127\.0\.1\.1.*/127.0.1.1\t$name/" /etc/hosts
 fi
 # the control panel answers to its name (its list of host names)

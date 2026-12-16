@@ -81,10 +81,14 @@ for u in ssh.service ssh.socket; do
 	log "$u: $state"
 	[ "$state" = enabled ] && ok=0
 done
+# its own name on the network (in a container: the container's, emkay-test)
+state=$(in_it systemctl is-active emkay-name.service 2>/dev/null | tr -d '\r')
+log "emkay-name: $state ($(in_it cat /var/lib/emkay/name 2>/dev/null | tr -d '\r'))"
+case "$state" in active|inactive) ;; *) ok=0 ;; esac
 state=$(in_it systemctl is-active user@1000.service 2>/dev/null | tr -d '\r')
 log "emkay's own services (user@1000): $state"
 [ "$state" = active ] || ok=0
-for u in ssh userconfig user@1000; do
+for u in ssh userconfig user@1000 emkay-name; do
 	echo "----- $u"
 	in_it journalctl -b -u "$u" --no-pager -n 25 -o cat || true
 done
