@@ -2,7 +2,7 @@
 
 <h1 align="center">emkay-bootable</h1>
 
-<p align="center"><b>Emkay on a Mycroft Mark II – write it to an SD card, turn the Mark II on, and it says hello.</b></p>
+<p align="center"><b>Emkay on a Mycroft Mark II or a Raspberry Pi – write it to a USB stick or an SD card, turn it on, and it says hello.</b></p>
 
 <p align="center">
   <a href="https://github.com/emkay-voice/emkay-bootable/releases"><img src="https://img.shields.io/github/v/release/emkay-voice/emkay-bootable?include_prereleases&label=release" alt="Release"></a>
@@ -14,36 +14,46 @@
 > not yet tried on every Mark II. Tell us how it goes.
 
 [Emkay](https://emkay.ai) is OpenVoiceOS in a browser. Its name comes from
-Mycroft's **M**ark 1 and Mar**k** II – and this image brings it home: the
-same Emkay, with the same skills, running on the Mark II itself, with its
-microphones, its speaker, its screen, its buttons and its light ring.
+Mycroft's **M**ark 1 and Mar**k** II – and these images bring it home: the
+same Emkay, with the same skills, running on the device itself. On a Mark II
+with its microphones, its speaker, its screen, its buttons and its light
+ring; on a Raspberry Pi with the screen, speaker and microphone you give it.
 
 Nothing is installed after the first start. Everything is in the image:
 OpenVoiceOS, Emkay's skills, the wake word, speech recognition and a voice.
-Emkay hears and speaks on the Mark II, and what you say stays there.
+Emkay hears and speaks on the device, and what you say stays there.
 
 | Image | For |
 |---|---|
 | `emkay-<version>-mark2.img.xz` | a **Mycroft Mark II** (SJ201 rev 10) or a **Mark II devkit** (SJ201 rev 6) |
+| `emkay-<version>-pi.img.xz` | a **Raspberry Pi 4 or 5** (2 GB or more; 4 GB is better) with a screen – HDMI or the official touch display – a **USB microphone**, and sound through HDMI, the headphone jack or a USB speaker |
+
+The two are built the same way from the same script; the Mark II image adds
+the Mark II's own board, and the Pi image uses what a Pi has.
 
 Get it from the [releases](https://github.com/emkay-voice/emkay-bootable/releases),
 with `SHA256SUMS.txt` to check it against.
 
-## Put it on the Mark II
+## Put it on the device
 
 1. Open [Raspberry Pi Imager](https://www.raspberrypi.com/software/), choose
-   **Raspberry Pi 4**, then **Operating system → Use custom** and the
-   `…-mark2.img.xz` you downloaded, and an SD card (16 GB or more).
+   **Raspberry Pi 4** (or 5), then **Operating system → Use custom** and the
+   image you downloaded, and where to write it (16 GB or more):
+   - **Mark II**: a **USB stick** – the Mark II starts from the USB port at
+     the back.
+   - **Raspberry Pi**: an SD card, or a USB stick or SSD.
 2. When Imager asks about **OS customisation**, set your **Wi-Fi** and your
    **time zone**. Leave the hostname as **emkay**, and the user as **emkay**.
    Turn on **SSH** there only if you want to log in from another machine.
-3. Put the card in the Mark II and turn it on.
+3. **Mark II**: put the stick in the USB port at the back and turn it on.
+   **Raspberry Pi**: plug in the screen, the microphone and the speaker
+   first, then the power.
 
-The light ring fills as the Mark II starts and turns green when Emkay is
-ready; then Emkay's face is on the screen. The first start takes a few
-minutes longer, while the system grows into the whole card. A Mark II
-devkit starts once more by itself the first time (it gets its own board's
-drivers).
+On a Mark II the light ring fills as it starts and turns green when Emkay
+is ready; then Emkay's face is on the screen. The first start takes a few
+minutes longer, while the system grows into the whole stick or card. A Mark
+II devkit starts once more by itself the first time (it gets its own
+board's drivers).
 
 Say **"Hey Emkay"** – pronounced as the letters, *hey M K*. Or press the
 button on top.
@@ -91,10 +101,13 @@ Raspberry Pi OS Lite (64-bit), with:
   manners, the teachers, common reading, Home Assistant's Assist), the
   control panel in Emkay's colours with the Emkay store. Your own choices go
   in `~/.config/mycroft/mycroft.conf` and win.
+- **Mark II only** – the SJ201 board below, its screen (the firmware KMS
+  driver and the backlight, as ovos-installer sets a Mark II) and its
+  buttons. The Pi image keeps the Pi's own screen driver and sound.
 - **Emkay's face** – [ovos-gui-web](https://github.com/emkay-voice/ovos-gui-web),
   built from source, full screen in Chromium under
   [cage](https://github.com/cage-kiosk/cage).
-- **The SJ201 board in the kernel** –
+- **The SJ201 board in the kernel** (Mark II) –
   [leds-sj201-dkms](https://github.com/OpenVoiceOS/leds-sj201-dkms): the
   XVF3510 microphones (its firmware loaded by the kernel), the TAS5806
   amplifier, the buttons and mute switch, the light ring, and the rev 6 fan
@@ -119,7 +132,8 @@ Built and published only by [GitHub Actions](.github/workflows/build.yml).
 To build one yourself, on a 64-bit Arm Linux machine:
 
 ```sh
-sudo TEST=1 tools/build.sh      # -> out/emkay-dev-mark2.img.xz
+sudo TEST=1 tools/build.sh mark2      # -> out/emkay-dev-mark2.img.xz
+sudo TEST=1 tools/build.sh pi         # -> out/emkay-dev-pi.img.xz
 ```
 
 ### With thanks

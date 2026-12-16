@@ -2,39 +2,39 @@
 # browser does itself – listening, speaking, playing, the hardware. Taken
 # from what ovos-installer puts on a Mark II (ansible/roles/ovos_virtualenv/
 # templates/virtualenv/core-requirements.txt.j2), with Emkay's choices.
+#
+# Emkay's list needs ovos-plugin-manager 3 (ovos-media 4), and many device
+# plugins still cap it below 3 – their pin only, as Emkay notes for its own
+# (emkay requirements/browser-nodeps.txt). Those are in device-nodeps.txt,
+# installed without their dependencies; their dependencies are here.
 
-# listening: OVOS' listener with the Mark II's microphone (the XVF3510 is a
-# sound card; sounddevice, as the installer uses on a Mark II), Silero VAD
-# and its fallbacks, and Emkay's own wake word "hey M K" (openWakeWord)
-ovos-dinkum-listener[extras,linux]
-ovos-microphone-plugin-sounddevice
-ovos-vad-plugin-silero
-ovos-vad-plugin-webrtcvad
-ovos-vad-plugin-noise
-ovos-ww-plugin-openwakeword
-# webrtcvad and ovos-plugin-manager import pkg_resources
-setuptools<81
-
-# speech on the device, as Emkay's defaults are: OpenVoiceOS' onnx-asr (no
-# torch; NVIDIA's Danish Parakeet for Danish, measured in emkay-home
-# docs/danish-speech.md) and Piper
-ovos-stt-plugin-onnx-asr
-onnx-asr[cpu,hub]<0.13
-ovos-tts-plugin-piper
-
-# the services a browser does not run
+# the services a browser does not run (no [extras]: they bring plugins that
+# cap ovos-plugin-manager below 3)
 ovos-messagebus
-ovos-audio[extras]
+ovos-dinkum-listener
+ovos-PHAL
 # ovos-media's player on a device: mpv (the apt package mpv plays)
 ovos-media-plugin-mpv
-
-# the hardware: PHAL with its Linux plugins (system, network, volume), the
-# Mark II's buttons and mute switch (hotkeys reads the kernel's input
-# events; "board": "mark2" in mycroft.conf), and the LED ring showing what
-# OVOS does (leds-sj201-dkms' plugin)
-ovos-PHAL[linux]
+# the Mark II's buttons and mute switch (the kernel's input events, "board":
+# "mark2" in mycroft.conf) and its LED ring showing what OVOS does
 ovos-PHAL-plugin-hotkeys>=0.2.0a1
 ovos-phal-plugin-sj201-leds>=0.3.0a1
-
 # a terminal to type to Emkay in, over ssh when it is turned on
 ovos-tui-client
+
+# what the plugins in device-nodeps.txt need
+SpeechRecognition>=3.8.1          # microphone (sounddevice)
+sounddevice
+webrtcvad-wheels                  # VAD (webrtcvad)
+onnx-asr[cpu,hub]>=0.11.0,<0.13   # speech recognition (onnx-asr)
+ovos-spec-tools>=1.6.0a2,<2.0.0
+langcodes                         # voice (Piper)
+quebra-frases
+tqdm                              # openWakeWord on onnx (no tflite-runtime
+scipy                             # for Python 3.13: the plugin's [onnx])
+scikit-learn
+requests
+json_database>=0.7,<2.0.0         # volume (ALSA)
+pyalsaaudio~=0.9
+# webrtcvad and ovos-plugin-manager import pkg_resources
+setuptools<81

@@ -1,0 +1,28 @@
+# Installed without their dependencies (pip --no-deps): each caps
+# ovos-plugin-manager below 3, which Emkay's list needs; their own
+# dependencies are in device.txt. Back to device.txt once they allow 3.
+
+# listening: the Mark II's microphone (the XVF3510 is a sound card;
+# sounddevice, as ovos-installer uses on a Mark II), Silero VAD and its
+# fallbacks, and Emkay's wake word "hey M K" (openWakeWord; openwakeword
+# itself asks for tflite-runtime, which has no wheel for Python 3.13 – it
+# runs on onnx without it)
+ovos-microphone-plugin-sounddevice
+ovos-vad-plugin-silero
+ovos-vad-plugin-webrtcvad
+ovos-vad-plugin-noise
+ovos-ww-plugin-openwakeword
+openwakeword>=0.6.0,<1
+
+# speech on the device, as Emkay's defaults are: OpenVoiceOS' onnx-asr (no
+# torch; NVIDIA's Danish Parakeet for Danish, measured in emkay-home
+# docs/danish-speech.md) and Piper
+ovos-stt-plugin-onnx-asr
+ovos-tts-plugin-piper
+
+# PHAL's Linux plugins: ssh, reboot and the clock (admin), the network, the
+# volume, and where the device is (for the weather and the time)
+ovos-PHAL-plugin-system
+ovos-PHAL-plugin-network-manager
+ovos-phal-plugin-alsa
+ovos-phal-plugin-ipgeo

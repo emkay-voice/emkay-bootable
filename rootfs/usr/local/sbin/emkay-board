@@ -23,7 +23,7 @@ if i2cget -y 1 0x04 >/dev/null 2>&1; then
 	fi
 	echo "SJ201 rev 6 (Mark II devkit): switching to its overlay"
 	sed -i -e '/^dtoverlay=sj201-leds$/d' -e '/^dtoverlay=sj201-rev10$/d' \
-		-e '/^dtoverlay=sj201-rev10-pwm-fan$/d' "$CFG"
+		-e '/^dtoverlay=sj201-rev10-pwm-fan/d' "$CFG"
 	echo 'dtoverlay=sj201-rev6' >> "$CFG"
 	echo rev6 > "$STATE"
 	systemctl --no-block reboot

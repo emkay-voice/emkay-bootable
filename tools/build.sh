@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# Build Emkay's image for a Mycroft Mark II (and Mark II devkit).
+# Build one of Emkay's images.
 #
-#   sudo tools/build.sh [VERSION]      -> out/emkay-VERSION-mark2.img.xz
+#   sudo tools/build.sh mark2|pi [VERSION]   -> out/emkay-VERSION-KIND.img.xz
+#
+#   mark2  a Mycroft Mark II or Mark II devkit (the SJ201 board in the kernel)
+#   pi     a Raspberry Pi 4 or 5 with the Pi's own screen and sound, a USB
+#          microphone
 #
 # Runs on a 64-bit Arm Linux machine (GitHub's ubuntu-24.04-arm runners), as
 # root: it takes the newest Raspberry Pi OS Lite (64-bit), checks it against
@@ -13,7 +17,9 @@
 # packed (tools/test-boot.sh): the bus, the skills, the control panel and the
 # screen's files must come up.
 set -euo pipefail
-VERSION="${1:-dev}"
+KIND="${1:?mark2 or pi}"
+VERSION="${2:-dev}"
+case "$KIND" in mark2|pi) ;; *) echo "mark2 or pi" >&2; exit 1 ;; esac
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$HERE/work"; OUT="$HERE/out"; MNT="$WORK/mnt"
 # room for OpenVoiceOS, Emkay's skills and the models (the first boot grows
@@ -44,7 +50,7 @@ file=$(basename "$url")
 [ -f "$file" ] || curl -fsSL -o "$file" "$url"
 curl -fsSL "$url.sha256" | sha256sum -c -
 echo "RASPIOS=$url" > raspios.env
-img="emkay-$VERSION-mark2.img"
+img="emkay-$VERSION-$KIND.img"
 xz -dc -T0 "$file" > "$img"
 
 step "Inputs"
@@ -88,7 +94,7 @@ rm -f "$MNT/etc/resolv.conf"; cp /etc/resolv.conf "$MNT/etc/resolv.conf"
 printf '#!/bin/sh\nexit 101\n' > "$MNT/usr/sbin/policy-rc.d"; chmod 755 "$MNT/usr/sbin/policy-rc.d"
 cp -a "$HERE/rootfs/." "$MNT/"
 rm -rf "$MNT/tmp/emkay-build"; cp -a "$B" "$MNT/tmp/emkay-build"
-chroot "$MNT" env EMKAY_BOOTABLE_VERSION="$VERSION" /bin/bash /tmp/emkay-build/setup.sh
+chroot "$MNT" env EMKAY_BOOTABLE_VERSION="$VERSION" EMKAY_KIND="$KIND" /bin/bash /tmp/emkay-build/setup.sh
 rm -rf "$MNT/tmp/emkay-build" "$MNT/usr/sbin/policy-rc.d"
 rm -f "$MNT/etc/resolv.conf"
 if [ -e "$WORK/resolv.conf.image" ] || [ -L "$WORK/resolv.conf.image" ]; then

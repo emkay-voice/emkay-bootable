@@ -1,7 +1,14 @@
 #!/bin/bash
-# Makes Raspberry Pi OS Lite into Emkay on a Mark II. Runs inside the image
-# (chroot), as root, from tools/build.sh, with the build's inputs in
-# /tmp/emkay-build:
+# Makes Raspberry Pi OS Lite into Emkay. Runs inside the image (chroot), as
+# root, from tools/build.sh, with EMKAY_KIND set:
+#
+#   mark2  a Mycroft Mark II or Mark II devkit: the SJ201 board in the kernel,
+#          its screen (firmware KMS and the backlight), buttons and ring
+#   pi     a Raspberry Pi 4 or 5 with what a Pi usually has: the Pi's own
+#          screen driver (HDMI, the official touch displays), sound through
+#          HDMI, the headphone jack or USB, a USB microphone
+#
+# and the build's inputs in /tmp/emkay-build:
 #
 #   main.txt nodeps.txt   the device's package lists (tools/requirements.py)
 #   sj201/                OpenVoiceOS/leds-sj201-dkms
@@ -18,6 +25,7 @@ USER_NAME=emkay
 HOME_DIR=/home/$USER_NAME
 VENV=$HOME_DIR/.venvs/ovos
 CFG=/boot/firmware/config.txt
+KIND="${EMKAY_KIND:?mark2 or pi}"
 export DEBIAN_FRONTEND=noninteractive
 step() { echo; echo "=== $*"; }
 
@@ -33,8 +41,10 @@ apt-get install -y -q --no-install-recommends \
 	alsa-utils sox libsox-fmt-all mpv ffmpeg espeak-ng \
 	pipewire pipewire-alsa pipewire-pulse wireplumber \
 	cage chromium fonts-noto-color-emoji fonts-dejavu-core \
-	dkms device-tree-compiler linux-headers-rpi-v8 i2c-tools \
-	avahi-daemon
+	i2c-tools avahi-daemon
+if [ "$KIND" = mark2 ]; then
+	apt-get install -y -q --no-install-recommends dkms device-tree-compiler linux-headers-rpi-v8
+fi
 
 step "The user emkay"
 # Raspberry Pi OS makes its first user on the first boot (or Raspberry Pi
@@ -66,6 +76,7 @@ grep -q '^127\.0\.1\.1' /etc/hosts || echo -e "127.0.1.1\temkay" >> /etc/hosts
 # Pi Imager (OS customisation → Services)
 systemctl disable ssh.service ssh.socket 2>/dev/null || true
 
+if [ "$KIND" = mark2 ]; then
 step "The SJ201 board, in the kernel (leds-sj201-dkms)"
 install -D -m 644 $B/xvf3510.bin /lib/firmware/sj201/app_xvf3510_int_spi_boot_v4_2_0.bin
 VER=$(sed -n 's/^PACKAGE_VERSION="\(.*\)"$/\1/p' $B/sj201/driver/dkms.conf)
@@ -120,9 +131,34 @@ dtparam=audio=off
 dtoverlay=rpi-backlight
 dtoverlay=sj201-leds
 dtoverlay=sj201-rev10
-dtoverlay=sj201-rev10-pwm-fan
+# the fan: quieter than VocalFusionDriver's defaults (on from 40 °C); still
+# well below where a Pi 4 slows down (80 °C)
+dtoverlay=sj201-rev10-pwm-fan,poe_fan_temp0=50000,poe_fan_temp1=60000,poe_fan_temp2=67000,poe_fan_temp3=75000
 EOF
 grep -q '^dtoverlay=vc4-fkms-v3d' "$CFG" || echo 'dtoverlay=vc4-fkms-v3d' >> "$CFG"
+
+else
+step "config.txt"
+cat >> "$CFG" <<'EOF2'
+
+[all]
+# Emkay on a Raspberry Pi (emkay-voice/emkay-bootable)
+dtparam=i2c_arm=on
+dtparam=spi=on
+EOF2
+# no Mark II here: its board check, its buttons and its sound card profile go
+rm -f /etc/systemd/system/emkay-board.service /usr/local/sbin/emkay-board \
+	/etc/wireplumber/wireplumber.conf.d/90-sj201-profile.conf
+rm -rf /etc/systemd/system/sj201-stage-ready.service.d
+python3 - <<'EOF2'
+import json
+p = "/etc/mycroft/mycroft.conf"
+c = json.load(open(p))
+c["PHAL"].pop("ovos-PHAL-plugin-hotkeys", None)
+c["PHAL"]["ovos-phal-plugin-sj201-leds"] = {"enabled": False}
+json.dump(c, open(p, "w"), indent=2, ensure_ascii=False)
+EOF2
+fi
 echo i2c-dev > /etc/modules-load.d/emkay-i2c.conf
 
 step "Emkay's wake word and screen"
@@ -187,7 +223,8 @@ tryit("voice, Danish", lambda: tts("da-DK", "da_DK-talesyntese-medium"))
 EOF
 
 step "Services"
-systemctl enable emkay.target emkay-board.service \
+if [ "$KIND" = mark2 ]; then systemctl enable emkay-board.service; fi
+systemctl enable emkay.target \
 	ovos-messagebus.service ovos-core.service ovos-audio.service ovos-media.service \
 	ovos-listener.service ovos-phal.service ovos-phal-admin.service ovos-gui.service \
 	emkay-panel.service emkay-screen-files.service emkay-screen.service
@@ -197,6 +234,7 @@ systemctl enable getty@tty2.service 2>/dev/null || true
 step "What this image is"
 {
 	echo "EMKAY_BOOTABLE_VERSION=${EMKAY_BOOTABLE_VERSION:-dev}"
+	echo "EMKAY_KIND=$KIND"
 	echo "BUILT=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	grep -E '^[A-Z_]+=' $B/pins.env
 } > /etc/emkay-release

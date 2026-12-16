@@ -5,8 +5,9 @@
 
 Writes OUT_DIR/main.txt (Emkay's requirements/browser.txt without what only
 a browser needs, plus this repo's requirements/device.txt) and
-OUT_DIR/nodeps.txt (Emkay's requirements/browser-nodeps.txt, installed
-without dependencies as Emkay does). The names left out are in
+OUT_DIR/nodeps.txt (Emkay's requirements/browser-nodeps.txt and this repo's
+requirements/device-nodeps.txt, installed without dependencies as Emkay
+does). The names left out are in
 requirements/drop.txt.
 """
 import re
@@ -53,6 +54,7 @@ def main(emkay: str, out_dir: str) -> None:
     main_lines += keep(HERE / "requirements" / "device.txt", set())
     (out / "main.txt").write_text("\n".join(main_lines) + "\n")
     nodeps = keep(emkay_req / "browser-nodeps.txt", drop)
+    nodeps += keep(HERE / "requirements" / "device-nodeps.txt", set())
     (out / "nodeps.txt").write_text("\n".join(nodeps) + "\n")
     print(f"{len(main_lines)} packages, {len(nodeps)} without dependencies")
 

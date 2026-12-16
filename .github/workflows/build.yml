@@ -1,4 +1,6 @@
-# Emkay's image for a Mycroft Mark II: emkay-<version>-mark2.img.xz.
+# Emkay's images:
+#   emkay-<version>-mark2.img.xz   a Mycroft Mark II or Mark II devkit
+#   emkay-<version>-pi.img.xz      a Raspberry Pi 4 or 5 with the Pi's own screen and sound
 #
 # Built on GitHub's 64-bit Arm runner, inside Raspberry Pi OS itself (no
 # emulation), then started in a container: the bus, the skills, the control
@@ -31,6 +33,10 @@ jobs:
   image:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [mark2, pi]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,10 +53,10 @@ jobs:
       - name: Build and start it
         env:
           EMKAY_REF_OVERRIDE: ${{ inputs.emkay_ref }}
-        run: sudo -E env "PATH=$PATH" TEST=1 tools/build.sh ${{ steps.v.outputs.version }}
+        run: sudo -E env "PATH=$PATH" TEST=1 tools/build.sh ${{ matrix.kind }} ${{ steps.v.outputs.version }}
       - uses: actions/upload-artifact@v4
         with:
-          name: mark2
+          name: ${{ matrix.kind }}
           path: out/
           compression-level: 0
 
@@ -63,18 +69,18 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: mark2
           path: out
+          merge-multiple: true
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd out && cat *.sha256 > SHA256SUMS.txt && rm *.sha256
           if [ "${GITHUB_REF#refs/tags/v}" != "$GITHUB_REF" ]; then
-            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "Emkay for the Mark II $GITHUB_REF_NAME" \
-              --notes "Write the image to an SD card with Raspberry Pi Imager (Use custom), put it in the Mark II and turn it on. See the README." ./*
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "Emkay images $GITHUB_REF_NAME" \
+              --notes "Write the image for your device with Raspberry Pi Imager (Use custom): a USB stick for the Mark II (the port at the back), an SD card or USB stick for a Raspberry Pi. See the README." ./*
           else
             gh release delete dev -R "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
-            gh release create dev -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Development image" \
+            gh release create dev -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Development images" \
               --notes "Built from ${GITHUB_SHA::7}. Not a release – for trying things out." ./*
           fi
