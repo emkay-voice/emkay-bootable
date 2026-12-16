@@ -53,6 +53,8 @@ for u in pi rpi-first-boot-wizard; do
 	id "$u" >/dev/null 2>&1 && userdel -r "$u" 2>/dev/null || true
 done
 systemctl disable userconfig.service 2>/dev/null || true
+# Raspberry Pi OS's "make your first user" dialog: emkay is that user
+systemctl mask userconfig.service
 rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf
 if ! id "$USER_NAME" >/dev/null 2>&1; then
 	useradd -m -u 1000 -s /bin/bash -c "Emkay" "$USER_NAME"

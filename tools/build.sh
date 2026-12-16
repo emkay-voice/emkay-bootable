@@ -87,6 +87,8 @@ mkdir -p "$MNT"
 mount "${LOOP}p2" "$MNT"
 mount "${LOOP}p1" "$MNT/boot/firmware"
 for m in proc sys dev dev/pts run; do mount --bind "/$m" "$MNT/$m"; done
+echo "cmdline.txt: $(cat "$MNT/boot/firmware/cmdline.txt")"
+ls "$MNT/boot/firmware/" | tr '\n' ' '; echo
 # the build machine's name server while in the image; the image's own back after
 cp -a "$MNT/etc/resolv.conf" "$WORK/resolv.conf.image" 2>/dev/null || true
 rm -f "$MNT/etc/resolv.conf"; cp /etc/resolv.conf "$MNT/etc/resolv.conf"

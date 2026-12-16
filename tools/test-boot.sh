@@ -59,6 +59,13 @@ fi
 
 log "what failed:"
 in_it systemctl --failed --no-legend --plain || true
+log "ssh: it must be off until it is turned on"
+in_it systemctl is-enabled ssh.service ssh.socket || true
+in_it systemctl show -p WantedBy,RequiredBy,TriggeredBy,ActiveState ssh.service ssh.socket || true
+for u in ssh userconfig user@1000; do
+	echo "----- $u"
+	in_it journalctl -b -u "$u" --no-pager -n 25 -o cat || true
+done
 for u in ovos-core ovos-messagebus emkay-panel ovos-audio ovos-media ovos-phal ovos-gui; do
 	echo "----- $u"
 	in_it journalctl -b -u "$u" --no-pager -n 40 -o cat || true
