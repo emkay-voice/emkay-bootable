@@ -72,6 +72,8 @@ touch /var/lib/systemd/linger/$USER_NAME
 # ... also while the password is expired: the user manager's PAM account
 # check would refuse emkay until the first login has changed it, and Emkay
 # would have no sound
+# (trixie keeps the file in /usr/lib/pam.d; a copy in /etc takes its place)
+[ -f /etc/pam.d/systemd-user ] || cp /usr/lib/pam.d/systemd-user /etc/pam.d/systemd-user
 grep -q 'pam_succeed_if.so user = emkay' /etc/pam.d/systemd-user ||
 	sed -i '1i # Emkay: emkay'"'"'s user manager (PipeWire) also before the first login changes the password\naccount sufficient pam_succeed_if.so user = emkay quiet' /etc/pam.d/systemd-user
 head -3 /etc/pam.d/systemd-user
