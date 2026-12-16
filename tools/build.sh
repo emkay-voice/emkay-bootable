@@ -72,6 +72,9 @@ echo "$HEY_EMKAY_SHA256  $B/hey_emkay_v0.1.onnx" | sha256sum -c -
 fetch "$GUI_WEB_REPO" "$GUI_WEB_REF" "$WORK/gui-web.src"
 (cd "$WORK/gui-web.src" && npm ci --no-audit --no-fund && npm run build)
 cp -a "$WORK/gui-web.src/dist" "$B/screen"
+curl -fsSL -o "$WORK/gui-web-lib.tgz" "$GUI_WEB_LIB_URL"
+echo "$GUI_WEB_LIB_SHA256  $WORK/gui-web-lib.tgz" | sha256sum -c -
+mkdir -p "$B/screen/lib" && tar xzf "$WORK/gui-web-lib.tgz" -C "$B/screen/lib"
 cp "$HERE/chroot/setup.sh" "$B/"
 { cat "$HERE/pins.env"; echo "EMKAY_REF=$EMKAY_REF"; cat raspios.env; } > "$B/pins.env"
 

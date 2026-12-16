@@ -1,40 +1,70 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Emkay</title>
-<!-- Emkay's start screen on its own screen, the same as Emkay's in a browser
-     (emkay web/index.html, .boot): the eyes turning, the smile, the name, a
-     bar. splash.png is this page, still, shown from the first second. It asks
-     the bus whether Emkay's skills are ready, and then shows the face. -->
+<!-- Emkay's start screen on its own screen: the same as Emkay's in a browser
+     (emkay web/index.html and emkay.css, .boot; gui-web.js bootFace). The face
+     is drawn first as Emkay's SVG, then ovos-gui-web's own face takes its
+     place without a visible change – waiting, eyes turning, blinking now and
+     then. splash.png is this page, still, shown from the first second.
+     It asks the bus whether Emkay's skills are ready, and then shows the face. -->
 <style>
   html, body { background: #000; margin: 0; height: 100%; overflow: hidden; cursor: none;
     font-family: system-ui, sans-serif; color: #fff; }
   .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 14px; text-align: center; }
+    justify-content: center; gap: 14px; background: #000; text-align: center; padding: 24px; }
   .boot h1 { font-weight: 300; letter-spacing: .3em; margin: 0; font-size: 28px; }
   .boot p { margin: 0; color: #9aa; }
   .boot .small { position: absolute; bottom: 24px; font-size: 12px; color: #567; }
-  .boot .version { position: static; font-size: 12px; color: #567; opacity: .5; margin-top: .75em;
-    font-variant-numeric: tabular-nums; }
-  .boot-face { display: flex; flex-direction: column; align-items: center; margin-bottom: 40px; }
-  .eyes { display: flex; gap: 16px; }
-  .eyes span { width: 26px; height: 26px; border-radius: 50%; border: 7px solid #666;
-    border-top-color: #fff; animation: spin 1.6s linear infinite; }
-  .smile { display: block; margin-top: 10px; }
+  .boot .boot-version { position: static; opacity: 0.5; margin-top: 0.75em; font-variant-numeric: tabular-nums; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .bar { width: 220px; height: 4px; background: #222; border-radius: 2px; overflow: hidden; margin-top: 4px; }
+  .boot-face.gui-web-face { display: flex; gap: 0; margin-bottom: 6px; }
+  .boot-face.gui-web-face canvas { width: 112px; height: 110px; display: block; }
+  .boot-face svg { display: block; }
+  .boot-face .glint { transform-box: fill-box; transform-origin: center; animation: spin 1.4s linear infinite; }
+  .bar { width: 220px; height: 4px; background: #222; border-radius: 2px; overflow: hidden; }
   .bar div { height: 100%; width: 30%; background: #22a7f0; animation: go 1.8s ease-in-out infinite; }
   @keyframes go { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 </style></head>
 <body>
-<div class="boot">
-  <div class="boot-face" aria-hidden="true"><div class="eyes"><span></span><span></span></div><svg class="smile" width="52" height="20" viewBox="0 0 52 20"><path d="M5 5 Q26 22 47 5" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></div>
+<div id="boot" class="boot">
+  <div class="boot-face gui-web-face" aria-hidden="true">
+    <svg viewBox="0 0 112 110" width="112" height="110" fill="none" stroke-linecap="round">
+      <circle cx="29.5" cy="28.25" r="15.75" stroke="#6D6D6D" stroke-width="8.5"/>
+      <circle cx="82.5" cy="28.25" r="15.75" stroke="#6D6D6D" stroke-width="8.5"/>
+      <circle class="glint" cx="29.5" cy="28.25" r="15.75" stroke="#F5F5F5" stroke-width="8.5" pathLength="100" stroke-dasharray="25 75"/>
+      <circle class="glint" cx="82.5" cy="28.25" r="15.75" stroke="#F5F5F5" stroke-width="8.5" pathLength="100" stroke-dasharray="25 75"/>
+      <path d="M35.5 70.5Q56 83.5 76.5 70.5" stroke="#FFFFFF" stroke-width="8"/>
+    </svg>
+  </div>
   <h1>Emkay</h1>
   <p>Loading…</p>
   <div class="bar"><div></div></div>
-  <p class="version">__EMKAY_RELEASE__</p>
+  <p class="small boot-version">__EMKAY_RELEASE__</p>
   <p class="small">OpenVoiceOS on this device · github.com/emkay-voice</p>
 </div>
-<script>
+<script type="module">
+// ovos-gui-web's own face, waiting (as Emkay's gui-web.js bootFace): drawn
+// beside the SVG first, then swapped in, so nothing blinks but the face
+(async () => {
+  const box = document.querySelector("#boot .boot-face");
+  try {
+    const lib = await import("./lib/ovos-gui-web.js");
+    const canvas = document.createElement("canvas");
+    canvas.style.position = "absolute";
+    canvas.style.visibility = "hidden";
+    box.append(canvas);
+    const face = await lib.faceOnly(canvas, "emkay");
+    face.express("waiting");
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    canvas.style.position = canvas.style.visibility = "";
+    box.replaceChildren(canvas);
+  } catch (e) {
+    console.warn("start screen face", e);   // the SVG stays
+  }
+})();
+
+// Emkay's face (ovos-gui-web: legacy= the core bus, face= the emkay face
+// pack) once Emkay's skills say they are ready
 const FACE = "/?legacy=ws://127.0.0.1:8181/core&face=emkay";
 function ask() {
   let ws;
