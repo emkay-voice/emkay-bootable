@@ -8,7 +8,7 @@
 # The hardware services (listener, screen, board, start screen) do not start
 # in a container: there is no microphone and no screen
 # (ConditionVirtualization). OVOS runs as emkay's user services, so the
-# checks ask emkay's service manager (systemctl --user -M emkay@).
+# checks ask emkay's service manager (systemctl --user, as emkay).
 #
 #
 # The system starts on an overlay: what its first start writes (machine-id,
@@ -47,6 +47,9 @@ systemd-nspawn -q -D "$ROOT" --machine="$NAME" --boot --register=yes \
 NSPAWN=$!
 
 in_it() { systemd-run -q -M "$NAME" --wait --pipe -- "$@"; }
+# emkay's own service manager (OVOS' user services), asked as emkay
+as_emkay() { in_it runuser -u emkay -- env XDG_RUNTIME_DIR=/run/user/1000 \
+	DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus "$@"; }
 port() { (echo > "/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
 ok=1
@@ -97,13 +100,13 @@ done
 # OpenVoiceOS: emkay's user services under ovos.service, as ovos-installer
 # and raspOVOS run them
 log "OpenVoiceOS' services (systemctl --user, as emkay):"
-in_it systemctl --user -M emkay@ list-units --all --plain --no-legend 'ovos*' || true
+as_emkay systemctl --user list-units --all --plain --no-legend 'ovos*' || true
 for u in ovos ovos-messagebus ovos-core ovos-phal ovos-audio ovos-media ovos-gui-websocket; do
-	state=$(in_it systemctl --user -M emkay@ is-active "$u.service" 2>/dev/null | tr -d '\r')
+	state=$(as_emkay systemctl --user is-active "$u.service" 2>/dev/null | tr -d '\r')
 	[ "$state" = active ] || { log "$u: $state"; ok=0; }
 done
 # raspOVOS' name for the skills works too
-in_it systemctl --user -M emkay@ is-active ovos-skills.service >/dev/null 2>&1 || { log "ovos-skills.service is not an alias of ovos-core"; ok=0; }
+as_emkay systemctl --user is-active ovos-skills.service >/dev/null 2>&1 || { log "ovos-skills.service is not an alias of ovos-core"; ok=0; }
 for u in ovos-core ovos-messagebus ovos-audio ovos-media ovos-phal ovos-gui-websocket; do
 	echo "----- $u"
 	in_it journalctl -b _SYSTEMD_USER_UNIT=$u.service --no-pager -n 40 -o cat || true

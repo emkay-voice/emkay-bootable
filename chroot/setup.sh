@@ -205,7 +205,8 @@ step "Emkay's wake word and screen"
 install -D -m 644 $B/hey_emkay_v0.1.onnx /usr/share/emkay/wakewords/hey_emkay_v0.1.onnx
 rm -rf /usr/share/emkay/screen
 cp -a $B/screen /usr/share/emkay/screen
-cp /usr/share/emkay/start/starting.html /usr/share/emkay/screen/starting.html
+sed "s|__EMKAY_RELEASE__|Emkay for the $( [ "$KIND" = mark2 ] && echo Mark II || echo Raspberry Pi ) · ${EMKAY_BOOTABLE_VERSION:-dev}|" \
+	/usr/share/emkay/start/starting.html > /usr/share/emkay/screen/starting.html
 chmod -R a+rX /usr/share/emkay
 
 step "OpenVoiceOS with Emkay's skills"
