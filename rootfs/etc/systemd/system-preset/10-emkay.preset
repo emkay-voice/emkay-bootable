@@ -1,0 +1,7 @@
+# At its first start the system sets every service to its preset (the
+# machine has no machine-id yet), and Debian's preset turns everything on –
+# ssh too. Emkay's ssh is off until it is turned on (the control panel, or
+# Raspberry Pi Imager), and emkay is the first user, so no dialog asks for one.
+disable ssh.service
+disable ssh.socket
+disable userconfig.service

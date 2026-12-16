@@ -49,6 +49,12 @@ with `SHA256SUMS.txt` to check it against.
    **Raspberry Pi**: plug in the screen, the microphone and the speaker
    first, then the power.
 
+**No Wi-Fi set in Imager?** Then Emkay opens a Wi-Fi of its own, **Emkay
+setup**, and its screen shows a QR code for it. Scan it with your phone's
+camera: the phone joins, a page opens by itself, and you pick your Wi-Fi
+and type its password there – on the phone, never on Emkay's screen. (No
+screen? Join "Emkay setup" from the phone's Wi-Fi list.)
+
 On a Mark II the light ring fills as it starts and turns green when Emkay
 is ready; then Emkay's face is on the screen. The first start takes a few
 minutes longer, while the system grows into the whole stick or card. A Mark

@@ -5,6 +5,13 @@
 #            Emkay in a browser does (ovos-gui 1.5)
 #   face=    the emkay face pack
 URL="http://127.0.0.1:8099/?legacy=ws://127.0.0.1:8181/core&face=emkay"
+# without a network, the screen shows the QR code for Emkay's setup Wi-Fi
+# instead (emkay-wifi writes the address of that page here)
+if [ -s /run/emkay-screen.url ]; then
+	exec /usr/bin/cage -s -- /usr/bin/chromium --kiosk --app="$(cat /run/emkay-screen.url)" \
+		--ozone-platform=wayland --noerrdialogs --disable-infobars --no-first-run \
+		--password-store=basic --user-data-dir=/home/emkay/.config/emkay-screen
+fi
 # wait for the face's files and the bus, so the page does not open on an error
 for _ in $(seq 120); do
 	if (echo > /dev/tcp/127.0.0.1/8099) 2>/dev/null && (echo > /dev/tcp/127.0.0.1/8181) 2>/dev/null; then

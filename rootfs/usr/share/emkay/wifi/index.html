@@ -1,0 +1,75 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emkay</title>
+<!-- The phone's page on Emkay's setup Wi-Fi: which Wi-Fi Emkay should join. -->
+<style>
+  body { margin: 0; background: #05070a; color: #fff; font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 30rem; margin: 0 auto; padding: 1.5rem 1.2rem 3rem; }
+  .eyes { width: 64px; height: 64px; display: block; margin: .5rem 0 1rem; }
+  h1 { font-size: 1.45rem; margin: 0 0 .4rem; }
+  p { color: #8a96a8; margin: 0 0 1rem; }
+  .bad { color: #ffc93c; }
+  button, input { font: inherit; box-sizing: border-box; width: 100%; border-radius: 12px; }
+  .net { display: flex; justify-content: space-between; align-items: center; text-align: left; margin: .45rem 0;
+    padding: .85rem 1rem; background: #141b24; color: #fff; border: 1px solid #232c38; cursor: pointer; }
+  .net:active, .net.on { border-color: #22a7f0; }
+  .bars { color: #8a96a8; font-size: .85em; white-space: nowrap; margin-left: 1rem; }
+  input { display: block; margin: .6rem 0 0; padding: .8rem 1rem; background: #1d232b; color: #fff; border: 1px solid #232c38; }
+  .go { margin-top: .8rem; padding: .9rem 1rem; background: #22a7f0; color: #fff; border: 0; font-weight: 600; cursor: pointer; }
+  .quiet { background: none; border: 0; color: #22a7f0; padding: .8rem 0; text-align: left; cursor: pointer; }
+</style></head>
+<body>
+<main>
+  <img class="eyes" src="/icon.svg" alt="">
+  <section id="ask">
+    <h1 data-t="h"></h1>
+    <p data-t="p"></p>
+    <p class="bad" id="bad" data-t="bad" hidden></p>
+    <div id="list"></div>
+    <form id="form" hidden>
+      <input id="ssid" autocomplete="off" autocapitalize="off" data-t-ph="name">
+      <input id="pw" type="password" autocomplete="off" data-t-ph="pw">
+      <button class="go" data-t="connect"></button>
+    </form>
+    <button class="quiet" id="other" data-t="other"></button>
+  </section>
+  <section id="done" hidden><h1 id="joining"></h1></section>
+</main>
+<script src="/i18n.js"></script>
+<script>
+let T = textsFor(navigator.language), shown = false;
+fill(T);
+const form = document.getElementById("form"), ssid = document.getElementById("ssid"), pw = document.getElementById("pw");
+function choose(name, open) {
+  form.hidden = false; ssid.value = name; ssid.hidden = !!name; pw.hidden = !!open; pw.value = "";
+  document.querySelectorAll(".net").forEach((b) => b.classList.toggle("on", b.dataset.ssid === name));
+  if (open) join(); else (name ? pw : ssid).focus();
+}
+function show(s) {
+  document.getElementById("bad").hidden = !s.error;
+  if (shown) return; shown = true;
+  const list = document.getElementById("list");
+  for (const n of s.networks || []) {
+    const b = document.createElement("button");
+    b.className = "net"; b.type = "button"; b.dataset.ssid = n.ssid;
+    b.append(Object.assign(document.createElement("span"), { textContent: (n.open ? "" : "🔒 ") + n.ssid }),
+             Object.assign(document.createElement("span"), { className: "bars", textContent: "▂▄▆█".slice(0, Math.max(1, Math.ceil(n.signal / 25))) }));
+    b.onclick = () => choose(n.ssid, n.open);
+    list.append(b);
+  }
+}
+async function join() {
+  const name = ssid.value.trim(); if (!name) return;
+  document.getElementById("ask").hidden = true;
+  document.getElementById("done").hidden = false;
+  document.getElementById("joining").textContent = T.joining.replace("{0}", name);
+  try {
+    await fetch("/wifi", { method: "POST", headers: { "Content-Type": "application/json" },
+                           body: JSON.stringify({ ssid: name, password: pw.value }) });
+  } catch (e) { /* Emkay leaves its setup Wi-Fi now */ }
+}
+form.onsubmit = (e) => { e.preventDefault(); join(); };
+document.getElementById("other").onclick = () => choose("", false);
+fetch("/status", { cache: "no-store" }).then((r) => r.json()).then(show).catch(() => {});
+</script>
+</body></html>

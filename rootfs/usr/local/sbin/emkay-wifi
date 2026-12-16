@@ -1,0 +1,94 @@
+#!/bin/bash
+# Wi-Fi for an Emkay that has none – without typing on its screen.
+#
+# At every start: if the device is online, or has a cable in, nothing
+# happens. Otherwise it opens a Wi-Fi of its own, "Emkay setup", and its
+# screen shows a QR code for it. A phone that scans it joins, and the page
+# there (any address – the phone shows it by itself as the network's sign-in
+# page) lists the networks the device can see. The one chosen is joined; if
+# that does not reach the internet, the page says so and asks again.
+#
+# While it asks, the page has port 80 (the control panel waits) and the
+# screen shows /screen of it. Run by emkay-wifi.service.
+set -u
+STATUS=/run/emkay-wifi.json
+CHOICE=/run/emkay-wifi-choice
+SCREEN_URL=/run/emkay-screen.url
+AP=emkay-setup
+log() { echo "emkay-wifi: $*"; }
+
+online() { # seconds: wait until the internet answers
+	local end=$((SECONDS + $1))
+	while [ $SECONDS -lt $end ]; do
+		[ "$(nmcli -t -f CONNECTIVITY general 2>/dev/null)" = full ] && return 0
+		sleep 3
+	done
+	return 1
+}
+
+online 60 && exit 0
+[ "$(cat /sys/class/net/eth0/carrier 2>/dev/null || echo 0)" = 1 ] && online 60 && exit 0
+[ -d /sys/class/net/wlan0 ] || { log "no Wi-Fi here"; exit 0; }
+# one more chance for a Wi-Fi set in Imager that is slow to come up
+online 60 && exit 0
+
+log "no network: opening the setup Wi-Fi"
+# Wi-Fi stays blocked on a Pi until a country is set: take the time zone's
+country=$(raspi-config nonint get_wifi_country 2>/dev/null)
+if [ -z "$country" ]; then
+	tz=$(cat /etc/timezone 2>/dev/null || timedatectl show -p Timezone --value)
+	country=$(awk -v tz="$tz" '$3 == tz { print $1; exit }' /usr/share/zoneinfo/zone.tab)
+	raspi-config nonint do_wifi_country "${country:-GB}" >/dev/null 2>&1 || true
+fi
+rfkill unblock wifi
+# every name resolves to Emkay while the setup Wi-Fi is up: the sign-in page
+mkdir -p /etc/NetworkManager/dnsmasq-shared.d
+echo "address=/#/10.42.0.1" > /etc/NetworkManager/dnsmasq-shared.d/emkay-setup.conf
+
+networks() {
+	nmcli -t -f SSID,SIGNAL,SECURITY device wifi list --rescan yes 2>/dev/null | python3 -c '
+import json, sys
+seen = {}
+for line in sys.stdin:
+    ssid, signal, security = (line.rstrip("\n").replace("\\:", "\0").split(":") + ["", ""])[:3]
+    ssid = ssid.replace("\0", ":")
+    if ssid and ssid != "Emkay setup" and (ssid not in seen or int(signal or 0) > seen[ssid]["signal"]):
+        seen[ssid] = {"ssid": ssid, "signal": int(signal or 0), "open": security in ("", "--")}
+print(json.dumps(sorted(seen.values(), key=lambda n: -n["signal"])[:20]))'
+}
+
+systemctl stop emkay-panel.service
+python3 /usr/share/emkay/wifi/serve.py &
+SERVER=$!
+echo "http://127.0.0.1/screen" > "$SCREEN_URL"
+systemctl try-restart emkay-screen.service
+
+error=false
+while :; do
+	printf '{"step": "wifi", "error": %s, "networks": %s}\n' "$error" "$(networks || echo '[]')" > "$STATUS"
+	rm -f "$CHOICE"
+	nmcli connection delete "$AP" >/dev/null 2>&1
+	nmcli connection add type wifi ifname wlan0 con-name "$AP" autoconnect no ssid "Emkay setup" \
+		802-11-wireless.mode ap ipv4.method shared ipv4.addresses 10.42.0.1/24 >/dev/null
+	nmcli connection up "$AP" >/dev/null || { sleep 30; continue; }
+	log "the setup Wi-Fi is up: waiting for a network to join"
+	until [ -f "$CHOICE" ]; do sleep 2; done
+	printf '{"step": "joining"}\n' > "$STATUS"
+	sleep 3   # the phone gets its answer before the setup Wi-Fi goes
+	nmcli connection down "$AP" >/dev/null
+	nmcli connection delete "$AP" >/dev/null
+	if python3 -c 'import json, subprocess, sys
+w = json.load(open(sys.argv[1]))
+args = ["nmcli", "device", "wifi", "connect", w["ssid"], "ifname", "wlan0"] + (["password", w["password"]] if w.get("password") else [])
+sys.exit(subprocess.run(args, stdout=subprocess.DEVNULL).returncode)' "$CHOICE" && online 60; then
+		log "joined $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["ssid"])' "$CHOICE")"
+		break
+	fi
+	log "that network did not reach the internet: asking again"
+	error=true
+done
+
+rm -f "$CHOICE" "$STATUS" "$SCREEN_URL" /etc/NetworkManager/dnsmasq-shared.d/emkay-setup.conf
+kill $SERVER 2>/dev/null
+systemctl start emkay-panel.service
+systemctl try-restart emkay-screen.service

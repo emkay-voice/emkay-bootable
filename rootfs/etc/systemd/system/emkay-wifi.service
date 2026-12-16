@@ -1,0 +1,14 @@
+# Wi-Fi for an Emkay that has none: its own setup Wi-Fi and a QR code on the
+# screen (emkay-wifi). Does nothing when the device is online.
+[Unit]
+Description=Emkay – Wi-Fi from a phone, when there is none
+After=NetworkManager.service
+Wants=NetworkManager.service
+ConditionVirtualization=!container
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/emkay-wifi
+
+[Install]
+WantedBy=multi-user.target

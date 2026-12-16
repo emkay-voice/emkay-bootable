@@ -59,9 +59,16 @@ fi
 
 log "what failed:"
 in_it systemctl --failed --no-legend --plain || true
-log "ssh: it must be off until it is turned on"
-in_it systemctl is-enabled ssh.service ssh.socket || true
-in_it systemctl show -p WantedBy,RequiredBy,TriggeredBy,ActiveState ssh.service ssh.socket || true
+# ssh is off until it is turned on (emkay / emkay must not be open on the
+# network); emkay's own services (PipeWire) run before anyone logs in
+for u in ssh.service ssh.socket; do
+	state=$(in_it systemctl is-enabled "$u" 2>/dev/null | tr -d '\r')
+	log "$u: $state"
+	[ "$state" = enabled ] && ok=0
+done
+state=$(in_it systemctl is-active user@1000.service 2>/dev/null | tr -d '\r')
+log "emkay's own services (user@1000): $state"
+[ "$state" = active ] || ok=0
 for u in ssh userconfig user@1000; do
 	echo "----- $u"
 	in_it journalctl -b -u "$u" --no-pager -n 25 -o cat || true

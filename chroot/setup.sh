@@ -41,7 +41,7 @@ apt-get install -y -q --no-install-recommends \
 	alsa-utils sox libsox-fmt-all mpv ffmpeg espeak-ng \
 	pipewire pipewire-alsa pipewire-pulse wireplumber \
 	cage chromium fonts-noto-color-emoji fonts-dejavu-core \
-	i2c-tools avahi-daemon
+	i2c-tools avahi-daemon python3-qrcode
 if [ "$KIND" = mark2 ]; then
 	apt-get install -y -q --no-install-recommends dkms device-tree-compiler linux-headers-rpi-v8
 fi
@@ -69,6 +69,12 @@ chage -d 0 "$USER_NAME"
 # emkay's own services (PipeWire) run from the start, without a login
 mkdir -p /var/lib/systemd/linger
 touch /var/lib/systemd/linger/$USER_NAME
+# ... also while the password is expired: the user manager's PAM account
+# check would refuse emkay until the first login has changed it, and Emkay
+# would have no sound
+grep -q 'pam_succeed_if.so user = emkay' /etc/pam.d/systemd-user ||
+	sed -i '1i # Emkay: emkay'"'"'s user manager (PipeWire) also before the first login changes the password\naccount sufficient pam_succeed_if.so user = emkay quiet' /etc/pam.d/systemd-user
+head -3 /etc/pam.d/systemd-user
 
 step "The name and ssh"
 echo emkay > /etc/hostname
@@ -241,7 +247,8 @@ if [ "$KIND" = mark2 ]; then systemctl enable emkay-board.service; fi
 systemctl enable emkay.target \
 	ovos-messagebus.service ovos-core.service ovos-audio.service ovos-media.service \
 	ovos-listener.service ovos-phal.service ovos-phal-admin.service ovos-gui.service \
-	emkay-panel.service emkay-screen-files.service emkay-screen.service
+	emkay-panel.service emkay-screen-files.service emkay-screen.service \
+	emkay-wifi.service
 # the screen's console is tty1; logging in is on tty2 (Ctrl+Alt+F2)
 systemctl enable getty@tty2.service 2>/dev/null || true
 
