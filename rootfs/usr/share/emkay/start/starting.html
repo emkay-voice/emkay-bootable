@@ -2,7 +2,8 @@
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Emkay</title>
 <!-- Emkay's start screen on its own screen, the same as Emkay's in a browser
-     (emkay web/index.html, .boot): the eyes turning, the name, a bar. It asks
+     (emkay web/index.html, .boot): the eyes turning, the smile, the name, a
+     bar. splash.png is this page, still, shown from the first second. It asks
      the bus whether Emkay's skills are ready, and then shows the face. -->
 <style>
   html, body { background: #000; margin: 0; height: 100%; overflow: hidden; cursor: none;
@@ -10,23 +11,28 @@
   .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
     justify-content: center; gap: 14px; text-align: center; }
   .boot h1 { font-weight: 300; letter-spacing: .3em; margin: 0; font-size: 28px; }
-  .boot-face { display: flex; gap: 60px; margin-bottom: 18px; }
-  .boot-face span { width: 54px; height: 54px; border-radius: 50%; border: 6px solid #555;
-    border-top-color: #fff; animation: spin 1.6s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
   .boot p { margin: 0; color: #9aa; }
-  .boot .small { position: absolute; bottom: 24px; font-size: 12px; color: #567; opacity: .5; font-variant-numeric: tabular-nums; }
-  .bar { width: 220px; height: 4px; background: #222; border-radius: 2px; overflow: hidden; }
+  .boot .small { position: absolute; bottom: 24px; font-size: 12px; color: #567; }
+  .boot .version { position: static; font-size: 12px; color: #567; opacity: .5; margin-top: .75em;
+    font-variant-numeric: tabular-nums; }
+  .boot-face { display: flex; flex-direction: column; align-items: center; margin-bottom: 40px; }
+  .eyes { display: flex; gap: 16px; }
+  .eyes span { width: 26px; height: 26px; border-radius: 50%; border: 7px solid #666;
+    border-top-color: #fff; animation: spin 1.6s linear infinite; }
+  .smile { display: block; margin-top: 10px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bar { width: 220px; height: 4px; background: #222; border-radius: 2px; overflow: hidden; margin-top: 4px; }
   .bar div { height: 100%; width: 30%; background: #22a7f0; animation: go 1.8s ease-in-out infinite; }
   @keyframes go { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 </style></head>
 <body>
 <div class="boot">
-  <div class="boot-face" aria-hidden="true"><span></span><span></span></div>
+  <div class="boot-face" aria-hidden="true"><div class="eyes"><span></span><span></span></div><svg class="smile" width="52" height="20" viewBox="0 0 52 20"><path d="M5 5 Q26 22 47 5" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></div>
   <h1>Emkay</h1>
   <p>Loading…</p>
   <div class="bar"><div></div></div>
-  <p class="small">__EMKAY_RELEASE__</p>
+  <p class="version">__EMKAY_RELEASE__</p>
+  <p class="small">OpenVoiceOS on this device · github.com/emkay-voice</p>
 </div>
 <script>
 const FACE = "/?legacy=ws://127.0.0.1:8181/core&face=emkay";
