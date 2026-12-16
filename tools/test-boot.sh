@@ -10,7 +10,7 @@
 #
 #   sudo tools/test-boot.sh ROOT_DIR [SECONDS]
 set -uo pipefail
-ROOT="${1:?the system's root directory}"
+ROOT="${1:?the root directory of the system}"
 WAIT="${2:-900}"
 NAME=emkay-test
 log() { echo "[test] $*"; }
@@ -63,7 +63,7 @@ for u in ovos-core ovos-messagebus emkay-panel ovos-audio ovos-media ovos-phal o
 	echo "----- $u"
 	in_it journalctl -b -u "$u" --no-pager -n 40 -o cat || true
 done
-in_it bash -c 'journalctl -b -u ovos-core -o cat --no-pager | grep -ciE "loaded skill|skill .* loaded"' || true
+in_it bash -c 'journalctl -b -u ovos-core -o cat --no-pager | grep -c "loaded successfully"' || true
 
 machinectl poweroff "$NAME" 2>/dev/null || kill $NSPAWN
 for _ in $(seq 60); do kill -0 $NSPAWN 2>/dev/null || break; sleep 1; done

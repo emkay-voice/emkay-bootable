@@ -203,11 +203,17 @@ def oww():
     download_models(["hey_mycroft"])   # the shared front end comes with it
 
 def stt(lang):
+    # the plugin loads a language's model when it first hears it; load
+    # English's and Danish's now (Parakeet for Danish, lang2model)
     from ovos_config import Configuration
     from ovos_plugin_manager.stt import OVOSSTTFactory
-    cfg = dict(Configuration()["stt"])
-    cfg["lang"] = lang
-    OVOSSTTFactory.create(cfg)
+    from ovos_stt_plugin_onnxasr.defaults import resolve_model
+    s = OVOSSTTFactory.create(dict(Configuration()["stt"]))
+    model_id = resolve_model(lang, s.lang2model, s.default_model_id,
+                             configured_model=s.configured_model_id,
+                             registry=s._lang_registry)
+    print(f"  {lang}: {model_id}")
+    s._load_with_fallback(model_id, lang)
 
 def tts(lang, voice):
     from ovos_plugin_manager.tts import OVOSTTSFactory
