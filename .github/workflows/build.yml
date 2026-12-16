@@ -59,6 +59,21 @@ jobs:
           name: ${{ matrix.kind }}
           path: out/
           compression-level: 0
+      # what the boot test found: the routing of the skills' sentences
+      - name: Memory and routing report
+        if: always()
+        run: |
+          [ -s reports/${{ matrix.kind }}/memory.md ] && { echo "## ${{ matrix.kind }}: memory after start and the routing run"; cat reports/${{ matrix.kind }}/memory.md; } >> "$GITHUB_STEP_SUMMARY"
+          for f in reports/${{ matrix.kind }}/routing-*.md; do
+            [ -s "$f" ] && { echo "## ${{ matrix.kind }}: $(basename "$f" .md)"; cat "$f"; } >> "$GITHUB_STEP_SUMMARY"
+          done
+          true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-${{ matrix.kind }}
+          path: reports/
+          if-no-files-found: ignore
 
   release:
     needs: image
