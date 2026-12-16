@@ -1,0 +1,32 @@
+#!/bin/sh
+# Which SJ201 is in this Mark II, set once at the first boot.
+#
+# The image starts as a retail Mark II (SJ201 rev 10: the overlays sj201-leds
+# and sj201-rev10, the fan on sj201-rev10-pwm-fan). A Mark II devkit has
+# SJ201 rev 6, where an ATtiny1614 on I2C address 0x04 drives the ring and
+# the fan; ovos-installer tells the two apart the same way. On a devkit the
+# rev 6 overlay (the whole board) takes the place of the three, and the
+# machine starts again once.
+#
+# Run by emkay-board.service until /var/lib/emkay/board exists.
+set -eu
+CFG=/boot/firmware/config.txt
+STATE=/var/lib/emkay/board
+mkdir -p "$(dirname "$STATE")"
+modprobe i2c-dev 2>/dev/null || true
+if ! grep -q '^dtoverlay=sj201' "$CFG"; then
+	echo none > "$STATE"; exit 0
+fi
+if i2cget -y 1 0x04 >/dev/null 2>&1; then
+	if grep -qx 'dtoverlay=sj201-rev6' "$CFG"; then
+		echo rev6 > "$STATE"; exit 0
+	fi
+	echo "SJ201 rev 6 (Mark II devkit): switching to its overlay"
+	sed -i -e '/^dtoverlay=sj201-leds$/d' -e '/^dtoverlay=sj201-rev10$/d' \
+		-e '/^dtoverlay=sj201-rev10-pwm-fan$/d' "$CFG"
+	echo 'dtoverlay=sj201-rev6' >> "$CFG"
+	echo rev6 > "$STATE"
+	systemctl --no-block reboot
+else
+	echo rev10 > "$STATE"
+fi

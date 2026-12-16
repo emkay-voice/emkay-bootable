@@ -1,0 +1,140 @@
+<p align="center"><img src="https://raw.githubusercontent.com/emkay-voice/emkay/main/web/icon.svg" alt="Emkay" width="120"></p>
+
+<h1 align="center">emkay-bootable</h1>
+
+<p align="center"><b>Emkay on a Mycroft Mark II – write it to an SD card, turn the Mark II on, and it says hello.</b></p>
+
+<p align="center">
+  <a href="https://github.com/emkay-voice/emkay-bootable/releases"><img src="https://img.shields.io/github/v/release/emkay-voice/emkay-bootable?include_prereleases&label=release" alt="Release"></a>
+  <a href="https://github.com/emkay-voice/emkay-bootable/actions/workflows/build.yml"><img src="https://github.com/emkay-voice/emkay-bootable/actions/workflows/build.yml/badge.svg" alt="build"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0"></a>
+</p>
+
+> **Early alpha.** Built and started in a container on every change, but
+> not yet tried on every Mark II. Tell us how it goes.
+
+[Emkay](https://emkay.ai) is OpenVoiceOS in a browser. Its name comes from
+Mycroft's **M**ark 1 and Mar**k** II – and this image brings it home: the
+same Emkay, with the same skills, running on the Mark II itself, with its
+microphones, its speaker, its screen, its buttons and its light ring.
+
+Nothing is installed after the first start. Everything is in the image:
+OpenVoiceOS, Emkay's skills, the wake word, speech recognition and a voice.
+Emkay hears and speaks on the Mark II, and what you say stays there.
+
+| Image | For |
+|---|---|
+| `emkay-<version>-mark2.img.xz` | a **Mycroft Mark II** (SJ201 rev 10) or a **Mark II devkit** (SJ201 rev 6) |
+
+Get it from the [releases](https://github.com/emkay-voice/emkay-bootable/releases),
+with `SHA256SUMS.txt` to check it against.
+
+## Put it on the Mark II
+
+1. Open [Raspberry Pi Imager](https://www.raspberrypi.com/software/), choose
+   **Raspberry Pi 4**, then **Operating system → Use custom** and the
+   `…-mark2.img.xz` you downloaded, and an SD card (16 GB or more).
+2. When Imager asks about **OS customisation**, set your **Wi-Fi** and your
+   **time zone**. Leave the hostname as **emkay**, and the user as **emkay**.
+   Turn on **SSH** there only if you want to log in from another machine.
+3. Put the card in the Mark II and turn it on.
+
+The light ring fills as the Mark II starts and turns green when Emkay is
+ready; then Emkay's face is on the screen. The first start takes a few
+minutes longer, while the system grows into the whole card. A Mark II
+devkit starts once more by itself the first time (it gets its own board's
+drivers).
+
+Say **"Hey Emkay"** – pronounced as the letters, *hey M K*. Or press the
+button on top.
+
+## The control panel
+
+On a phone or computer on the same network, open **http://emkay.local**.
+That is OpenVoiceOS' control panel, in Emkay's colours: language, voice,
+skills, the Emkay store, and everything else. The first time, it asks you to
+choose a password (a token) – nobody can change your Emkay without it.
+
+If `emkay.local` isn't found (some Android phones and Windows PCs don't know
+`.local` names), look up the Mark II's address in your router.
+
+Emkay can also join an **Emkay Home** – the house's OpenVoiceOS – and use the
+house's lights, music and other Emkays: ask it, or use the control panel.
+The Mark II is an Emkay, not a house.
+
+## Logging in
+
+The user is **emkay**, and its password is **emkay** until the first login,
+which asks you to choose a new one. Log in on the Mark II itself (a keyboard,
+Ctrl+Alt+F2) or – once SSH is turned on, in the control panel or in Imager –
+over the network: `ssh emkay@emkay.local`.
+
+`ovos-tui-client` lets you type to Emkay and see what it hears and answers.
+Its services are `emkay.target` (`sudo systemctl restart emkay.target`).
+
+## What's inside
+
+Raspberry Pi OS Lite (64-bit), with:
+
+- **OpenVoiceOS with Emkay's skills** – Emkay's own package list
+  ([emkay `requirements/`](https://github.com/emkay-voice/emkay/tree/main/requirements)),
+  at the commit in [`pins.env`](pins.env), so the Mark II has what Emkay in a
+  browser has. What only a browser needs is left out
+  ([`requirements/drop.txt`](requirements/drop.txt)); what a device needs is
+  added ([`requirements/device.txt`](requirements/device.txt)): OVOS'
+  listener, the Mark II's microphone, speech recognition (OpenVoiceOS'
+  onnx-asr; NVIDIA's Danish Parakeet for Danish), Piper's voices, mpv for
+  music, PHAL with the buttons and the ring.
+- **Emkay's settings** as a distribution's, in
+  [`/etc/mycroft/mycroft.conf`](rootfs/etc/mycroft/mycroft.conf): the wake
+  word "hey M K", speech on the device, Emkay's intent pipeline (good
+  manners, the teachers, common reading, Home Assistant's Assist), the
+  control panel in Emkay's colours with the Emkay store. Your own choices go
+  in `~/.config/mycroft/mycroft.conf` and win.
+- **Emkay's face** – [ovos-gui-web](https://github.com/emkay-voice/ovos-gui-web),
+  built from source, full screen in Chromium under
+  [cage](https://github.com/cage-kiosk/cage).
+- **The SJ201 board in the kernel** –
+  [leds-sj201-dkms](https://github.com/OpenVoiceOS/leds-sj201-dkms): the
+  XVF3510 microphones (its firmware loaded by the kernel), the TAS5806
+  amplifier, the buttons and mute switch, the light ring, and the rev 6 fan
+  (the rev 10 fan uses VocalFusionDriver's `pwm-fan` overlay). DKMS builds
+  the modules again for every new kernel, so an update does not take the
+  microphones away. The ring shows the start, stage by stage, and then what
+  Emkay does: listening, thinking, speaking, muted.
+
+Files:
+
+- [`tools/build.sh`](tools/build.sh) – fetches Raspberry Pi OS and checks
+  its checksum, makes room, and runs [`chroot/setup.sh`](chroot/setup.sh)
+  inside it on an Arm machine – no emulation.
+- [`rootfs/`](rootfs) – what is copied into the image: the services, the
+  settings, the screen's kiosk.
+- [`tools/test-boot.sh`](tools/test-boot.sh) – starts the finished system in
+  a container and checks that the bus, the skills, the control panel and the
+  screen's files come up.
+- [`pins.env`](pins.env) – every source, at a fixed commit and checksum.
+
+Built and published only by [GitHub Actions](.github/workflows/build.yml).
+To build one yourself, on a 64-bit Arm Linux machine:
+
+```sh
+sudo TEST=1 tools/build.sh      # -> out/emkay-dev-mark2.img.xz
+```
+
+### With thanks
+
+The Mark II knowledge comes from OpenVoiceOS'
+[ovos-installer](https://github.com/OpenVoiceOS/ovos-installer) (its Mark II
+role, by goldyfruit) and its drivers – this image does not use the installer,
+but it learned from it what a Mark II needs.
+
+## Questions and ideas
+
+Ask, share an idea or show what you made in [Emkay Help](https://github.com/orgs/emkay-voice/discussions/categories/emkay-help) in Emkay's discussions – reading needs no account. Something that doesn't work goes in this repo's [issues](https://github.com/emkay-voice/emkay-bootable/issues).
+
+## License
+
+Apache-2.0. Raspberry Pi OS, OpenVoiceOS and the other parts come under their own licenses.
+
+Made by [emkay-voice](https://github.com/emkay-voice).

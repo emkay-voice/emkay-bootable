@@ -1,0 +1,18 @@
+# What Emkay's package list (emkay requirements/browser.txt) has that only a
+# browser needs. Everything else in that list is installed on the device, so
+# an Emkay on a Mark II has the same skills, at the same versions, as Emkay
+# in a browser. One name per line; tools/requirements.py leaves these out.
+
+# speech and sound that are the browser's (the device has its own, device.txt)
+ovos-stt-plugin-browser
+ovos-tts-plugin-piper-browser
+ovos-tts-plugin-browser
+ovos-stt-plugin-whisper-browser
+ovos-audio-plugin-browser
+# the browser's sensors, attention and camera
+ovos-phal-plugin-browser
+# full screen, wake lock, ... in a browser; the image is a kiosk already
+ovos-skill-kiosk
+# Pyodide only
+pyodide-http
+httpx2-jsfetch

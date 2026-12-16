@@ -1,0 +1,13 @@
+[Unit]
+Description=Emkay – which Mark II board this is (once)
+ConditionPathExists=!/var/lib/emkay/board
+After=local-fs.target
+Before=emkay.target
+ConditionVirtualization=!container
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/emkay-board
+
+[Install]
+WantedBy=multi-user.target

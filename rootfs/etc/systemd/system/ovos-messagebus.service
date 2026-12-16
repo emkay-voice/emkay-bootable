@@ -1,0 +1,16 @@
+[Unit]
+Description=Emkay – OpenVoiceOS message bus
+PartOf=emkay.target
+After=network.target
+
+[Service]
+User=emkay
+Group=emkay
+Environment=HOME=/home/emkay
+WorkingDirectory=/home/emkay
+ExecStart=/home/emkay/.venvs/ovos/bin/ovos-messagebus
+Restart=on-failure
+RestartSec=2s
+
+[Install]
+WantedBy=emkay.target

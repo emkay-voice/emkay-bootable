@@ -1,0 +1,80 @@
+# Emkay's image for a Mycroft Mark II: emkay-<version>-mark2.img.xz.
+#
+# Built on GitHub's 64-bit Arm runner, inside Raspberry Pi OS itself (no
+# emulation), then started in a container: the bus, the skills, the control
+# panel and the screen's files must come up before the image is kept.
+#
+# A v* tag publishes a release; by hand (workflow_dispatch) the image can go
+# to the "dev" pre-release. Pull requests build and test it.
+name: build
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths-ignore: ["**/*.md"]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "dev = replace the dev pre-release; artifact = workflow artifact only"
+        type: choice
+        options: [artifact, dev]
+        default: artifact
+      emkay_ref:
+        description: "Take Emkay's package list from this emkay branch, tag or commit (empty: pins.env)"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q parted e2fsprogs xz-utils zerofree systemd-container
+      - name: Version
+        id: v
+        run: |
+          case "$GITHUB_REF" in refs/tags/v*) echo "version=${GITHUB_REF_NAME#v}" ;; *) echo "version=dev" ;; esac >> "$GITHUB_OUTPUT"
+      - name: Build and start it
+        env:
+          EMKAY_REF_OVERRIDE: ${{ inputs.emkay_ref }}
+        run: sudo -E env "PATH=$PATH" TEST=1 tools/build.sh ${{ steps.v.outputs.version }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mark2
+          path: out/
+          compression-level: 0
+
+  release:
+    needs: image
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish == 'dev'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mark2
+          path: out
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out && cat *.sha256 > SHA256SUMS.txt && rm *.sha256
+          if [ "${GITHUB_REF#refs/tags/v}" != "$GITHUB_REF" ]; then
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "Emkay for the Mark II $GITHUB_REF_NAME" \
+              --notes "Write the image to an SD card with Raspberry Pi Imager (Use custom), put it in the Mark II and turn it on. See the README." ./*
+          else
+            gh release delete dev -R "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+            gh release create dev -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Development image" \
+              --notes "Built from ${GITHUB_SHA::7}. Not a release – for trying things out." ./*
+          fi

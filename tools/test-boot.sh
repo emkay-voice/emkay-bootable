@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Start the built system in a container (systemd-nspawn) and check, from
+# outside, that Emkay comes up:
+#   - the message bus answers (8181)
+#   - ovos-core says its skills are loaded (mycroft.skills.is_ready)
+#   - the control panel answers (80)
+#   - the screen's files are served (8099)
+# The hardware services (listener, screen, board) do not start in a
+# container: there is no microphone and no screen (ConditionVirtualization).
+#
+#   sudo tools/test-boot.sh ROOT_DIR [SECONDS]
+set -uo pipefail
+ROOT="${1:?the system's root directory}"
+WAIT="${2:-900}"
+NAME=emkay-test
+log() { echo "[test] $*"; }
+
+# what a container has no use for, or cannot do: the boot partition (no
+# disk), growing the file system, cloud-init's first boot
+MASK=(boot-firmware.mount rpi-resize.service rpi-resize-swap-file.service
+	cloud-init-local.service cloud-init-main.service cloud-init-network.service
+	cloud-config.service cloud-final.service cloud-init.service
+	systemd-remount-fs.service NetworkManager-wait-online.service)
+args=()
+for u in "${MASK[@]}"; do args+=("systemd.mask=$u"); done
+
+log "starting"
+systemd-nspawn -q -D "$ROOT" --machine="$NAME" --boot --register=yes \
+	--resolv-conf=replace-host -- "${args[@]}" > /tmp/emkay-test-console.log 2>&1 &
+NSPAWN=$!
+
+in_it() { systemd-run -q -M "$NAME" --wait --pipe -- "$@"; }
+port() { (echo > "/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+
+ok=1
+end=$((SECONDS + WAIT))
+for p in 8181 8099 80; do
+	until port "$p"; do
+		if [ $SECONDS -ge $end ] || ! kill -0 $NSPAWN 2>/dev/null; then
+			log "port $p did not open"; ok=0; break
+		fi
+		sleep 5
+	done
+	[ "$ok" = 1 ] && log "port $p answers"
+done
+
+if [ "$ok" = 1 ]; then
+	left=$((end - SECONDS)); [ $left -lt 60 ] && left=60
+	if in_it /usr/local/bin/emkay-wait-ready "$left" | grep -q "Emkay is ready"; then
+		log "skills loaded"
+	else
+		log "skills did not say they were ready"; ok=0
+	fi
+	code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/)
+	log "control panel: HTTP $code"
+	case "$code" in 2*|3*|401) ;; *) ok=0 ;; esac
+	curl -fsS http://127.0.0.1:8099/ | grep -qi '<html' && log "screen files: ok" || { log "screen files missing"; ok=0; }
+fi
+
+log "what failed:"
+in_it systemctl --failed --no-legend --plain || true
+for u in ovos-core ovos-messagebus emkay-panel ovos-audio ovos-media ovos-phal ovos-gui; do
+	echo "----- $u"
+	in_it journalctl -b -u "$u" --no-pager -n 40 -o cat || true
+done
+in_it bash -c 'journalctl -b -u ovos-core -o cat --no-pager | grep -ciE "loaded skill|skill .* loaded"' || true
+
+machinectl poweroff "$NAME" 2>/dev/null || kill $NSPAWN
+for _ in $(seq 60); do kill -0 $NSPAWN 2>/dev/null || break; sleep 1; done
+kill -9 $NSPAWN 2>/dev/null || true
+if [ "$ok" = 1 ]; then log "Emkay came up"; exit 0; fi
+log "Emkay did not come up"; tail -50 /tmp/emkay-test-console.log
+exit 1

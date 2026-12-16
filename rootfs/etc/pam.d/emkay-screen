@@ -1,0 +1,7 @@
+# The screen's session (emkay-screen.service): a logind session on tty1 for
+# cage, without asking for a password. `account` is pam_permit: emkay's
+# password is expired until it is changed (the first login asks for a new
+# one), and that must not stop the face.
+account   required   pam_permit.so
+session   required   pam_unix.so
+session   required   pam_systemd.so

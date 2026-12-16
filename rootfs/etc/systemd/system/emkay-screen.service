@@ -1,0 +1,31 @@
+# Emkay's face on the Mark II's screen: Chromium in kiosk mode under cage,
+# on the first console. It talks to ovos-gui through the core bus (the
+# legacy protocol bridged in the page, as Emkay in a browser does).
+[Unit]
+Description=Emkay – the face on the screen
+PartOf=emkay.target
+After=emkay-screen-files.service ovos-gui.service systemd-user-sessions.service user@1000.service
+Wants=emkay-screen-files.service
+Conflicts=getty@tty1.service
+ConditionVirtualization=!container
+
+[Service]
+User=emkay
+Group=emkay
+PAMName=emkay-screen
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+Environment=XDG_SESSION_TYPE=wayland
+ExecStart=/usr/local/bin/emkay-screen
+Restart=always
+RestartSec=3s
+
+[Install]
+WantedBy=emkay.target

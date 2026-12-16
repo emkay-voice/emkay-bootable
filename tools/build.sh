@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Build Emkay's image for a Mycroft Mark II (and Mark II devkit).
+#
+#   sudo tools/build.sh [VERSION]      -> out/emkay-VERSION-mark2.img.xz
+#
+# Runs on a 64-bit Arm Linux machine (GitHub's ubuntu-24.04-arm runners), as
+# root: it takes the newest Raspberry Pi OS Lite (64-bit), checks it against
+# its published checksum, makes room in it, and runs chroot/setup.sh inside
+# it – the same architecture, so no emulation. What goes in is pinned in
+# pins.env.
+#
+# With TEST=1 the finished system is started in a container before it is
+# packed (tools/test-boot.sh): the bus, the skills, the control panel and the
+# screen's files must come up.
+set -euo pipefail
+VERSION="${1:-dev}"
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+WORK="$HERE/work"; OUT="$HERE/out"; MNT="$WORK/mnt"
+# room for OpenVoiceOS, Emkay's skills and the models (the first boot grows
+# the system into the whole card anyway)
+GROW="${GROW:-6G}"
+[ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
+[ "$(uname -m)" = aarch64 ] || { echo "run on a 64-bit Arm machine" >&2; exit 1; }
+set -a; . "$HERE/pins.env"; set +a
+EMKAY_REF="${EMKAY_REF_OVERRIDE:-$EMKAY_REF}"
+mkdir -p "$WORK" "$OUT"
+cd "$WORK"
+step() { echo; echo "##### $*"; }
+
+LOOP=""
+cleanup() {
+	set +e
+	for m in dev/pts dev proc sys run boot/firmware ""; do
+		mountpoint -q "$MNT/$m" && umount -l "$MNT/$m"
+	done
+	[ -n "$LOOP" ] && losetup -d "$LOOP"
+}
+trap cleanup EXIT
+
+step "Raspberry Pi OS Lite (64-bit)"
+url=$(curl -fsSI https://downloads.raspberrypi.com/raspios_lite_arm64_latest | tr -d '\r' | sed -n 's/^location: //Ip' | tail -1)
+[ -n "$url" ] || { echo "no Raspberry Pi OS address" >&2; exit 1; }
+file=$(basename "$url")
+[ -f "$file" ] || curl -fsSL -o "$file" "$url"
+curl -fsSL "$url.sha256" | sha256sum -c -
+echo "RASPIOS=$url" > raspios.env
+img="emkay-$VERSION-mark2.img"
+xz -dc -T0 "$file" > "$img"
+
+step "Inputs"
+B="$WORK/build"; rm -rf "$B"; mkdir -p "$B"
+fetch() { # repo ref dir
+	git init -q "$3"
+	git -C "$3" fetch -q --depth 1 "$1" "$2"
+	git -C "$3" checkout -q FETCH_HEAD
+}
+fetch "$EMKAY_REPO" "$EMKAY_REF" "$WORK/emkay.src"
+python3 "$HERE/tools/requirements.py" "$WORK/emkay.src" "$B"
+fetch "$SJ201_REPO" "$SJ201_REF" "$B/sj201"
+fetch "$VF_REPO" "$VF_REF" "$WORK/vf.src"
+cp "$WORK/vf.src/sj201-rev10-pwm-fan-overlay.dts" "$B/"
+curl -fsSL -o "$B/xvf3510.bin" "$XVF_URL"
+echo "$XVF_SHA256  $B/xvf3510.bin" | sha256sum -c -
+curl -fsSL -o "$B/hey_emkay_v0.1.onnx" "$HEY_EMKAY_URL"
+echo "$HEY_EMKAY_SHA256  $B/hey_emkay_v0.1.onnx" | sha256sum -c -
+fetch "$GUI_WEB_REPO" "$GUI_WEB_REF" "$WORK/gui-web.src"
+(cd "$WORK/gui-web.src" && npm ci --no-audit --no-fund && npm run build)
+cp -a "$WORK/gui-web.src/dist" "$B/screen"
+cp "$HERE/chroot/setup.sh" "$B/"
+{ cat "$HERE/pins.env"; echo "EMKAY_REF=$EMKAY_REF"; cat raspios.env; } > "$B/pins.env"
+
+step "Room in the image ($GROW more)"
+truncate -s "+$GROW" "$img"
+parted -s "$img" resizepart 2 100%
+LOOP=$(losetup -fP --show "$img")
+e2fsck -fy "${LOOP}p2" || true
+resize2fs "${LOOP}p2"
+
+step "Into the image"
+mkdir -p "$MNT"
+mount "${LOOP}p2" "$MNT"
+mount "${LOOP}p1" "$MNT/boot/firmware"
+for m in proc sys dev dev/pts run; do mount --bind "/$m" "$MNT/$m"; done
+# the build machine's name server while in the image; the image's own back after
+cp -a "$MNT/etc/resolv.conf" "$WORK/resolv.conf.image" 2>/dev/null || true
+rm -f "$MNT/etc/resolv.conf"; cp /etc/resolv.conf "$MNT/etc/resolv.conf"
+# no service starts while packages are installed
+printf '#!/bin/sh\nexit 101\n' > "$MNT/usr/sbin/policy-rc.d"; chmod 755 "$MNT/usr/sbin/policy-rc.d"
+cp -a "$HERE/rootfs/." "$MNT/"
+rm -rf "$MNT/tmp/emkay-build"; cp -a "$B" "$MNT/tmp/emkay-build"
+chroot "$MNT" env EMKAY_BOOTABLE_VERSION="$VERSION" /bin/bash /tmp/emkay-build/setup.sh
+rm -rf "$MNT/tmp/emkay-build" "$MNT/usr/sbin/policy-rc.d"
+rm -f "$MNT/etc/resolv.conf"
+if [ -e "$WORK/resolv.conf.image" ] || [ -L "$WORK/resolv.conf.image" ]; then
+	cp -a "$WORK/resolv.conf.image" "$MNT/etc/resolv.conf"
+fi
+for m in dev/pts dev proc sys run; do umount -l "$MNT/$m"; done
+
+if [ "${TEST:-0}" = 1 ]; then
+	step "Start it in a container"
+	"$HERE/tools/test-boot.sh" "$MNT"
+fi
+
+step "Pack it"
+umount "$MNT/boot/firmware"; umount "$MNT"
+# unused space as zeros, so it packs small
+zerofree "${LOOP}p2" || true
+losetup -d "$LOOP"; LOOP=""
+xz -T0 -6 -f "$img"
+mv "$img.xz" "$OUT/"
+(cd "$OUT" && sha256sum "$img.xz" > "$img.xz.sha256")
+ls -l "$OUT/$img.xz"

@@ -1,0 +1,13 @@
+# The face's files (ovos-gui-web), for the screen's browser only.
+[Unit]
+Description=Emkay – the screen's files
+PartOf=emkay.target
+
+[Service]
+User=emkay
+Group=emkay
+ExecStart=/usr/bin/python3 -m http.server 8099 --bind 127.0.0.1 --directory /usr/share/emkay/screen
+Restart=on-failure
+
+[Install]
+WantedBy=emkay.target

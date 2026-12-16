@@ -1,0 +1,206 @@
+#!/bin/bash
+# Makes Raspberry Pi OS Lite into Emkay on a Mark II. Runs inside the image
+# (chroot), as root, from tools/build.sh, with the build's inputs in
+# /tmp/emkay-build:
+#
+#   main.txt nodeps.txt   the device's package lists (tools/requirements.py)
+#   sj201/                OpenVoiceOS/leds-sj201-dkms
+#   sj201-rev10-pwm-fan-overlay.dts   the rev 10 fan (VocalFusionDriver)
+#   xvf3510.bin           the XVF3510 firmware
+#   hey_emkay_v0.1.onnx   Emkay's wake word
+#   screen/               ovos-gui-web, built
+#   pins.env              what all of it was taken from
+#
+# Nothing here starts a service: the image is not running.
+set -euo pipefail
+B=/tmp/emkay-build
+USER_NAME=emkay
+HOME_DIR=/home/$USER_NAME
+VENV=$HOME_DIR/.venvs/ovos
+CFG=/boot/firmware/config.txt
+export DEBIAN_FRONTEND=noninteractive
+step() { echo; echo "=== $*"; }
+
+step "Packages"
+apt-get update -q
+# python and what packages are built with; the sound (PipeWire, ALSA, sox
+# for OVOS' sounds, mpv for ovos-media); the screen (cage, Chromium, a font
+# with emoji); the SJ201 driver (DKMS, the headers of every kernel apt
+# installs, the device tree compiler) and i2c-tools to tell the boards apart
+apt-get install -y -q --no-install-recommends \
+	python3 python3-venv python3-dev build-essential pkg-config swig git curl ca-certificates \
+	libffi-dev libssl-dev libasound2-dev portaudio19-dev libportaudio2 \
+	alsa-utils sox libsox-fmt-all mpv ffmpeg espeak-ng \
+	pipewire pipewire-alsa pipewire-pulse wireplumber \
+	cage chromium fonts-noto-color-emoji fonts-dejavu-core \
+	dkms device-tree-compiler linux-headers-rpi-v8 i2c-tools \
+	avahi-daemon
+
+step "The user emkay"
+# Raspberry Pi OS makes its first user on the first boot (or Raspberry Pi
+# Imager does); this image has its own, emkay, so none is asked for
+for u in pi rpi-first-boot-wizard; do
+	id "$u" >/dev/null 2>&1 && userdel -r "$u" 2>/dev/null || true
+done
+systemctl disable userconfig.service 2>/dev/null || true
+rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf
+if ! id "$USER_NAME" >/dev/null 2>&1; then
+	useradd -m -u 1000 -s /bin/bash -c "Emkay" "$USER_NAME"
+fi
+for g in audio video render input gpio i2c spi netdev plugdev dialout sudo; do
+	getent group "$g" >/dev/null && usermod -aG "$g" "$USER_NAME"
+done
+# emkay / emkay to begin with; the first login (on the screen's console or
+# over ssh) asks for a new password
+echo "$USER_NAME:emkay" | chpasswd
+chage -d 0 "$USER_NAME"
+# emkay's own services (PipeWire) run from the start, without a login
+mkdir -p /var/lib/systemd/linger
+touch /var/lib/systemd/linger/$USER_NAME
+
+step "The name and ssh"
+echo emkay > /etc/hostname
+sed -i 's/^127\.0\.1\.1.*/127.0.1.1\temkay/' /etc/hosts
+grep -q '^127\.0\.1\.1' /etc/hosts || echo -e "127.0.1.1\temkay" >> /etc/hosts
+# ssh is off until it is turned on: in the control panel, or by Raspberry
+# Pi Imager (OS customisation → Services)
+systemctl disable ssh.service ssh.socket 2>/dev/null || true
+
+step "The SJ201 board, in the kernel (leds-sj201-dkms)"
+install -D -m 644 $B/xvf3510.bin /lib/firmware/sj201/app_xvf3510_int_spi_boot_v4_2_0.bin
+VER=$(sed -n 's/^PACKAGE_VERSION="\(.*\)"$/\1/p' $B/sj201/driver/dkms.conf)
+rm -rf /usr/src/leds-sj201-$VER
+install -d /usr/src/leds-sj201-$VER
+install -m 644 $B/sj201/driver/{leds-sj201.c,snd-soc-sj201.c,Kbuild,dkms.conf} /usr/src/leds-sj201-$VER/
+dkms add leds-sj201/$VER
+# every Raspberry Pi 4 kernel in the image (the running one is the build
+# machine's); DKMS builds it again for each kernel apt installs later
+built=0
+for k in /lib/modules/*; do
+	kver=$(basename "$k")
+	case "$kver" in *-v8*|*-rpi-v8*) ;; *) continue ;; esac
+	[ -d "$k/build" ] || { echo "no headers for $kver"; continue; }
+	dkms install leds-sj201/$VER -k "$kver"
+	built=$((built + 1))
+done
+[ "$built" -gt 0 ] || { echo "no Raspberry Pi 4 kernel to build the SJ201 modules for" >&2; exit 1; }
+cd $B/sj201/driver
+for o in sj201-leds sj201-rev10 sj201-rev6; do
+	src=$o-overlay.dts
+	dtc -@ -I dts -O dtb -W no-unit_address_vs_reg -W no-reg_format -W no-avoid_default_addr_size \
+		-o /boot/firmware/overlays/$o.dtbo "$src"
+done
+dtc -@ -I dts -O dtb -W no-unit_address_vs_reg -o /boot/firmware/overlays/sj201-rev10-pwm-fan.dtbo \
+	$B/sj201-rev10-pwm-fan-overlay.dts
+install -m 644 99-sj201-leds.rules /etc/udev/rules.d/99-sj201-leds.rules
+install -m 644 $B/sj201/systemd/sj201-stage@.service $B/sj201/systemd/sj201-stage-ready.service /etc/systemd/system/
+for target in local-fs sysinit basic network-online multi-user; do
+	mkdir -p /etc/systemd/system/$target.target.wants
+	ln -sf ../sj201-stage@.service /etc/systemd/system/$target.target.wants/sj201-stage@$target.service
+done
+systemctl enable sj201-stage-ready.service
+cd /
+
+step "config.txt"
+# the Pi's own analog audio shares the PWM the ring is driven with; the
+# Mark II plays through the SJ201
+sed -i 's/^dtparam=audio=on$/dtparam=audio=off/' "$CFG"
+# the Mark II's screen and its touch, as ovos-installer sets them on a Pi 4
+# with an SJ201: the firmware KMS driver, and the backlight
+sed -i 's/^dtoverlay=vc4-kms-v3d.*$/dtoverlay=vc4-fkms-v3d/' "$CFG"
+cat >> "$CFG" <<'EOF'
+
+[all]
+# Emkay on a Mark II (emkay-voice/emkay-bootable). A Mark II devkit
+# (SJ201 rev 6) gets dtoverlay=sj201-rev6 instead of the three sj201 lines
+# at its first boot (emkay-board).
+dtparam=i2c_arm=on
+dtparam=spi=on
+dtparam=audio=off
+dtoverlay=rpi-backlight
+dtoverlay=sj201-leds
+dtoverlay=sj201-rev10
+dtoverlay=sj201-rev10-pwm-fan
+EOF
+grep -q '^dtoverlay=vc4-fkms-v3d' "$CFG" || echo 'dtoverlay=vc4-fkms-v3d' >> "$CFG"
+echo i2c-dev > /etc/modules-load.d/emkay-i2c.conf
+
+step "Emkay's wake word and screen"
+install -D -m 644 $B/hey_emkay_v0.1.onnx /usr/share/emkay/wakewords/hey_emkay_v0.1.onnx
+rm -rf /usr/share/emkay/screen
+cp -a $B/screen /usr/share/emkay/screen
+chmod -R a+rX /usr/share/emkay
+
+step "OpenVoiceOS with Emkay's skills"
+cp $B/main.txt $B/nodeps.txt /tmp/
+chown $USER_NAME: /tmp/main.txt /tmp/nodeps.txt
+mkdir -p $HOME_DIR/.config/mycroft $HOME_DIR/.venvs $HOME_DIR/Music
+chown -R $USER_NAME: $HOME_DIR
+runuser -u $USER_NAME -- bash -euo pipefail <<EOF
+cd $HOME_DIR
+python3 -m venv $VENV
+$VENV/bin/pip install -q -U pip uv
+# --prerelease=allow: OVOS' alpha channel, as Emkay is built (pip --pre)
+$VENV/bin/uv pip install --python $VENV/bin/python --prerelease=allow -r /tmp/main.txt
+$VENV/bin/uv pip install --python $VENV/bin/python --prerelease=allow --no-deps -r /tmp/nodeps.txt
+$VENV/bin/uv pip freeze --python $VENV/bin/python > $HOME_DIR/.venvs/ovos-packages.txt
+EOF
+echo "$(grep -c . $HOME_DIR/.venvs/ovos-packages.txt) packages installed"
+
+step "Models, so Emkay hears and speaks from the first start"
+# each is tried; one that cannot be fetched now is fetched by Emkay later
+runuser -u $USER_NAME -- env HOME=$HOME_DIR $VENV/bin/python - <<'EOF' || true
+import traceback
+
+def tryit(what, fn):
+    try:
+        fn()
+        print(f"  {what}: ok")
+    except Exception:  # noqa: BLE001
+        print(f"  {what}: not now")
+        traceback.print_exc(limit=2)
+
+def oww():
+    from openwakeword.utils import download_models
+    download_models(["hey_mycroft"])   # the shared front end comes with it
+
+def stt(lang):
+    from ovos_config import Configuration
+    from ovos_plugin_manager.stt import OVOSSTTFactory
+    cfg = dict(Configuration()["stt"])
+    cfg["lang"] = lang
+    OVOSSTTFactory.create(cfg)
+
+def tts(lang, voice):
+    from ovos_plugin_manager.tts import OVOSTTSFactory
+    t = OVOSTTSFactory.create({"module": "ovos-tts-plugin-piper", "lang": lang,
+                               "ovos-tts-plugin-piper": {"voice": voice}})
+    t.get_tts("Hello", "/tmp/emkay-hello.wav")
+
+tryit("openWakeWord", oww)
+tryit("speech recognition, English", lambda: stt("en-US"))
+tryit("speech recognition, Danish", lambda: stt("da-DK"))
+tryit("voice, English (Alan)", lambda: tts("en-GB", "en_GB-alan-low"))
+tryit("voice, Danish", lambda: tts("da-DK", "da_DK-talesyntese-medium"))
+EOF
+
+step "Services"
+systemctl enable emkay.target emkay-board.service \
+	ovos-messagebus.service ovos-core.service ovos-audio.service ovos-media.service \
+	ovos-listener.service ovos-phal.service ovos-phal-admin.service ovos-gui.service \
+	emkay-panel.service emkay-screen-files.service emkay-screen.service
+# the screen's console is tty1; logging in is on tty2 (Ctrl+Alt+F2)
+systemctl enable getty@tty2.service 2>/dev/null || true
+
+step "What this image is"
+{
+	echo "EMKAY_BOOTABLE_VERSION=${EMKAY_BOOTABLE_VERSION:-dev}"
+	echo "BUILT=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+	grep -E '^[A-Z_]+=' $B/pins.env
+} > /etc/emkay-release
+
+step "Tidy"
+apt-get clean
+rm -rf /var/lib/apt/lists/* /tmp/main.txt /tmp/nodeps.txt /tmp/emkay-hello.wav
+rm -rf $HOME_DIR/.cache/pip $HOME_DIR/.cache/uv /root/.cache
+echo "done"

@@ -1,0 +1,18 @@
+[Unit]
+Description=Emkay – the device's admin side (ovos-PHAL admin: ssh, reboot, time)
+PartOf=emkay.target
+After=ovos-messagebus.service
+Requires=ovos-messagebus.service
+
+[Service]
+# root, on emkay's virtualenv: no bytecode of root's among emkay's packages
+# (the next install, as emkay, could not replace them)
+Environment=PYTHONDONTWRITEBYTECODE=1
+# the same mycroft.conf as the other services: /etc/mycroft and emkay's own
+Environment=XDG_CONFIG_HOME=/home/emkay/.config
+ExecStart=/home/emkay/.venvs/ovos/bin/ovos_PHAL_admin
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=emkay.target

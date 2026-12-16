@@ -1,0 +1,25 @@
+#!/home/emkay/.venvs/ovos/bin/python
+"""Wait until Emkay's skills are loaded (ovos-core answers
+mycroft.skills.is_ready with true), at most SECONDS (default 600).
+Exits 0 either way, so what waits on it goes on."""
+import sys
+import time
+
+from ovos_bus_client import Message, MessageBusClient
+
+end = time.monotonic() + (int(sys.argv[1]) if len(sys.argv) > 1 else 600)
+bus = None
+while time.monotonic() < end:
+    try:
+        if bus is None:
+            bus = MessageBusClient()
+            bus.run_in_thread()
+            bus.connected_event.wait(5)
+        r = bus.wait_for_response(Message("mycroft.skills.is_ready"), timeout=5)
+        if r and r.data.get("status"):
+            print("Emkay is ready")
+            sys.exit(0)
+    except Exception:  # noqa: BLE001 - the bus is not up yet
+        bus = None
+    time.sleep(3)
+print("Emkay did not say it was ready in time")
