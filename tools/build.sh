@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 # Build one of Emkay's images.
 #
-#   sudo tools/build.sh mark2|pi [VERSION]   -> out/emkay-VERSION-KIND.img.xz
+#   sudo tools/build.sh KIND [VERSION]   -> out/emkay-VERSION-KIND.img.xz
 #
-#   mark2  a Mycroft Mark II or Mark II devkit (the SJ201 board in the kernel)
-#   pi     a Raspberry Pi 4 or 5 with the Pi's own screen and sound, a USB
-#          microphone
+#   mark2         a Mycroft Mark II or Mark II devkit (the SJ201 board in the
+#                 kernel)
+#   pi            a Raspberry Pi 4 or 5 with the Pi's own screen and sound, a
+#                 USB microphone
+#   mark2-assist  Emkay Assist: a Mark II as a Home Assistant voice satellite
+#                 (Linux Voice Assistant, no OpenVoiceOS), with Emkay's face
+#                 over the HA dashboard
+#   pi-assist     the same on a Raspberry Pi
 #
 # Runs on a 64-bit Arm Linux machine (GitHub's ubuntu-24.04-arm runners), as
 # root: it takes the newest Raspberry Pi OS Lite (64-bit), checks it against
@@ -14,12 +19,16 @@
 # pins.env.
 #
 # With TEST=1 the finished system is started in a container before it is
-# packed (tools/test-boot.sh): the bus, the skills, the control panel and the
-# screen's files must come up.
+# packed (tools/test-boot.sh, for Assist tools/test-boot-assist.sh): the bus,
+# the skills, the control panel and the screen's files must come up – or, for
+# Assist, Linux Voice Assistant and its panel.
 set -euo pipefail
-KIND="${1:?mark2 or pi}"
+KIND="${1:?mark2, pi, mark2-assist or pi-assist}"
 VERSION="${2:-dev}"
-case "$KIND" in mark2|pi) ;; *) echo "mark2 or pi" >&2; exit 1 ;; esac
+case "$KIND" in mark2|pi|mark2-assist|pi-assist) ;; *) echo "mark2, pi, mark2-assist or pi-assist" >&2; exit 1 ;; esac
+# the hardware (mark2, pi), and whether it is Emkay Assist
+BASE="${KIND%-assist}"
+ASSIST=no; [ "$BASE" = "$KIND" ] || ASSIST=yes
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$HERE/work"; OUT="$HERE/out"; MNT="$WORK/mnt"
 # room for OpenVoiceOS, Emkay's skills and the models (the first boot grows
@@ -29,13 +38,6 @@ GROW="${GROW:-6G}"
 [ "$(uname -m)" = aarch64 ] || { echo "run on a 64-bit Arm machine" >&2; exit 1; }
 set -a; . "$HERE/pins.env"; set +a
 EMKAY_REF="${EMKAY_REF_OVERRIDE:-$EMKAY_REF}"
-# an update is a newer build of the same kind (emkay-update compares these)
-sha="${GITHUB_SHA:-local}"; EMKAY_BUILD="$(date -u +%Y%m%d%H%M)-${sha:0:7}"
-# the stick's layout (emkay-data, emkay-update): an MBR with this id; each
-# side's root is ROOT_MIB, so a 32 GB stick holds two sides and your data
-DISKID=454d4b59
-ROOT_MIB="${ROOT_MIB:-12288}"
-BOOT_MIB=512
 mkdir -p "$WORK" "$OUT"
 cd "$WORK"
 step() { echo; echo "##### $*"; }
@@ -46,7 +48,6 @@ cleanup() {
 	for m in dev/pts dev proc sys run boot/firmware ""; do
 		mountpoint -q "$MNT/$m" && umount -l "$MNT/$m"
 	done
-	for m in "$WORK/newroot" "$WORK/boota"; do mountpoint -q "$m" && umount -l "$m"; done
 	[ -n "$LOOP" ] && losetup -d "$LOOP"
 }
 trap cleanup EXIT
@@ -68,8 +69,13 @@ fetch() { # repo ref dir
 	git -C "$3" fetch -q --depth 1 "$1" "$2"
 	git -C "$3" checkout -q FETCH_HEAD
 }
-fetch "$EMKAY_REPO" "$EMKAY_REF" "$WORK/emkay.src"
-python3 "$HERE/tools/requirements.py" "$WORK/emkay.src" "$B"
+if [ "$ASSIST" = no ]; then
+	fetch "$EMKAY_REPO" "$EMKAY_REF" "$WORK/emkay.src"
+	python3 "$HERE/tools/requirements.py" "$WORK/emkay.src" "$B"
+else
+	fetch "$LVA_REPO" "$LVA_REF" "$B/lva"
+	rm -rf "$B/lva/.git"
+fi
 fetch "$SJ201_REPO" "$SJ201_REF" "$B/sj201"
 fetch "$VF_REPO" "$VF_REF" "$WORK/vf.src"
 cp "$WORK/vf.src/sj201-rev10-pwm-fan-overlay.dts" "$B/"
@@ -77,12 +83,18 @@ curl -fsSL -o "$B/xvf3510.bin" "$XVF_URL"
 echo "$XVF_SHA256  $B/xvf3510.bin" | sha256sum -c -
 curl -fsSL -o "$B/hey_emkay_v0.1.onnx" "$HEY_EMKAY_URL"
 echo "$HEY_EMKAY_SHA256  $B/hey_emkay_v0.1.onnx" | sha256sum -c -
-fetch "$GUI_WEB_REPO" "$GUI_WEB_REF" "$WORK/gui-web.src"
-(cd "$WORK/gui-web.src" && npm ci --no-audit --no-fund && npm run build)
-cp -a "$WORK/gui-web.src/dist" "$B/screen"
 curl -fsSL -o "$WORK/gui-web-lib.tgz" "$GUI_WEB_LIB_URL"
 echo "$GUI_WEB_LIB_SHA256  $WORK/gui-web-lib.tgz" | sha256sum -c -
-mkdir -p "$B/screen/lib" && tar xzf "$WORK/gui-web-lib.tgz" -C "$B/screen/lib"
+if [ "$ASSIST" = no ]; then
+	fetch "$GUI_WEB_REPO" "$GUI_WEB_REF" "$WORK/gui-web.src"
+	(cd "$WORK/gui-web.src" && npm ci --no-audit --no-fund && npm run build)
+	cp -a "$WORK/gui-web.src/dist" "$B/screen"
+	mkdir -p "$B/screen/lib" && tar xzf "$WORK/gui-web-lib.tgz" -C "$B/screen/lib"
+else
+	# Assist draws only the face (faceOnly), from ovos-gui-web's library,
+	# inside the Home Assistant page (the extension) and on its own pages
+	mkdir -p "$B/face" && tar xzf "$WORK/gui-web-lib.tgz" -C "$B/face"
+fi
 cp "$HERE/chroot/setup.sh" "$B/"
 { cat "$HERE/pins.env"; echo "EMKAY_REF=$EMKAY_REF"; cat raspios.env; } > "$B/pins.env"
 
@@ -108,8 +120,10 @@ rm -f "$MNT/etc/resolv.conf"; cp /etc/resolv.conf "$MNT/etc/resolv.conf"
 # no service starts while packages are installed
 printf '#!/bin/sh\nexit 101\n' > "$MNT/usr/sbin/policy-rc.d"; chmod 755 "$MNT/usr/sbin/policy-rc.d"
 cp -a "$HERE/rootfs/." "$MNT/"
+# Emkay Assist's own parts, over Emkay's (its panel, screen, welcome)
+[ "$ASSIST" = no ] || cp -a "$HERE/rootfs-assist/." "$MNT/"
 rm -rf "$MNT/tmp/emkay-build"; cp -a "$B" "$MNT/tmp/emkay-build"
-chroot "$MNT" env EMKAY_BOOTABLE_VERSION="$VERSION" EMKAY_KIND="$KIND" EMKAY_BUILD="$EMKAY_BUILD" /bin/bash /tmp/emkay-build/setup.sh
+chroot "$MNT" env EMKAY_BOOTABLE_VERSION="$VERSION" EMKAY_KIND="$KIND" /bin/bash /tmp/emkay-build/setup.sh
 rm -rf "$MNT/tmp/emkay-build" "$MNT/usr/sbin/policy-rc.d"
 rm -f "$MNT/etc/resolv.conf"
 if [ -e "$WORK/resolv.conf.image" ] || [ -L "$WORK/resolv.conf.image" ]; then
@@ -117,7 +131,10 @@ if [ -e "$WORK/resolv.conf.image" ] || [ -L "$WORK/resolv.conf.image" ]; then
 fi
 for m in dev/pts dev proc sys run; do umount -l "$MNT/$m"; done
 
-if [ "${TEST:-0}" = 1 ]; then
+if [ "${TEST:-0}" = 1 ] && [ "$ASSIST" = yes ]; then
+	step "Start it in a container"
+	"$HERE/tools/test-boot-assist.sh" "$MNT"
+elif [ "${TEST:-0}" = 1 ]; then
 	step "Start it in a container"
 	# Emkay's languages (as emkay's pages.yml): their intents are learnt in
 	# the container and kept in the image
@@ -137,91 +154,12 @@ done
 [ "$(cat "$MNT/etc/hostname")" = emkay ] || { echo "hostname is not emkay: $(cat "$MNT/etc/hostname")"; bad=1; }
 [ "$bad" = 0 ] || exit 1
 
-step "Side A of an A/B stick"
-# p1 boot-a (also autoboot.txt), p2 boot-b, p3 root-a; the first start makes
-# p5 root-b and p6 data in the rest of the stick (emkay-data)
-printf 'DISKID=%s\nROOT_MIB=%s\n' "$DISKID" "$ROOT_MIB" > "$MNT/etc/emkay-layout"
-cat > "$MNT/etc/fstab" <<EOF
-proc                   /proc           proc  defaults          0 0
-PARTUUID=$DISKID-01  /boot/firmware  vfat  defaults          0 2
-PARTUUID=$DISKID-03  /               ext4  defaults,noatime  0 1
-EOF
-# root on p3; no "resize": the first start makes the other partitions instead
-sed -i -E "s/root=PARTUUID=[0-9a-f]+-[0-9]+/root=PARTUUID=$DISKID-03/; s/ resize( |\$)/\1/" "$MNT/boot/firmware/cmdline.txt"
-echo "cmdline.txt: $(cat "$MNT/boot/firmware/cmdline.txt")"
-base="emkay-$VERSION-$KIND"
-BOOTFILES="$WORK/bootfiles.$KIND"
-cp -a "$MNT/boot/firmware" "$BOOTFILES"
-tar -C "$BOOTFILES" --owner=0 --group=0 -cJf "$OUT/$base.boot.tar.xz" .
-umount "$MNT/boot/firmware"
-
-used_k=$(df --output=used -k "$MNT" | tail -1)
-echo "the system takes $((used_k / 1024)) MB of a side's $ROOT_MIB MB"
-[ $((used_k / 1024 * 100 / ROOT_MIB)) -lt 85 ] || { echo "the system is too big for a side: raise ROOT_MIB" >&2; exit 1; }
-# the root as a filesystem of its own: what an update writes to a side
-ROOTIMG="$WORK/$base.root.img"
-truncate -s 0 "$ROOTIMG"
-truncate -s "$((used_k * 6 / 5 + 524288))K" "$ROOTIMG"
-mkfs.ext4 -q -F -L emkay-root -m 1 "$ROOTIMG"
-mkdir -p "$WORK/newroot"; mount -o loop "$ROOTIMG" "$WORK/newroot"
-tar -C "$MNT" --numeric-owner --xattrs --xattrs-include='*' --acls -cpf - . \
-	| tar -C "$WORK/newroot" --numeric-owner --xattrs --xattrs-include='*' --acls -xpf -
-umount "$WORK/newroot"
-umount "$MNT"; losetup -d "$LOOP"; LOOP=""
-# the downloaded and the grown Raspberry Pi OS are not needed any more: room
-truncate -s 0 "$WORK/$img" "$WORK/$file"
-e2fsck -fy "$ROOTIMG" >/dev/null || true
-resize2fs -M "$ROOTIMG" >/dev/null
-blocks=$(dumpe2fs -h "$ROOTIMG" 2>/dev/null | awk -F: '/^Block count/ { print $2 + 0 }')
-bsize=$(dumpe2fs -h "$ROOTIMG" 2>/dev/null | awk -F: '/^Block size/ { print $2 + 0 }')
-truncate -s $((blocks * bsize)) "$ROOTIMG"
-df -h "$WORK" | tail -1
-
-step "The stick"
-STICK="$WORK/$base.img"
-truncate -s 0 "$STICK"
-truncate -s "$((4 + 2 * BOOT_MIB + ROOT_MIB))M" "$STICK"
-sfdisk -q "$STICK" <<EOF
-label: dos
-label-id: 0x$DISKID
-start=4MiB, size=${BOOT_MIB}MiB, type=c
-size=${BOOT_MIB}MiB, type=c
-size=${ROOT_MIB}MiB, type=83
-EOF
-LOOP=$(losetup -fP --show "$STICK")
-mkfs.vfat -F 32 -n EMKAYBOOTA "${LOOP}p1" >/dev/null
-mkfs.vfat -F 32 -n EMKAYBOOTB "${LOOP}p2" >/dev/null
-dd if="$ROOTIMG" of="${LOOP}p3" bs=4M conv=sparse status=none
-e2fsck -fy "${LOOP}p3" >/dev/null || true
-resize2fs "${LOOP}p3" >/dev/null
-mkdir -p "$WORK/boota"; mount "${LOOP}p1" "$WORK/boota"
-cp -r "$BOOTFILES/." "$WORK/boota/"
-# the Pi's own A/B: side A starts; a trial start ("reboot '0 tryboot'") goes
-# to side B (emkay-update swaps these when a side has proved itself)
-printf '[all]\ntryboot_a_b=1\nboot_partition=1\n[tryboot]\nboot_partition=2\n' > "$WORK/boota/autoboot.txt"
-umount "$WORK/boota"
-losetup -d "$LOOP"; LOOP=""
-sfdisk -d "$STICK"
-
 step "Pack it"
-xz -T0 -6 -f "$ROOTIMG"
-xz -T0 -6 -f "$STICK"
-mv "$STICK.xz" "$ROOTIMG.xz" "$OUT/"
-cd "$OUT"
-python3 - "$base" "$VERSION" "$EMKAY_BUILD" "$KIND" "$blocks" "$bsize" <<'PY'
-import hashlib, json, sys
-base, version, build, kind, blocks, bsize = sys.argv[1:]
-def sha(f):
-    h = hashlib.sha256()
-    with open(f, "rb") as fh:
-        for b in iter(lambda: fh.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
-m = {"version": version, "build": build, "kind": kind,
-     "root": {"file": f"{base}.root.img.xz", "sha256": sha(f"{base}.root.img.xz"), "bytes": int(blocks) * int(bsize)},
-     "boot": {"file": f"{base}.boot.tar.xz", "sha256": sha(f"{base}.boot.tar.xz")}}
-json.dump(m, open(f"{base}.update.json", "w"), indent=2)
-print(json.dumps(m, indent=2))
-PY
-sha256sum "$base.img.xz" "$base.root.img.xz" "$base.boot.tar.xz" "$base.update.json" > "$base.sha256"
-ls -l "$OUT"
+umount "$MNT/boot/firmware"; umount "$MNT"
+# unused space as zeros, so it packs small
+zerofree "${LOOP}p2" || true
+losetup -d "$LOOP"; LOOP=""
+xz -T0 -6 -f "$img"
+mv "$img.xz" "$OUT/"
+(cd "$OUT" && sha256sum "$img.xz" > "$img.xz.sha256")
+ls -l "$OUT/$img.xz"
