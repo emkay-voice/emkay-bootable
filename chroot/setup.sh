@@ -259,6 +259,9 @@ python3 script/setup
 # (LVA itself opens the sound server as it is imported: there is none here)
 .venv/bin/python -c "import aioesphomeapi, pymicro_wakeword, pyopen_wakeword, mpv, websockets"
 .venv/bin/pip freeze > $HOME_DIR/.config/emkay-assist/lva-packages.txt
+# LVA's own code compiled now, so its first start writes nothing of the
+# image's into your part of /home/emkay (emkay-data)
+.venv/bin/python -m compileall -q linux_voice_assistant > /dev/null
 EOF
 echo "LVA: $(grep -c . $HOME_DIR/.config/emkay-assist/lva-packages.txt) packages"
 else

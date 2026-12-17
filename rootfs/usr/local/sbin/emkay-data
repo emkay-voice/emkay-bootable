@@ -59,6 +59,24 @@ chmod --reference=/home/emkay "$DATA/home/upper"
 was=$(cat "$DATA/emkay/build" 2>/dev/null || true)
 if [ -n "$was" ] && [ "$was" != "${EMKAY_BUILD:-}" ]; then
 	log "a new image ($was -> ${EMKAY_BUILD:-}): Emkay's own parts are the new image's"
+	# Emkay Assist: Linux Voice Assistant (~/lva) is the image's too – but
+	# the wake words Home Assistant sent it, and your own, are yours
+	if [ -d "$DATA/home/upper/lva" ]; then
+		keep=$(mktemp -d)
+		for d in wakewords/downloaded wakewords/custom; do
+			if [ -d "$DATA/home/upper/lva/$d" ]; then
+				mkdir -p "$keep/$d"
+				cp -a "$DATA/home/upper/lva/$d/." "$keep/$d/"
+			fi
+		done
+		rm -rf "$DATA/home/upper/lva"
+		if [ -d "$keep/wakewords" ]; then
+			mkdir -p "$DATA/home/upper/lva"
+			cp -a "$keep/wakewords" "$DATA/home/upper/lva/"
+			chown -R --reference="$DATA/home/upper" "$DATA/home/upper/lva"
+		fi
+		rm -rf "$keep"
+	fi
 	rm -rf "$DATA/home/upper/.venvs" "$DATA/home/upper/.config/systemd" \
 		"$DATA/home/upper/.bash_aliases" "$DATA/home/work/"*
 	[ -s "$DATA/emkay/extras.txt" ] && touch "$DATA/emkay/extras.pending"
