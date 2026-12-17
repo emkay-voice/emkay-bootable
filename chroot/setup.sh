@@ -246,7 +246,7 @@ def oww():
 
 def stt(lang):
     # the plugin loads a language's model when it first hears it; load
-    # English's and Danish's now (Parakeet for Danish, lang2model)
+    # English's now; another language's when it is chosen
     from ovos_config import Configuration
     from ovos_plugin_manager.stt import OVOSSTTFactory
     from ovos_stt_plugin_onnxasr.defaults import resolve_model
@@ -273,9 +273,8 @@ def m2v():
 tryit("openWakeWord", oww)
 tryit("intent model (m2v)", m2v)
 tryit("speech recognition, English", lambda: stt("en-US"))
-tryit("speech recognition, Danish", lambda: stt("da-DK"))
-tryit("voice, English (Alan)", lambda: tts("en-GB", "en_GB-alan-low"))
-tryit("voice, Danish", lambda: tts("da-DK", "da_DK-talesyntese-medium"))
+# "default": Alan for English, each language's own voice for the others
+tryit("voice, English (Alan)", lambda: tts("en-US", "default"))
 EOF
 
 step "Services"

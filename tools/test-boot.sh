@@ -138,16 +138,72 @@ if [ -n "${REPORT_DIR:-}" ]; then
 	mkdir -p "$REPORT_DIR"
 	{ echo "## Just started"; echo; memory; } > "$REPORT_DIR/memory.md"
 fi
+
+# Emkay's language for OVOS here (emkay's own mycroft.conf, in the overlay
+# only), then a freshly started ovos-core in it
+CONF=/home/emkay/.config/mycroft/mycroft.conf
+set_lang() {
+	in_it runuser -u emkay -- python3 -c "
+import json, os, sys
+p = '$CONF'
+os.makedirs(os.path.dirname(p), exist_ok=True)
+try: c = json.load(open(p))
+except Exception: c = {}
+c['lang'] = sys.argv[1]
+json.dump(c, open(p, 'w'), indent=2)" "$1"
+	as_emkay systemctl --user restart ovos-core >/dev/null 2>&1
+	sleep 5
+	in_it /usr/local/bin/emkay-wait-ready 900 >/dev/null 2>&1
+}
+# padatious has finished when its cache stops growing
+CACHE=/home/emkay/.local/share/mycroft
+cache_files() { in_it bash -c "find $CACHE -path '*intent_cache*' -type f 2>/dev/null | wc -l" | tr -d '\r'; }
+wait_trained() {
+	local last=-1 same=0 n
+	for _ in $(seq 120); do
+		n=$(cache_files)
+		if [ "$n" = "$last" ] && [ "$n" -gt 0 ]; then same=$((same + 1)); else same=0; fi
+		[ $same -ge 3 ] && return 0
+		last=$n; sleep 15
+	done
+	return 1
+}
+
+# Every language's sentences learnt now, not on the device: padatious trains
+# a small net per intent, minutes on a Pi at every first start and at every
+# change of language. Its cache (plain files, keyed by each intent's lines)
+# is copied from the overlay into the image itself, so a Mark II answers at
+# once in any of Emkay's languages. Speech models are not in it: those come
+# when a language is chosen (only English's are in the image).
+if [ "$ok" = 1 ] && [ -n "${BAKE_LANGS:-}" ]; then
+	for lang in $BAKE_LANGS; do
+		t=$SECONDS
+		set_lang "$lang"
+		if wait_trained; then
+			log "intents learnt: $lang ($((SECONDS - t)) s, $(cache_files) files so far)"
+		else
+			log "intents: $lang did not finish learning"
+		fi
+	done
+	set_lang en-us
+	if [ -d "$SCRATCH/upper$CACHE" ]; then
+		mkdir -p "$LOWER$CACHE"
+		cp -a "$SCRATCH/upper$CACHE/." "$LOWER$CACHE/"
+		find "$LOWER$CACHE" -mindepth 1 -maxdepth 1 ! -name 'intent_cache*' -exec rm -rf {} +
+		chown -R 1000:1000 "$LOWER/home/emkay/.local"
+		log "intents in the image: $(find "$LOWER$CACHE" -type f | wc -l) files, $(du -sh "$LOWER$CACHE" | cut -f1)"
+	else
+		log "intents: nothing learnt to keep"
+	fi
+fi
 if [ "$ok" = 1 ] && [ -n "${REPORT_DIR:-}" ]; then
 	for lang in ${ROUTING_LANGS:-en-us}; do
-		# Each language on a freshly started ovos-core, in pieces of 20
+		# Each language as Emkay's language, on a freshly started ovos-core, in pieces of 20
 		# minutes: a skill that hangs costs one piece, not the run - the
 		# skills start again and the run goes on where it was (--resume).
 		resume=""
 		for piece in 1 2; do
-			as_emkay systemctl --user restart ovos-core >/dev/null 2>&1
-			sleep 5
-			in_it /usr/local/bin/emkay-wait-ready 600 >/dev/null 2>&1
+			set_lang "$lang"
 			log "routing ($lang, piece $piece): ovos-tui --run all $resume"
 			in_it runuser -l emkay -c "timeout 1200 ovos-tui --run all --lang $lang --output /tmp/routing-$lang --report - $resume" \
 				> "$REPORT_DIR/routing-$lang.report.json" 2>> "$REPORT_DIR/routing-$lang.log"

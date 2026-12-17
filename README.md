@@ -76,6 +76,17 @@ board's drivers).
 Say **"Hey Emkay"** – pronounced as the letters, *hey M K*. Or press the
 button on top.
 
+## Your language
+
+One image speaks all of Emkay's languages. It starts in English; choose
+another in the control panel (*language*) or in a ready-made setup (below).
+What each language's skills understand is learnt while the image is built,
+for all 13 of Emkay's languages, so a new language answers at once. The
+speech is not: English's speech recognition and voice are in the image, and
+another language's are downloaded the first time it is chosen (NVIDIA's
+Parakeet for Danish, each language's own Piper voice) – so that first
+switch needs the internet once.
+
 ## A ready-made Emkay
 
 For a class, a library or ten Mark IIs that should be the same: after
@@ -145,8 +156,11 @@ Raspberry Pi OS Lite (64-bit), with:
   ([`requirements/drop.txt`](requirements/drop.txt)); what a device needs is
   added ([`requirements/device.txt`](requirements/device.txt)): OVOS'
   listener, the Mark II's microphone, speech recognition (OpenVoiceOS'
-  onnx-asr; NVIDIA's Danish Parakeet for Danish), Piper's voices, mpv for
-  music, PHAL with the buttons and the ring.
+  onnx-asr), Piper's voices, mpv for music, PHAL with the buttons and the
+  ring.
+- **Every language's intents, learnt** – padatious' cache for Emkay's 13
+  languages, made while the image is started in a container
+  ([`tools/test-boot.sh`](tools/test-boot.sh)); only English's speech models.
 - **Emkay's settings** as a distribution's, in
   [`/etc/mycroft/mycroft.conf`](rootfs/etc/mycroft/mycroft.conf): the wake
   word "hey M K", speech on the device, Emkay's intent pipeline (good
