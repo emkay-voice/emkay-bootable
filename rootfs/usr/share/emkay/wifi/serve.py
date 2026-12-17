@@ -4,6 +4,8 @@
   /screen    for Emkay's own screen: the QR code that joins the setup Wi-Fi
   /status    how far it is (/run/emkay-wifi.json), and Emkay's language
   /qr.svg    the QR code that joins it: WIFI:T:nopass;S:Emkay setup NNNN;;
+  /qr.svg?open   the QR code that opens this page (http://10.42.0.1/), for a
+             phone that joined but didn't show the sign-in page by itself
   /i18n.js   the texts, in Emkay's languages
   POST /wifi {"ssid", "password"}: the one to join
 
@@ -48,10 +50,34 @@ def language():
     return "en-US"
 
 
-def qr_svg():
+PAGE = "http://10.42.0.1/"
+#: a phone has opened a page here (any address: the sign-in check counts)
+phone_seen = False
+
+
+def phone_joined():
+    """A phone is on the setup Wi-Fi: it has asked for an address."""
+    if phone_seen:
+        return True
+    try:
+        leases = Path("/var/lib/NetworkManager/dnsmasq-wlan0.leases").read_text()
+        if leases.strip():
+            return True
+    except OSError:
+        pass
+    import subprocess
+    try:
+        out = subprocess.run(["ip", "-4", "neigh", "show", "dev", "wlan0"],
+                             capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return any(line.startswith("10.42.0.") and "FAILED" not in line for line in out.splitlines())
+
+
+def qr_svg(text):
     import qrcode
     import qrcode.image.svg
-    img = qrcode.make(wifi_qr_text(), image_factory=qrcode.image.svg.SvgPathFillImage, border=2)
+    img = qrcode.make(text, image_factory=qrcode.image.svg.SvgPathFillImage, border=2)
     out = io.BytesIO()
     img.save(out)
     return out.getvalue()
@@ -59,7 +85,10 @@ def qr_svg():
 
 class Page(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        path = self.path.split("?")[0]
+        global phone_seen
+        path, _, query = self.path.partition("?")
+        if self.client_address[0].startswith("10.42.0."):
+            phone_seen = True
         if path == "/status":
             try:
                 status = json.loads(STATUS.read_text())
@@ -68,9 +97,11 @@ class Page(http.server.BaseHTTPRequestHandler):
             status["lang"] = language()
             status["ssid"] = ssid()
             status["address"] = f"http://{socket.gethostname()}.local"
+            status["phone"] = phone_joined()
+            status["page"] = PAGE
             body, kind = json.dumps(status).encode(), "application/json"
         elif path == "/qr.svg":
-            body, kind = qr_svg(), "image/svg+xml"
+            body, kind = qr_svg(PAGE if query == "open" else wifi_qr_text()), "image/svg+xml"
         elif path == "/i18n.js":
             body, kind = (HERE / "i18n.js").read_bytes(), "text/javascript; charset=utf-8"
         elif path == "/icon.svg":

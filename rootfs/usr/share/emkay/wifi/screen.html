@@ -16,15 +16,17 @@
   p { color: #8a96a8; margin: 0; }
   .bad { color: #ffc93c; margin-top: .8em; }
   .busy .qr { opacity: .25; }
+  .addr { margin-top: .8em; font-size: .8em; }
 </style></head>
 <body>
 <main>
-  <div class="qr"><img src="/qr.svg" alt=""></div>
+  <div class="qr"><img id="qr" src="/qr.svg" alt=""></div>
   <div class="text">
     <img class="eyes" src="/icon.svg" alt="">
     <h1 id="h" data-t="s_h"></h1>
     <p id="p" data-t="s_p"></p>
     <p class="bad" data-t="s_bad" id="bad" hidden></p>
+    <p class="addr" id="addr"></p>
   </div>
 </main>
 <script src="/i18n.js"></script>
@@ -34,7 +36,15 @@ async function tick() {
     const s = await (await fetch("/status", { cache: "no-store" })).json();
     const T = textsFor(s.lang);
     fill(T);
-    document.getElementById("p").textContent = T.s_p.replace("{0}", s.ssid || "Emkay setup");
+    // step 2: a phone joined the setup Wi-Fi but may not have opened the
+    // page by itself - a second QR code opens it
+    const two = s.phone && !s.error;
+    const want = two ? "/qr.svg?open" : "/qr.svg";
+    const qr = document.getElementById("qr");
+    if (qr.getAttribute("src") !== want) qr.setAttribute("src", want);
+    document.getElementById("h").textContent = two ? T.s2_h : T.s_h;
+    document.getElementById("p").textContent = (two ? T.s2_p : T.s_p).replace("{0}", s.ssid || "Emkay setup");
+    document.getElementById("addr").textContent = two ? (s.page || "http://10.42.0.1/") : "";
     document.getElementById("bad").hidden = !s.error;
     const joining = s.step === "joining";
     document.body.classList.toggle("busy", joining);

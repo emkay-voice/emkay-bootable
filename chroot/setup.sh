@@ -41,7 +41,7 @@ apt-get install -y -q --no-install-recommends \
 	alsa-utils sox libsox-fmt-all mpv ffmpeg espeak-ng \
 	pipewire pipewire-alsa pipewire-pulse wireplumber \
 	cage chromium fonts-noto-color-emoji fonts-dejavu-core \
-	i2c-tools avahi-daemon python3-qrcode fbi
+	i2c-tools avahi-daemon python3-qrcode fbi dnsmasq-base
 if [ "$KIND" = mark2 ]; then
 	apt-get install -y -q --no-install-recommends dkms device-tree-compiler linux-headers-rpi-v8
 fi

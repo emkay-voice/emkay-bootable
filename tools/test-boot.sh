@@ -196,7 +196,7 @@ if [ "$ok" = 1 ] && [ -n "${BAKE_LANGS:-}" ]; then
 		log "intents: nothing learnt to keep"
 	fi
 fi
-if [ "$ok" = 1 ] && [ -n "${REPORT_DIR:-}" ]; then
+if [ "$ok" = 1 ] && [ -n "${REPORT_DIR:-}" ] && [ "${ROUTING_LANGS:-}" != none ]; then
 	for lang in ${ROUTING_LANGS:-en-us}; do
 		# Each language as Emkay's language, on a freshly started ovos-core, in pieces of 20
 		# minutes: a skill that hangs costs one piece, not the run - the
