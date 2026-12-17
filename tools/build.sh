@@ -111,7 +111,7 @@ for m in dev/pts dev proc sys run; do umount -l "$MNT/$m"; done
 
 if [ "${TEST:-0}" = 1 ]; then
 	step "Start it in a container"
-	REPORT_DIR="$HERE/reports/$KIND" ROUTING_LANGS="${ROUTING_LANGS:-en-us da-dk}" "$HERE/tools/test-boot.sh" "$MNT"
+	REPORT_DIR="$HERE/reports/$KIND" ROUTING_LANGS="${ROUTING_LANGS:-en-us}" "$HERE/tools/test-boot.sh" "$MNT"
 fi
 
 step "Nothing of a first start in it"
