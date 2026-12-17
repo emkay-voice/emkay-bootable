@@ -1,0 +1,12 @@
+# Started on trial after an update (the Pi's tryboot): if Emkay comes up, this
+# side becomes the one; if not, the next start is the old side again.
+[Unit]
+Description=Emkay – keep this update, or go back
+After=multi-user.target emkay-data.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/emkay-update confirm
+
+[Install]
+WantedBy=multi-user.target

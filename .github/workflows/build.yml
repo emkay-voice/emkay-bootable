@@ -1,8 +1,6 @@
 # Emkay's images:
 #   emkay-<version>-mark2.img.xz   a Mycroft Mark II or Mark II devkit
 #   emkay-<version>-pi.img.xz      a Raspberry Pi 4 or 5 with the Pi's own screen and sound
-#   emkay-<version>-mark2-assist.img.xz   Emkay Assist: a Mark II as a Home
-#                                  Assistant voice satellite, with Emkay's face
 #
 # Built on GitHub's 64-bit Arm runner, inside Raspberry Pi OS itself (no
 # emulation), then started in a container: the bus, the skills, the control
@@ -43,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [mark2, pi, mark2-assist]
+        kind: [mark2, pi]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,7 +50,7 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q parted e2fsprogs xz-utils zerofree systemd-container
+          sudo apt-get install -y -q parted e2fsprogs xz-utils zerofree systemd-container dosfstools fdisk
       - name: Version
         id: v
         run: |
@@ -98,10 +96,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: pi
-          path: out
-      - uses: actions/download-artifact@v4
-        with:
-          name: mark2-assist
           path: out
       - name: Publish
         env:

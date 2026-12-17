@@ -29,9 +29,8 @@ else
 	hostnamectl set-hostname "$name" 2>/dev/null || { echo "$name" > /etc/hostname; hostname "$name"; }
 	sed -i "s/^127\.0\.1\.1.*/127.0.1.1\t$name/" /etc/hosts
 fi
-# the control panel answers to its name (its list of host names); Emkay
-# Assist has no OpenVoiceOS settings, its panel answers to any name
-[ ! -f /etc/mycroft/mycroft.conf ] || python3 - "$name" <<'PY'
+# the control panel answers to its name (its list of host names)
+python3 - "$name" <<'PY'
 import json, sys
 p = "/etc/mycroft/mycroft.conf"
 c = json.load(open(p))

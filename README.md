@@ -27,7 +27,6 @@ Emkay hears and speaks on the device, and what you say stays there.
 |---|---|
 | `emkay-<version>-mark2.img.xz` | a **Mycroft Mark II** (SJ201 rev 10) or a **Mark II devkit** (SJ201 rev 6) |
 | `emkay-<version>-pi.img.xz` | a **Raspberry Pi 4 or 5** (2 GB or more; 4 GB is better) with a screen – HDMI or the official touch display – a **USB microphone**, and sound through HDMI, the headphone jack or a USB speaker |
-| `emkay-<version>-mark2-assist.img.xz` | **Emkay Assist**: a **Mycroft Mark II** as a **Home Assistant voice satellite**, with Emkay's face – see [Emkay Assist](#emkay-assist) |
 
 The two are built the same way from the same script; the Mark II image adds
 the Mark II's own board, and the Pi image uses what a Pi has.
@@ -42,7 +41,7 @@ The Emkay manual tells about it too, in
 
 1. Open [Raspberry Pi Imager](https://www.raspberrypi.com/software/), choose
    **Raspberry Pi 4** (or 5), then **Operating system → Use custom** and the
-   image you downloaded, and where to write it (16 GB or more):
+   image you downloaded, and where to write it (**32 GB or more** – room for an update beside the running Emkay, and for your data; 16 GB starts, but can't update):
    - **Mark II**: a **USB stick** – the Mark II starts from the USB port at
      the back.
    - **Raspberry Pi**: an SD card, or a USB stick or SSD.
@@ -76,65 +75,6 @@ board's drivers).
 
 Say **"Hey Emkay"** – pronounced as the letters, *hey M K*. Or press the
 button on top.
-
-## Emkay Assist
-
-**Emkay Assist** is a Mark II as a Home Assistant voice satellite – like a
-Voice PE, with a screen, a light ring and Emkay's face. It runs Home
-Assistant's [Linux Voice Assistant](https://github.com/OHF-Voice/linux-voice-assistant)
-(LVA, the ESPHome protocol) instead of OpenVoiceOS, so everything – the wake
-word, the voice pipeline, the volume – is set in Home Assistant.
-
-It is the same image underneath as the Mark II's: the SJ201 board in the
-kernel, the firmware, the quiet fan, Wi-Fi from the phone, its own name
-(emkay-NNNN), the start screen and ssh off until it's turned on.
-
-1. Write `emkay-<version>-mark2-assist.img.xz` to a USB stick and start the
-   Mark II from it, as above. No Wi-Fi? Its screen shows a QR code for it.
-2. Home Assistant finds it by itself: **Settings → Devices & services**
-   shows it under **ESPHome** – press **Configure**. Its wake word is
-   **Okay Nabu** to begin with; choose another on its device page.
-3. The screen shows a QR code for its page, **http://emkay-NNNN.local**.
-   Open it on your phone and press **Log in to Home Assistant**: Home
-   Assistant's own login opens on the phone, and the screen shows the
-   dashboard, logged in. Nothing is typed on the screen, and nothing changes
-   in Home Assistant's configuration. The login is listed under the Home
-   Assistant user's *refresh tokens*, where you can take it back; a user of
-   its own for the screen (not an admin) is a good idea. The page also
-   chooses the dashboard and turns ssh on and off.
-
-When Emkay Assist hears its wake word, Emkay's face slides down over the
-dashboard – listening, thinking, speaking – and away again when it's quiet.
-A tap on the face talks. The ring shows the same; the buttons on top set the
-volume, and the action button talks or stops a reply or a ringing timer; the
-mute switch mutes it, in Home Assistant too.
-
-How it's made:
-
-- **LVA** is in the image, at the commit in [`pins.env`](pins.env), in
-  emkay's home (`~/lva`), as emkay's user service `lva` (`systemctl --user
-  status lva`).
-- **The face** follows LVA through its own
-  [peripheral API](https://github.com/OHF-Voice/linux-voice-assistant/tree/main/docs/peripheral_api)
-  (`ws://127.0.0.1:6055/v2`): no bridge, no logs read. It is ovos-gui-web's
-  face (`faceOnly`), put *into* Home Assistant's page by a small Chromium
-  extension ([`rootfs-assist/usr/share/emkay/assist/extension`](rootfs-assist/usr/share/emkay/assist/extension)) –
-  not an iframe (Home Assistant forbids it) and not a second window (cage
-  shows one). The extension also puts the device's login where Home
-  Assistant's page keeps its own.
-- **The buttons and the ring** speak to LVA the same way
-  (`emkay-assist-board`).
-- **Its page** is [`panel.py`](rootfs-assist/usr/share/emkay/assist/panel.py), on port 80. The
-  login is Home Assistant's own (OAuth), with the device's page as its
-  client; the token is kept in `~emkay/.config/emkay-assist/ha.json`, which
-  only emkay reads, and given only to the device's own screen.
-- No OpenVoiceOS, so it fits a 2 GB Mark II easily. Want more than Assist –
-  Emkay's teachers, games and skills? Write the `mark2` image instead; it can
-  still use Home Assistant.
-
-It grew out of [mark2-assist](https://github.com/andlo/mark2-assist), whose
-[XVF3510 notes](https://github.com/andlo/mark2-assist/blob/main/docs/XVF3510_HARDWARE.md)
-are worth reading for anyone working on the Mark II's microphones.
 
 ## Your language
 
@@ -177,6 +117,33 @@ address?"** and open that address instead – or look it up in your router.
 Emkay can also join an **Emkay Home** – the house's OpenVoiceOS – and use the
 house's lights, music and other Emkays: ask it, or use the control panel.
 The Mark II is an Emkay, not a house.
+
+## Updates
+
+An Emkay stick has two sides, A and B, and your data beside them:
+
+| partition | |
+|---|---|
+| p1 | side A's boot (and `autoboot.txt`: which side starts) |
+| p2 | side B's boot |
+| p3 | side A's system |
+| p5 | side B's system – made at the first start |
+| p6 | your data: `/home/emkay` (settings, skills from the store, languages you downloaded) – made at the first start |
+
+An update is the whole new image – the same one that was built and started
+in a container before it was published – written to the side that is not
+running. `sudo emkay-update check` tells whether there is one (dev images for
+a dev image, releases for a release); `sudo emkay-update apply` downloads
+it, checks its sha256, writes it to the other side, takes along what is yours
+(the name, the password, Wi-Fi, SSH and its keys, the time zone), and starts
+that side once, **on trial**, with the Raspberry Pi's own `tryboot`. If Emkay
+comes up there, that side is the one from then on. If it doesn't – or doesn't
+start at all, and the watchdog restarts it – the next start is the old side,
+untouched. Skills you added from the store are installed again on the new
+side. `emkay-update status` shows which side runs, and the last update.
+
+The Pi's bootloader must be from 2023 or later for this; `emkay-update`
+updates it first if it isn't.
 
 ## Logging in
 
@@ -260,7 +227,6 @@ To build one yourself, on a 64-bit Arm Linux machine:
 ```sh
 sudo TEST=1 tools/build.sh mark2      # -> out/emkay-dev-mark2.img.xz
 sudo TEST=1 tools/build.sh pi         # -> out/emkay-dev-pi.img.xz
-sudo TEST=1 tools/build.sh mark2-assist   # -> out/emkay-dev-mark2-assist.img.xz
 ```
 
 ### The XVF3510 firmware

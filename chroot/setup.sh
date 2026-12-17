@@ -7,9 +7,6 @@
 #   pi     a Raspberry Pi 4 or 5 with what a Pi usually has: the Pi's own
 #          screen driver (HDMI, the official touch displays), sound through
 #          HDMI, the headphone jack or USB, a USB microphone
-#   mark2-assist, pi-assist
-#          Emkay Assist on the same hardware: Home Assistant's Linux Voice
-#          Assistant instead of OpenVoiceOS, Emkay's face over the dashboard
 #
 # and the build's inputs in /tmp/emkay-build:
 #
@@ -18,9 +15,7 @@
 #   sj201-rev10-pwm-fan-overlay.dts   the rev 10 fan (VocalFusionDriver)
 #   xvf3510.bin           the XVF3510 firmware
 #   hey_emkay_v0.1.onnx   Emkay's wake word
-#   screen/               ovos-gui-web, built (not for Assist)
-#   face/                 ovos-gui-web's library, for Assist's face
-#   lva/                  Linux Voice Assistant (Assist only)
+#   screen/               ovos-gui-web, built
 #   pins.env              what all of it was taken from
 #
 # Nothing here starts a service: the image is not running.
@@ -30,9 +25,7 @@ USER_NAME=emkay
 HOME_DIR=/home/$USER_NAME
 VENV=$HOME_DIR/.venvs/ovos
 CFG=/boot/firmware/config.txt
-KIND="${EMKAY_KIND:?mark2, pi, mark2-assist or pi-assist}"
-BASE="${KIND%-assist}"
-ASSIST=no; [ "$BASE" = "$KIND" ] || ASSIST=yes
+KIND="${EMKAY_KIND:?mark2 or pi}"
 export DEBIAN_FRONTEND=noninteractive
 step() { echo; echo "=== $*"; }
 
@@ -48,14 +41,9 @@ apt-get install -y -q --no-install-recommends \
 	alsa-utils sox libsox-fmt-all mpv ffmpeg espeak-ng \
 	pipewire pipewire-alsa pipewire-pulse wireplumber \
 	cage chromium fonts-noto-color-emoji fonts-dejavu-core \
-	i2c-tools avahi-daemon python3-qrcode fbi dnsmasq-base
-if [ "$ASSIST" = yes ]; then
-	# Linux Voice Assistant plays through mpv (libmpv); the board's buttons
-	# and the panel speak to it and to Home Assistant over WebSockets
-	apt-get install -y -q --no-install-recommends libmpv2 libmpv-dev \
-		python3-websockets python3-evdev python3-zeroconf
-fi
-if [ "$BASE" = mark2 ]; then
+	i2c-tools avahi-daemon python3-qrcode fbi dnsmasq-base \
+	fdisk dosfstools xz-utils rpi-eeprom
+if [ "$KIND" = mark2 ]; then
 	apt-get install -y -q --no-install-recommends dkms device-tree-compiler linux-headers-rpi-v8
 fi
 
@@ -91,23 +79,6 @@ grep -q 'pam_succeed_if.so user = emkay' /etc/pam.d/systemd-user ||
 	sed -i '1i # Emkay: emkay'"'"'s user manager (PipeWire) also before the first login changes the password\naccount sufficient pam_succeed_if.so user = emkay quiet' /etc/pam.d/systemd-user
 head -3 /etc/pam.d/systemd-user
 
-if [ "$ASSIST" = yes ]; then
-step "Emkay Assist: no OpenVoiceOS"
-# what only an Emkay with OpenVoiceOS has: its settings, its services, its
-# terminal, the ready-made setups, the face's own file server
-rm -rf /etc/mycroft /usr/share/emkay/user-units /usr/share/emkay/home /usr/share/emkay/start \
-	/usr/local/lib/emkay
-rm -f /etc/systemd/system/ovos-phal-admin.service /etc/systemd/system/emkay-setup.service \
-	/etc/systemd/system/emkay-screen-files.service \
-	/usr/local/sbin/emkay-setup /usr/local/bin/emkay /usr/local/bin/emkay-wait-ready
-UNITS=$HOME_DIR/.config/systemd/user
-install -d -o $USER_NAME -g $USER_NAME $HOME_DIR/.config $UNITS $UNITS/default.target.wants
-install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/assist/user-units/lva.service $UNITS/
-ln -sf ../lva.service $UNITS/default.target.wants/lva.service
-chown -h $USER_NAME: $UNITS/default.target.wants/lva.service
-: > /etc/motd
-chmod -x /etc/update-motd.d/10-uname 2>/dev/null || true
-else
 step "OpenVoiceOS' services, the OVOS way"
 # as ovos-installer and raspOVOS run them: emkay's user services under
 # ovos.service (systemctl --user restart ovos), started without a login
@@ -127,7 +98,6 @@ install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/home/bash_aliases $H
 # Emkay's welcome (/etc/profile.d/emkay.sh) instead of Debian's
 : > /etc/motd
 chmod -x /etc/update-motd.d/10-uname 2>/dev/null || true
-fi
 
 step "The name and ssh"
 # "emkay" only until the first start: then emkay-NNNN, the device's own
@@ -145,7 +115,7 @@ for u in ssh.service ssh.socket; do
 	[ "$state" != enabled ] || { echo "ssh is still on" >&2; exit 1; }
 done
 
-if [ "$BASE" = mark2 ]; then
+if [ "$KIND" = mark2 ]; then
 step "The SJ201 board, in the kernel (leds-sj201-dkms)"
 install -D -m 644 $B/xvf3510.bin /lib/firmware/sj201/app_xvf3510_int_spi_boot_v4_2_0.bin
 # (its README, saying where it comes from, came with rootfs/)
@@ -221,8 +191,7 @@ rm -rf /lib/firmware/sj201
 rm -f /etc/systemd/system/emkay-board.service /usr/local/sbin/emkay-board \
 	/etc/wireplumber/wireplumber.conf.d/90-sj201-profile.conf
 rm -rf /etc/systemd/system/sj201-stage-ready.service.d
-rm -f /etc/systemd/system/emkay-assist-board.service /usr/local/sbin/emkay-assist-board
-[ "$ASSIST" = yes ] || python3 - <<'EOF2'
+python3 - <<'EOF2'
 import json
 p = "/etc/mycroft/mycroft.conf"
 c = json.load(open(p))
@@ -233,34 +202,6 @@ EOF2
 fi
 echo i2c-dev > /etc/modules-load.d/emkay-i2c.conf
 
-if [ "$ASSIST" = yes ]; then
-step "Emkay Assist's face"
-# ovos-gui-web's library, for the face in the extension and on the panel's
-# screen page; the extension has its own copy (an extension loads only its
-# own files)
-A=/usr/share/emkay/assist
-rm -rf $A/face $A/extension/face
-cp -a $B/face $A/face
-cp -a $B/face $A/extension/face
-chmod -R a+rX /usr/share/emkay
-
-step "Linux Voice Assistant"
-# in emkay's home, as LVA's own setup makes it: its sounds and wake words
-# beside it, the wake words Home Assistant sends kept there too
-LVA=$HOME_DIR/lva
-rm -rf $LVA
-cp -a $B/lva $LVA
-mkdir -p $HOME_DIR/.config/emkay-assist
-chown -R $USER_NAME: $LVA $HOME_DIR/.config
-runuser -u $USER_NAME -- bash -euo pipefail <<EOF
-cd $LVA
-python3 script/setup
-# (LVA itself opens the sound server as it is imported: there is none here)
-.venv/bin/python -c "import aioesphomeapi, pymicro_wakeword, pyopen_wakeword, mpv, websockets"
-.venv/bin/pip freeze > $HOME_DIR/.config/emkay-assist/lva-packages.txt
-EOF
-echo "LVA: $(grep -c . $HOME_DIR/.config/emkay-assist/lva-packages.txt) packages"
-else
 step "Emkay's wake word and screen"
 install -D -m 644 $B/hey_emkay_v0.1.onnx /usr/share/emkay/wakewords/hey_emkay_v0.1.onnx
 rm -rf /usr/share/emkay/screen
@@ -284,6 +225,9 @@ $VENV/bin/pip install -q -U pip wheel
 $VENV/bin/pip install --pre --progress-bar off -r /tmp/main.txt
 $VENV/bin/pip install --pre --progress-bar off --no-deps -r /tmp/nodeps.txt
 $VENV/bin/pip freeze > $HOME_DIR/.venvs/ovos-packages.txt
+# what the image has: an update installs again only what was added since
+# (skills from the store), see emkay-update
+mkdir -p /usr/share/emkay && cp $HOME_DIR/.venvs/ovos-packages.txt /usr/share/emkay/freeze.txt
 EOF
 echo "$(grep -c . $HOME_DIR/.venvs/ovos-packages.txt) packages installed"
 
@@ -336,24 +280,15 @@ tryit("speech recognition, English", lambda: stt("en-US"))
 # "default": Alan for English, each language's own voice for the others
 tryit("voice, English (Alan)", lambda: tts("en-US", "default"))
 EOF
-fi
 
 step "Services"
-if [ "$BASE" = mark2 ]; then systemctl enable emkay-board.service; fi
-if [ "$ASSIST" = yes ]; then
-	# LVA is emkay's user service (above); these are the system's: the
-	# panel, the screen, the Wi-Fi, the name, the start screen, ssh from the
-	# panel, and on a Mark II its buttons and ring
-	systemctl enable emkay-panel.service emkay-screen.service emkay-wifi.service \
-		emkay-name.service emkay-splash.service emkay-assist-ssh.path
-	if [ "$BASE" = mark2 ]; then systemctl enable emkay-assist-board.service; fi
-else
+if [ "$KIND" = mark2 ]; then systemctl enable emkay-board.service; fi
 # OVOS itself is emkay's user services (above); these are the system's: the
 # admin PHAL, and Emkay's own parts
 systemctl enable ovos-phal-admin.service \
 	emkay-panel.service emkay-screen-files.service emkay-screen.service \
-	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service
-fi
+	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service \
+	emkay-data.service emkay-extras.service emkay-update-confirm.service
 
 step "A quiet start"
 # Emkay's start screen (emkay-splash) instead of Linux's text: the kernel's
@@ -371,6 +306,7 @@ step "What this image is"
 {
 	echo "EMKAY_BOOTABLE_VERSION=${EMKAY_BOOTABLE_VERSION:-dev}"
 	echo "EMKAY_KIND=$KIND"
+	echo "EMKAY_BUILD=${EMKAY_BUILD:-local}"
 	echo "BUILT=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	grep -E '^[A-Z_]+=' $B/pins.env
 } > /etc/emkay-release
