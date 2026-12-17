@@ -1,0 +1,53 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emkay Assist</title>
+<!-- Emkay Assist's own page (panel.py): Home Assistant, the dashboard, ssh. -->
+<style>
+  body { margin: 0; background: #05070a; color: #fff; font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 30rem; margin: 0 auto; padding: 1.5rem 1.2rem 3rem; }
+  canvas.face { width: 96px; height: 64px; display: block; margin: .5rem 0 1rem; }
+  h1 { font-size: 1.45rem; margin: 0 0 .2rem; }
+  h2 { font-size: 1.1rem; margin: 1.8rem 0 .4rem; }
+  p { color: #8a96a8; margin: 0 0 1rem; }
+  .ok { color: #4cd08a; } .bad { color: #ffc93c; }
+  button, input { font: inherit; box-sizing: border-box; width: 100%; border-radius: 12px; }
+  input { display: block; margin: .4rem 0 0; padding: .8rem 1rem; background: #1d232b; color: #fff; border: 1px solid #232c38; }
+  .go { margin-top: .8rem; padding: .9rem 1rem; background: #22a7f0; color: #fff; border: 0; font-weight: 600; cursor: pointer; }
+  .pick { margin: .4rem 0 0; padding: .7rem 1rem; background: #141b24; color: #fff; border: 1px solid #232c38; text-align: left; cursor: pointer; }
+  .quiet { background: none; border: 0; color: #22a7f0; padding: .8rem 0; text-align: left; cursor: pointer; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .row button { width: auto; padding: .5rem 1rem; background: #141b24; color: #fff; border: 1px solid #232c38; }
+  small { color: #5d6878; }
+</style></head>
+<body>
+<main>
+  <canvas class="face" id="face" width="192" height="128"></canvas>
+  <h1 id="title">Emkay Assist</h1>
+  <p id="sub"></p>
+
+  <h2 data-t="ha"></h2>
+  <p id="haState"></p>
+  <div id="found"></div>
+  <input id="haUrl" autocomplete="off" autocapitalize="off" inputmode="url" placeholder="http://homeassistant.local:8123">
+  <button class="go" id="login" data-t="login"></button>
+  <p><small data-t="loginWhy"></small></p>
+  <button class="quiet" id="logout" data-t="logout" hidden></button>
+
+  <h2 data-t="dash"></h2>
+  <p data-t="dashWhy"></p>
+  <input id="dashPath" autocomplete="off" autocapitalize="off" placeholder="/lovelace/0">
+  <button class="go" id="dashSave" data-t="save"></button>
+
+  <h2 data-t="sat"></h2>
+  <p data-t="satWhy"></p>
+
+  <h2>SSH</h2>
+  <div class="row"><p id="sshState"></p><button id="ssh"></button></div>
+
+  <h2 data-t="whole"></h2>
+  <p data-t="wholeWhy"></p>
+  <p><a class="quiet" href="https://github.com/emkay-voice/emkay-bootable/releases" data-t="wholeLink"></a></p>
+  <p><small id="ver"></small></p>
+</main>
+<script type="module" src="/panel/panel.js"></script>
+</body></html>

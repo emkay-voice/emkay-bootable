@@ -1,0 +1,6 @@
+[Unit]
+Description=Emkay Assist – ssh on or off, from its page
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/emkay-assist-ssh

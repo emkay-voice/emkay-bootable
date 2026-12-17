@@ -1,0 +1,30 @@
+#!/bin/bash
+# Emkay Assist's screen: Chromium in kiosk mode under cage, with Emkay
+# Assist's extension (Emkay's face over Home Assistant's dashboard, and the
+# device's login put into it). Started by emkay-screen.service.
+#
+# It opens the panel's /screen: Home Assistant's dashboard once the device is
+# logged in, until then Emkay's face and a QR code for the phone.
+URL="http://127.0.0.1/screen"
+EXT=/usr/share/emkay/assist/extension
+COMMON=(--ozone-platform=wayland --noerrdialogs --disable-infobars --no-first-run
+	--password-store=basic --user-data-dir=/home/emkay/.config/emkay-screen)
+# without a network, the screen shows the QR code for Emkay's setup Wi-Fi
+# instead (emkay-wifi writes the address of that page here)
+if [ -s /run/emkay-screen.url ]; then
+	exec /usr/bin/cage -s -- /usr/bin/chromium --kiosk --app="$(cat /run/emkay-screen.url)" "${COMMON[@]}"
+fi
+# the panel comes up in a moment
+for _ in $(seq 60); do
+	(echo > /dev/tcp/127.0.0.1/80) 2>/dev/null && break
+	sleep 0.5
+done
+exec /usr/bin/cage -s -- /usr/bin/chromium \
+	--kiosk "$URL" \
+	--load-extension="$EXT" --disable-extensions-except="$EXT" \
+	"${COMMON[@]}" \
+	--disable-session-crashed-bubble \
+	--disable-features=Translate,TranslateUI,MediaRouter \
+	--disable-pinch --overscroll-history-navigation=0 \
+	--autoplay-policy=no-user-gesture-required \
+	--check-for-update-interval=31536000

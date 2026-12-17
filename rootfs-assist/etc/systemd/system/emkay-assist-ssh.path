@@ -1,0 +1,10 @@
+# ssh on or off from Emkay Assist's page: the page (emkay) writes "on" or
+# "off" to /run/emkay-assist/ssh, and emkay-assist-ssh (root) does it.
+[Unit]
+Description=Emkay Assist – ssh on or off, from its page
+
+[Path]
+PathModified=/run/emkay-assist/ssh
+
+[Install]
+WantedBy=multi-user.target
