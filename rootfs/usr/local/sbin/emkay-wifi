@@ -93,10 +93,22 @@ while :; do
 	sleep 3   # the phone gets its answer before the setup Wi-Fi goes
 	nmcli connection down "$AP" >/dev/null
 	nmcli connection delete "$AP" >/dev/null
-	if python3 -c 'import json, subprocess, sys
+	# right after the setup Wi-Fi, wlan0's list of networks is stale: look
+	# again, and try a few times (a phone's choice is often missed at once)
+	if python3 -c 'import json, subprocess, sys, time
 w = json.load(open(sys.argv[1]))
-args = ["nmcli", "device", "wifi", "connect", w["ssid"], "ifname", "wlan0"] + (["password", w["password"]] if w.get("password") else [])
-sys.exit(subprocess.run(args, stdout=subprocess.DEVNULL).returncode)' "$CHOICE" && wait_net 60; then
+args = ["nmcli", "--wait", "45", "device", "wifi", "connect", w["ssid"], "ifname", "wlan0"] + (["password", w["password"]] if w.get("password") else [])
+for attempt in range(3):
+    subprocess.run(["nmcli", "device", "wifi", "rescan", "ifname", "wlan0"], capture_output=True)
+    time.sleep(6)
+    r = subprocess.run(args, capture_output=True, text=True)
+    if r.returncode == 0:
+        sys.exit(0)
+    print("emkay-wifi: joining did not work:", (r.stderr or r.stdout).strip(), flush=True)
+    # a wrong password will not get better: ask again
+    if "Secrets were required" in r.stderr or "802-1x" in r.stderr:
+        break
+sys.exit(1)' "$CHOICE" && wait_net 60; then
 		log "joined $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["ssid"])' "$CHOICE")"
 		break
 	fi
