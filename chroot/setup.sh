@@ -48,7 +48,8 @@ apt-get install -y -q --no-install-recommends \
 	alsa-utils sox libsox-fmt-all mpv ffmpeg espeak-ng \
 	pipewire pipewire-alsa pipewire-pulse wireplumber \
 	cage chromium fonts-noto-color-emoji fonts-dejavu-core \
-	i2c-tools avahi-daemon python3-qrcode fbi dnsmasq-base
+	i2c-tools avahi-daemon python3-qrcode fbi dnsmasq-base \
+	fdisk dosfstools xz-utils rpi-eeprom
 if [ "$ASSIST" = yes ]; then
 	# Linux Voice Assistant plays through mpv (libmpv); the board's buttons
 	# and the panel speak to it and to Home Assistant over WebSockets
@@ -286,6 +287,9 @@ $VENV/bin/pip install --pre --progress-bar off --no-deps -r /tmp/nodeps.txt
 $VENV/bin/pip freeze > $HOME_DIR/.venvs/ovos-packages.txt
 EOF
 echo "$(grep -c . $HOME_DIR/.venvs/ovos-packages.txt) packages installed"
+# what the image has: an update installs again only what was added since
+# (skills from the store), see emkay-update
+mkdir -p /usr/share/emkay && cp $HOME_DIR/.venvs/ovos-packages.txt /usr/share/emkay/freeze.txt
 
 step "Models, so Emkay hears and speaks from the first start"
 # each is tried; one that cannot be fetched now is fetched by Emkay later
@@ -352,8 +356,11 @@ else
 # admin PHAL, and Emkay's own parts
 systemctl enable ovos-phal-admin.service \
 	emkay-panel.service emkay-screen-files.service emkay-screen.service \
-	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service
+	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service \
+	emkay-extras.service
 fi
+# both: the data partition and the A/B updates (emkay-data, emkay-update)
+systemctl enable emkay-data.service emkay-update-confirm.service
 
 step "A quiet start"
 # Emkay's start screen (emkay-splash) instead of Linux's text: the kernel's
@@ -371,6 +378,7 @@ step "What this image is"
 {
 	echo "EMKAY_BOOTABLE_VERSION=${EMKAY_BOOTABLE_VERSION:-dev}"
 	echo "EMKAY_KIND=$KIND"
+	echo "EMKAY_BUILD=${EMKAY_BUILD:-local}"
 	echo "BUILT=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	grep -E '^[A-Z_]+=' $B/pins.env
 } > /etc/emkay-release

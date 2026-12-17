@@ -1,0 +1,70 @@
+#!/bin/bash
+# emkay-data – what is yours, apart from the system: the data partition.
+#
+# An Emkay stick has two sides, A and B, each a boot partition and a root
+# filesystem, and a data partition the two share (emkay-update writes a new
+# image to the side not in use). The image itself holds only side A:
+#
+#   p1 boot-a (FAT, also autoboot.txt)   p3 root-a
+#   p2 boot-b (FAT)                      p4 extended: p5 root-b, p6 data
+#
+# At the first start this makes p5 and p6 in the rest of the stick (a stick
+# too small for a second side gets only data), and at every start it puts
+# /home/emkay on it: the image's /home/emkay below (OVOS, its venv, the
+# learnt intents, English's speech), your changes above – settings, skills
+# from the store, downloaded languages – in /data/home.
+#
+# After an update the new side's /home/emkay is below; the parts of yours
+# that belong to the image (the venv, the user services) are put back to the
+# image's, and the skills you had added are installed again (emkay-extras).
+set -euo pipefail
+log() { echo "emkay-data: $*"; }
+. /etc/emkay-layout   # DISKID ROOT_MIB
+DATA=/data
+
+root_dev=$(findmnt -no SOURCE /)
+disk="/dev/$(lsblk -no PKNAME "$root_dev")"
+case "$disk" in *[0-9]) p="${disk}p" ;; *) p="$disk" ;; esac
+
+if [ ! -b "${p}6" ] && [ ! -b "${p}5" ]; then
+	log "first start: making the second side and the data partition on $disk"
+	sectors=$(blockdev --getsz "$disk")
+	end3=$(( $(partx -g -n 3 -o END "$disk") + 1 ))
+	root=$((ROOT_MIB * 2048))
+	free=$((sectors - end3))
+	printf 'start=%s, type=5\n' "$end3" | sfdisk -q --append --no-reread --no-tell-kernel "$disk"
+	if [ $free -gt $((root + 2 * 1024 * 2048)) ]; then
+		printf 'size=%s, type=83\n' "$root" | sfdisk -q --append --no-reread --no-tell-kernel "$disk"
+	else
+		log "the stick is too small for a second side: no updates (32 GB or more for them)"
+		# a placeholder p5, so data is p6 on every stick
+		printf 'size=2048, type=83\n' | sfdisk -q --append --no-reread --no-tell-kernel "$disk"
+		mkdir -p /var/lib/emkay && touch /var/lib/emkay/no-second-side
+	fi
+	printf 'type=83\n' | sfdisk -q --append --no-reread --no-tell-kernel "$disk"
+	partx -a "$disk" 2>/dev/null || partx -u "$disk" || true
+	udevadm settle
+	for _ in $(seq 20); do [ -b "${p}6" ] && break; sleep 0.5; done
+	mkfs.ext4 -q -F -L emkay-data "${p}6"
+fi
+
+mkdir -p "$DATA"
+mountpoint -q "$DATA" || mount -o noatime "${p}6" "$DATA"
+mkdir -p "$DATA/home/upper" "$DATA/home/work" "$DATA/emkay"
+chown --reference=/home/emkay "$DATA/home/upper"
+chmod --reference=/home/emkay "$DATA/home/upper"
+
+# a new image below: what belongs to the image goes back to the image's
+. /etc/emkay-release
+was=$(cat "$DATA/emkay/build" 2>/dev/null || true)
+if [ -n "$was" ] && [ "$was" != "${EMKAY_BUILD:-}" ]; then
+	log "a new image ($was -> ${EMKAY_BUILD:-}): Emkay's own parts are the new image's"
+	rm -rf "$DATA/home/upper/.venvs" "$DATA/home/upper/.config/systemd" \
+		"$DATA/home/upper/.bash_aliases" "$DATA/home/work/"*
+	[ -s "$DATA/emkay/extras.txt" ] && touch "$DATA/emkay/extras.pending"
+fi
+echo "${EMKAY_BUILD:-}" > "$DATA/emkay/build"
+
+mountpoint -q /home/emkay || mount -t overlay emkay-home \
+	-o "lowerdir=/home/emkay,upperdir=$DATA/home/upper,workdir=$DATA/home/work" /home/emkay
+log "/home/emkay is on the data partition"
