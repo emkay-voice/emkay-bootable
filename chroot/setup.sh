@@ -255,7 +255,8 @@ chown -R $USER_NAME: $LVA $HOME_DIR/.config
 runuser -u $USER_NAME -- bash -euo pipefail <<EOF
 cd $LVA
 python3 script/setup
-.venv/bin/python -m linux_voice_assistant --help > /dev/null
+# (LVA itself opens the sound server as it is imported: there is none here)
+.venv/bin/python -c "import aioesphomeapi, pymicro_wakeword, pyopen_wakeword, mpv, websockets"
 .venv/bin/pip freeze > $HOME_DIR/.config/emkay-assist/lva-packages.txt
 EOF
 echo "LVA: $(grep -c . $HOME_DIR/.config/emkay-assist/lva-packages.txt) packages"
