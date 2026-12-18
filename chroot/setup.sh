@@ -59,7 +59,7 @@ rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf
 if ! id "$USER_NAME" >/dev/null 2>&1; then
 	useradd -m -u 1000 -s /bin/bash -c "Emkay" "$USER_NAME"
 fi
-for g in audio video render input gpio i2c spi netdev plugdev dialout sudo; do
+for g in audio video render input gpio i2c spi netdev plugdev dialout sudo adm systemd-journal; do
 	getent group "$g" >/dev/null && usermod -aG "$g" "$USER_NAME"
 done
 # emkay / emkay to begin with; the first login (on the screen's console or
