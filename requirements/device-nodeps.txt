@@ -17,7 +17,9 @@ openwakeword>=0.6.0,<1
 # speech on the device, as Emkay's defaults are: OpenVoiceOS' onnx-asr (no
 # torch; NVIDIA's Danish Parakeet for Danish, measured in emkay-home
 # docs/danish-speech.md) and Piper
-ovos-stt-plugin-onnx-asr
+# with low_memory and loading the device language's model at startup
+# (OpenVoiceOS/ovos-stt-plugin-onnx-asr#60, #61): andlo's branch until merged
+ovos-stt-plugin-onnx-asr @ https://github.com/andlo/ovos-stt-plugin-onnx-asr/archive/5300ce7f89750dc88de7e6ecb21e1c2cdb4d7b7a.zip
 ovos-tts-plugin-piper
 
 # PHAL's Linux plugins: ssh, reboot and the clock (admin), the network, the
