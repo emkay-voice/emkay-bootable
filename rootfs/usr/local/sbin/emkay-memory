@@ -1,0 +1,50 @@
+#!/usr/bin/python3
+"""emkay-memory – an Emkay that fits the memory it has.
+
+A Mark II (and a 2 GB Pi) has about 1.8 GB. Emkay starts at about 1 GB, but
+the first sentence makes the speech recognition (~200 MB) and the Model2Vec
+intent model (~300 MB in ovos-core) load on top. In 2 GB the machine then
+swaps so hard (zram) that systemd stops answering the Pi's watchdog, and the
+Pi restarts – a Mark II restarting "out of the blue" a little after it was
+spoken to (seen three times on 18 Dec 2026, memory logged every 15 s).
+
+Under 3 GB this takes the Model2Vec pipeline out of OVOS' intent pipeline
+(padatious, adapt and the rest still understand the skills); with more, it
+is put back. Run at every start before OVOS (emkay-memory.service).
+"""
+import json
+
+CONF = "/etc/mycroft/mycroft.conf"
+M2V = "ovos-m2v-pipeline-high"
+SMALL = 3 * 1024 * 1024   # kB
+
+
+def mem_kb():
+    for line in open("/proc/meminfo"):
+        if line.startswith("MemTotal:"):
+            return int(line.split()[1])
+    return 0
+
+
+def main():
+    c = json.load(open(CONF))
+    pipe = c.setdefault("intents", {}).setdefault("pipeline", [])
+    small = mem_kb() < SMALL
+    if small and M2V in pipe:
+        c["intents"]["pipeline_m2v_at"] = pipe.index(M2V)
+        pipe.remove(M2V)
+        print(f"emkay-memory: {mem_kb() // 1024} MB – Model2Vec intents off")
+    elif not small and M2V not in pipe and "pipeline_m2v_at" in c["intents"]:
+        pipe.insert(c["intents"].pop("pipeline_m2v_at"), M2V)
+        print(f"emkay-memory: {mem_kb() // 1024} MB – Model2Vec intents on")
+    else:
+        return
+    with open(CONF + ".new", "w") as f:
+        json.dump(c, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    import os
+    os.replace(CONF + ".new", CONF)
+
+
+if __name__ == "__main__":
+    main()

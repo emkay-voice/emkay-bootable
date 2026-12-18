@@ -1,0 +1,13 @@
+# An Emkay that fits the memory it has: on 2 GB (a Mark II), no Model2Vec
+# intent model – it is what tipped a Mark II into restarting (emkay-memory).
+[Unit]
+Description=Emkay – fit OVOS to this device's memory
+After=local-fs.target
+Before=user@1000.service ovos-phal-admin.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/emkay-memory
+
+[Install]
+WantedBy=multi-user.target
