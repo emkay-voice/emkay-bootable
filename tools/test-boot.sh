@@ -5,6 +5,7 @@
 #   - ovos-core says its skills are loaded (mycroft.skills.is_ready)
 #   - the control panel answers (80)
 #   - the screen's files are served (8099)
+#   - the page for where Emkay thinks answers (8080), and Emkay thinks here
 # The hardware services (listener, screen, board, start screen) do not start
 # in a container: there is no microphone and no screen
 # (ConditionVirtualization). OVOS runs as emkay's user services, so the
@@ -75,6 +76,12 @@ if [ "$ok" = 1 ]; then
 	log "control panel: HTTP $code"
 	case "$code" in 2*|3*|401) ;; *) ok=0 ;; esac
 	curl -fsS http://127.0.0.1:8099/ | grep -qi '<html' && log "screen files: ok" || { log "screen files missing"; ok=0; }
+	# where Emkay thinks (emkay-house, #10): here, with ovos-core, until it is paired
+	for _ in $(seq 12); do where=$(curl -fsS http://127.0.0.1:8080/api/status 2>/dev/null) && break; sleep 5; done
+	case "$where" in
+		*'"mode": "self"'*) log "where Emkay thinks: here (page on 8080)" ;;
+		*) log "the page for where Emkay thinks did not answer as it should: ${where:-nothing}"; ok=0 ;;
+	esac
 fi
 
 log "what failed:"
