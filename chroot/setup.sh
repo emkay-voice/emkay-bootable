@@ -55,6 +55,9 @@ done
 systemctl disable userconfig.service 2>/dev/null || true
 # Raspberry Pi OS's "make your first user" dialog: emkay is that user
 systemctl mask userconfig.service
+# ...and its ssh banner ("SSH may not work until a valid user has been set
+# up"): emkay is that user
+rm -f /etc/ssh/sshd_config.d/rename_user.conf
 rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf
 if ! id "$USER_NAME" >/dev/null 2>&1; then
 	useradd -m -u 1000 -s /bin/bash -c "Emkay" "$USER_NAME"
