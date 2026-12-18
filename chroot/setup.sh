@@ -283,7 +283,7 @@ if [ "$KIND" = mark2 ]; then systemctl enable emkay-board.service; fi
 # admin PHAL, and Emkay's own parts
 systemctl enable ovos-phal-admin.service \
 	emkay-panel.service emkay-screen-files.service emkay-screen.service \
-	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service
+	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service emkay-ssh.service
 
 step "A quiet start"
 # Emkay's start screen (emkay-splash) instead of Linux's text: the kernel's

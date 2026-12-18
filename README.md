@@ -125,6 +125,12 @@ which asks you to choose a new one. Log in on the Mark II itself (a keyboard,
 Ctrl+Alt+F2) or – once SSH is turned on, in the control panel or in Imager –
 over the network: `ssh emkay@emkay-NNNN.local`.
 
+SSH is off until you turn it on – in the control panel, or before the first
+start from the computer that wrote the stick: Imager's *Enable SSH* (its
+public key becomes emkay's), or an empty file named `ssh` on the boot
+partition, as on any Raspberry Pi OS (`emkay-ssh` turns it on and removes the
+file).
+
 Inside, it is **OpenVoiceOS the way ovos-installer and raspOVOS set it up** –
 what you know from OVOS works here:
 

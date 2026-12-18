@@ -1,0 +1,87 @@
+#!/usr/bin/python3
+"""emkay-ssh – SSH turned on from the stick, before the first start.
+
+SSH is off until it is turned on. Besides the control panel, two ways work
+from the computer that wrote the stick:
+
+- Raspberry Pi Imager: "Enable SSH" in its OS customisation (cloud-init's
+  user-data on the boot partition) – with a public key, the key is emkay's;
+- an empty file named `ssh` (or `ssh.txt`) on the boot partition, as on any
+  Raspberry Pi OS – password login, as emkay.
+
+Run at every start (emkay-ssh.service); does nothing when neither is there.
+"""
+import os
+import pwd
+import re
+import subprocess
+
+BOOT = "/boot/firmware"
+USER = "emkay"
+
+
+def user_data():
+    try:
+        return open(f"{BOOT}/user-data").read()
+    except OSError:
+        return ""
+
+
+def imager_ssh(text):
+    """What Imager's user-data says: (ssh wanted, public keys)."""
+    try:
+        import yaml
+        doc = yaml.safe_load(text) or {}
+    except Exception:
+        doc = {}
+    keys = list(doc.get("ssh_authorized_keys") or [])
+    for u in doc.get("users") or []:
+        if isinstance(u, dict):
+            keys += list(u.get("ssh_authorized_keys") or [])
+    rpi = doc.get("rpi") or {}
+    wanted = bool(keys) or doc.get("ssh_pwauth") is True or rpi.get("enable_ssh") is True \
+        or doc.get("enable_ssh") is True
+    if not doc and re.search(r"^\s*(ssh_pwauth:\s*true|enable_ssh:\s*true)", text, re.M):
+        wanted = True
+    return wanted, [k.strip() for k in keys if isinstance(k, str) and k.strip()]
+
+
+def add_keys(keys):
+    pw = pwd.getpwnam(USER)
+    d = os.path.join(pw.pw_dir, ".ssh")
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    path = os.path.join(d, "authorized_keys")
+    have = open(path).read().splitlines() if os.path.exists(path) else []
+    new = [k for k in keys if k not in have]
+    if new:
+        with open(path, "a") as f:
+            f.write("".join(k + "\n" for k in new))
+    for p in (d, path):
+        os.chown(p, pw.pw_uid, pw.pw_gid)
+    os.chmod(path, 0o600)
+    return len(new)
+
+
+def main():
+    flag = next((f for f in (f"{BOOT}/ssh", f"{BOOT}/ssh.txt") if os.path.exists(f)), None)
+    wanted, keys = imager_ssh(user_data())
+    done = "/var/lib/emkay/ssh-from-imager"
+    if wanted and os.path.exists(done):
+        wanted = False          # once: turning it off in the panel stays off
+    if keys:
+        n = add_keys(keys)
+        if n:
+            print(f"emkay-ssh: {n} key(s) from Imager for {USER}")
+    if not (flag or wanted):
+        return
+    subprocess.run(["systemctl", "enable", "--now", "--no-block", "ssh.service"], check=False)
+    print("emkay-ssh: SSH is on (" + ("the ssh file on the boot partition" if flag else "Raspberry Pi Imager") + ")")
+    if flag:
+        os.unlink(flag)
+    if wanted:
+        os.makedirs(os.path.dirname(done), exist_ok=True)
+        open(done, "w").close()
+
+
+if __name__ == "__main__":
+    main()
