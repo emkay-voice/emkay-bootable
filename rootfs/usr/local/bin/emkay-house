@@ -1,0 +1,15 @@
+#!/bin/sh
+# Emkay with the house: pair this device with an Emkay Home and choose where
+# Emkay thinks (emkay-house --help). As emkay.
+#
+# `emkay-house is self|house` is answered here, in the shell: ovos-core and
+# emkay-house.service ask it before they start, and ovos-core must start
+# even if Python can't – anything but a clear "house" is "self".
+if [ "${1:-}" = is ]; then
+	conf=${HOME:-/home/emkay}/.config/emkay
+	mode=self
+	if [ -f "$conf/house.json" ] && [ "$(cat "$conf/mode" 2>/dev/null)" = house ]; then mode=house; fi
+	[ "$mode" = "${2:-}" ]
+	exit $?
+fi
+exec /home/emkay/.venvs/ovos/bin/python /usr/local/lib/emkay/house.py "$@"

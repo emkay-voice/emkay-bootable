@@ -1,0 +1,179 @@
+<!doctype html>
+<!-- Emkay with the house (emkay-house page): pair this device with an Emkay
+     Home, and choose where Emkay thinks. Served by emkay-house-page.service
+     on port 8080; every change is confirmed with digits the device says. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emkay – where Emkay thinks</title>
+<style>
+  :root { --bg: #05070a; --card: #111821; --fg: #e6edf3; --dim: #8b98a5; --accent: #38bdf8; --bad: #f87171; --ok: #4ade80; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 34rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  h1 { font-size: 1.4rem; margin: .5rem 0 1rem; display: flex; gap: .6rem; align-items: center; }
+  h1 .face { color: var(--accent); font-size: 1.1rem; letter-spacing: .15em; border: 2px solid var(--accent); border-radius: .6rem; padding: 0 .4rem; }
+  h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  section { background: var(--card); border-radius: .8rem; padding: 1rem; margin: 0 0 1rem; }
+  p { margin: .3rem 0 .8rem; } .dim { color: var(--dim); font-size: .92rem; }
+  input { width: 100%; padding: .6rem; border-radius: .5rem; border: 1px solid #2a3440; background: #0b1016; color: var(--fg); font: inherit; }
+  input.digits { width: 8rem; font-size: 1.4rem; letter-spacing: .3em; text-align: center; }
+  button { background: var(--accent); color: #031018; border: 0; border-radius: .5rem; padding: .6rem 1rem; font: inherit; font-weight: 600; cursor: pointer; margin: .4rem .4rem 0 0; }
+  button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  .row input:not(.digits) { flex: 1; min-width: 12rem; }
+  .err { color: var(--bad); } .ok { color: var(--ok); }
+  code.fp { display: block; word-break: break-all; font-size: .8rem; color: var(--dim); margin: .3rem 0; }
+  [hidden] { display: none !important; }
+  ol { padding-left: 1.2rem; margin: .3rem 0 .8rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span class="face">◉ ◉</span> <span data-t="title"></span></h1>
+
+  <section>
+    <h2 data-t="now"></h2>
+    <p id="state"></p>
+    <p class="dim" data-t="why"></p>
+  </section>
+
+  <section id="pair">
+    <h2 data-t="pair_h"></h2>
+    <ol><li data-t="pair_1"></li><li data-t="pair_2"></li><li data-t="pair_3"></li></ol>
+    <div class="row"><input id="link" placeholder="http://…/#t=…"><button id="check" data-t="check"></button></div>
+    <div id="checked" hidden>
+      <p><span data-t="house_is"></span> <b id="host"></b></p>
+      <div id="fpbox"><p class="dim" data-t="compare"></p><code class="fp" id="fp"></code></div>
+    </div>
+  </section>
+
+  <section id="paired" hidden>
+    <h2 data-t="choose_h"></h2>
+    <button id="to-house" data-t="to_house"></button>
+    <button id="to-self" data-t="to_self"></button>
+    <button id="forget" class="secondary" data-t="forget"></button>
+  </section>
+
+  <section id="confirm" hidden>
+    <h2 data-t="code_h"></h2>
+    <p id="doing"></p>
+    <p class="dim" data-t="code_p"></p>
+    <div class="row">
+      <button id="say" data-t="say"></button>
+      <input id="digits" class="digits" inputmode="numeric" maxlength="4" autocomplete="off">
+      <button id="go" data-t="go"></button>
+      <button id="cancel" class="secondary" data-t="cancel"></button>
+    </div>
+  </section>
+
+  <p id="msg"></p>
+</main>
+<script>
+const T = {
+  en: {
+    title: "Where Emkay thinks", now: "Right now",
+    self: "Emkay thinks here, on this device.",
+    house: "Emkay thinks with the house at {0}.", connected: "Connected.", waiting: "Waiting for the house …",
+    why: "With an Emkay Home, this device is the ears, the voice and the face, and the house does the thinking – every skill, and more than a small device has memory for. What is heard is sent to the house.",
+    pair_h: "Connect to an Emkay Home",
+    pair_1: "On the house page, choose “Add an Emkay” and copy its link.",
+    pair_2: "Paste it here and check it.",
+    pair_3: "Let this device say a code, and type it in.",
+    check: "Check", house_is: "The house:",
+    compare: "Its certificate – the same as on the house page:",
+    choose_h: "Where should Emkay think?", to_house: "With the house", to_self: "Here on the device", forget: "Forget the house",
+    code_h: "Confirm on the device", code_p: "The device says four digits aloud. Only someone in the room can hear them.",
+    say: "Say the code", go: "OK", cancel: "Cancel",
+    doing_pair: "Connect to the house at {0}.", doing_house: "Think with the house.", doing_self: "Think here on the device.", doing_forget: "Forget the house and think here.",
+    said: "Listen – the device says the code now.", done: "Done.",
+  },
+  da: {
+    title: "Hvor Emkay tænker", now: "Lige nu",
+    self: "Emkay tænker her på enheden.",
+    house: "Emkay tænker med huset på {0}.", connected: "Forbundet.", waiting: "Venter på huset …",
+    why: "Med et Emkay Home er denne enhed ører, stemme og ansigt, og huset tænker – alle skills, og mere end en lille enhed har hukommelse til. Det, der høres, sendes til huset.",
+    pair_h: "Forbind til et Emkay Home",
+    pair_1: "Vælg „Tilføj en Emkay“ på husets side, og kopiér linket.",
+    pair_2: "Sæt det ind her, og tjek det.",
+    pair_3: "Lad enheden sige en kode, og skriv den.",
+    check: "Tjek", house_is: "Huset:",
+    compare: "Dets certifikat – det samme som på husets side:",
+    choose_h: "Hvor skal Emkay tænke?", to_house: "Med huset", to_self: "Her på enheden", forget: "Glem huset",
+    code_h: "Bekræft på enheden", code_p: "Enheden siger fire cifre højt. Kun den, der er i rummet, kan høre dem.",
+    say: "Sig koden", go: "OK", cancel: "Fortryd",
+    doing_pair: "Forbind til huset på {0}.", doing_house: "Tænk med huset.", doing_self: "Tænk her på enheden.", doing_forget: "Glem huset, og tænk her.",
+    said: "Lyt – enheden siger koden nu.", done: "Færdig.",
+  },
+};
+const L = T[(navigator.language || "en").slice(0, 2)] || T.en;
+const t = (k, ...a) => (L[k] || T.en[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
+document.querySelectorAll("[data-t]").forEach(e => { e.textContent = t(e.dataset.t); });
+const $ = id => document.getElementById(id);
+let pending = null;    // {action, link?}
+
+function msg(text, bad) { $("msg").textContent = text || ""; $("msg").className = bad ? "err" : "ok"; }
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+async function refresh() {
+  const s = await api("/api/status");
+  $("state").textContent = s.mode === "house"
+    ? `${t("house", s.house)} ${s.connected ? t("connected") : t("waiting")}` : t("self");
+  $("paired").hidden = !s.paired;
+  $("to-house").hidden = s.mode === "house";
+  $("to-self").hidden = s.mode !== "house";
+}
+
+function ask(action, link, what) {
+  pending = { action, link };
+  $("doing").textContent = what;
+  $("confirm").hidden = false;
+  $("digits").value = "";
+  msg("");
+}
+
+$("check").onclick = async () => {
+  try {
+    const c = await api("/api/check", { link: $("link").value });
+    $("host").textContent = c.host;
+    $("fpbox").hidden = !c.fingerprint;
+    $("fp").textContent = c.fingerprint || "";
+    $("checked").hidden = false;
+    ask("pair", $("link").value, t("doing_pair", c.host));
+  } catch (e) { msg(e.message, true); }
+};
+$("to-house").onclick = () => ask("house", null, t("doing_house"));
+$("to-self").onclick = () => ask("self", null, t("doing_self"));
+$("forget").onclick = () => ask("forget", null, t("doing_forget"));
+$("cancel").onclick = () => { pending = null; $("confirm").hidden = true; msg(""); };
+$("say").onclick = async () => {
+  try { await api("/api/code", {}); msg(t("said")); $("digits").focus(); } catch (e) { msg(e.message, true); }
+};
+$("go").onclick = async () => {
+  if (!pending) return;
+  $("go").disabled = true;
+  try {
+    await api("/api/do", { ...pending, digits: $("digits").value });
+    pending = null;
+    $("confirm").hidden = true;
+    $("checked").hidden = true;
+    $("link").value = "";
+    msg(t("done"));
+    await refresh();
+  } catch (e) { msg(e.message, true); }
+  $("go").disabled = false;
+};
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Emkay with the house (emkay-house): this device is the ears, the voice and
+# the face, and an Emkay Home thinks. Runs instead of ovos-core when Emkay
+# thinks with the house – each asks `emkay-house is …` before it starts.
+[Unit]
+Description=Emkay – with the house (the house thinks, this device hears and speaks)
+PartOf=ovos.service
+Requires=ovos.service ovos-messagebus.service
+After=ovos.service ovos-messagebus.service
+
+[Service]
+ExecCondition=/usr/local/bin/emkay-house is house
+ExecStart=%h/.venvs/ovos/bin/python /usr/local/lib/emkay/house.py run
+Restart=on-failure
+RestartSec=10s
+# 2: the house no longer knows this Emkay – pair again, don't hammer it
+RestartPreventExitStatus=2
+
+[Install]
+WantedBy=ovos.service

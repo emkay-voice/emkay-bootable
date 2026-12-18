@@ -88,7 +88,8 @@ UNITS=$HOME_DIR/.config/systemd/user
 install -d -o $USER_NAME -g $USER_NAME $HOME_DIR/.config $UNITS $UNITS/default.target.wants $UNITS/ovos.service.wants
 install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/*.service $UNITS/
 ln -sf ../ovos.service $UNITS/default.target.wants/ovos.service
-for u in ovos-messagebus ovos-phal ovos-audio ovos-media ovos-core ovos-listener ovos-gui-websocket; do
+# emkay-house runs instead of ovos-core when Emkay thinks with an Emkay Home
+for u in ovos-messagebus ovos-phal ovos-audio ovos-media ovos-core ovos-listener ovos-gui-websocket emkay-house; do
 	ln -sf ../$u.service $UNITS/ovos.service.wants/$u.service
 done
 # raspOVOS' name for the skills
@@ -286,7 +287,8 @@ if [ "$KIND" = mark2 ]; then systemctl enable emkay-board.service; fi
 # admin PHAL, and Emkay's own parts
 systemctl enable ovos-phal-admin.service \
 	emkay-panel.service emkay-screen-files.service emkay-screen.service \
-	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service emkay-ssh.service emkay-memory.service
+	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service emkay-ssh.service emkay-memory.service \
+	emkay-house-page.service
 
 step "A quiet start"
 # Emkay's start screen (emkay-splash) instead of Linux's text: the kernel's
