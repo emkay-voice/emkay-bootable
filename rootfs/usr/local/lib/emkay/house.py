@@ -326,8 +326,21 @@ def run_bridge():
             if m.msg_type == "recognizer_loop:utterance":
                 local.emit(Message("speak", {"utterance": say("unreachable", lang), "lang": lang}))
             return
+        ctx = {}
+        if m.msg_type == "recognizer_loop:utterance":
+            # the session the house last gave back (active skills, a skill
+            # waiting for an answer), with this device's site and the
+            # language it heard – as Emkay in a browser sends it
+            # (hivemind.js); without a language the house hears English
+            sess = dict(getattr(hm, "hub_session", None) or {})
+            mode_ = sess.get("response_mode")
+            if isinstance(mode_, dict) and mode_.get("expires_at", float("inf")) <= time.time():
+                sess.pop("response_mode")
+            sess.update(session_id=hm.session_id, site_id=li.get("siteId") or "emkay",
+                        lang=m.data.get("lang") or lang)
+            ctx["session"] = sess
         try:
-            hm.emit(HiveMessage(HiveMessageType.BUS, Message(m.msg_type, m.data, {})))
+            hm.emit(HiveMessage(HiveMessageType.BUS, Message(m.msg_type, m.data, ctx)))
         except (ValueError, RuntimeError) as e:
             print(f"could not send {m.msg_type} to the house: {e}", file=sys.stderr)
             if m.msg_type == "recognizer_loop:utterance":

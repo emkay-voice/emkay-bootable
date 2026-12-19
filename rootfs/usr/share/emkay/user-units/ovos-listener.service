@@ -1,7 +1,10 @@
 [Unit]
 Description=Open Voice OS – listener
 PartOf=ovos.service
-Requires=ovos.service ovos-messagebus.service ovos-core.service ovos-phal.service
+# ovos-core only wanted, not required: with the house it doesn't run
+# (emkay-house), and stopping it must not take the ears with it
+Requires=ovos.service ovos-messagebus.service ovos-phal.service
+Wants=ovos-core.service
 After=ovos.service ovos-messagebus.service ovos-core.service ovos-phal.service
 # a container (the image's boot test) has no microphone
 ConditionVirtualization=!container
