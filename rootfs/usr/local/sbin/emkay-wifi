@@ -65,7 +65,7 @@ for line in sys.stdin:
 print(json.dumps(sorted(seen.values(), key=lambda n: -n["signal"])[:20]))'
 }
 
-systemctl stop emkay-panel.service
+systemctl stop emkay-panel.service emkay-assist-panel.service
 python3 /usr/share/emkay/wifi/serve.py &
 SERVER=$!
 echo "http://127.0.0.1/screen" > "$SCREEN_URL"
@@ -118,5 +118,6 @@ done
 
 rm -f "$CHOICE" "$STATUS" "$SCREEN_URL" /run/emkay-wifi.ssid /etc/NetworkManager/dnsmasq-shared.d/emkay-setup.conf
 kill $SERVER 2>/dev/null
-systemctl start emkay-panel.service
+# the panel that fits where Emkay thinks (each asks emkay-house before it starts)
+systemctl start emkay-panel.service emkay-assist-panel.service
 systemctl try-restart emkay-screen.service
