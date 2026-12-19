@@ -92,11 +92,14 @@ if [ "$ok" = 1 ]; then
 	case "$code" in 2*|3*|401) ;; *) ok=0 ;; esac
 	curl -fsS http://127.0.0.1:8099/ | grep -qi '<html' && log "screen files: ok" || { log "screen files missing"; ok=0; }
 	# no screen in a container: the face is on the network (emkay-face-web), and in a terminal (emkay-face)
+	for _ in $(seq 30); do port 8090 && break; sleep 2; done
 	code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/)
 	if [ "$code" = 302 ] && curl -fsS http://127.0.0.1:8090/index.html | grep -qi '<html'; then
 		log "the face on the network (8090): ok"
 	else
 		log "the face on the network (8090): HTTP $code"; ok=0
+		in_it systemctl status emkay-face-web.service --no-pager -l 2>&1 | head -20 || true
+		in_it journalctl -b -u emkay-face-web.service --no-pager -n 30 -o cat || true
 	fi
 	in_it /home/emkay/.venvs/ovos/bin/ovos-gui-tui --version | grep -q ovos-gui-tui && log "emkay-face (ovos-gui-tui): ok" || { log "ovos-gui-tui missing"; ok=0; }
 	# where Emkay thinks (emkay-house, #10): here, with ovos-core, until it is paired

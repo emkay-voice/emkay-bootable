@@ -3,6 +3,8 @@
 # monitor on a Pi's HDMI), 1 when none is: then Emkay doesn't start a browser
 # for a screen nobody sees, and its face is on the network instead
 # (emkay-face-web, http://<name>.local:8090). Checked as the device starts.
+# (a container shows its host's /sys, and has no screen of its own)
+systemd-detect-virt -cq && exit 1
 for s in /sys/class/drm/card*-*/status; do
 	[ -r "$s" ] && [ "$(cat "$s")" = connected ] && exit 0
 done
