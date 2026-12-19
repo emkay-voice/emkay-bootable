@@ -122,23 +122,28 @@ Emkay thinks **here**, on the device, until you choose otherwise. With an
 is the ears, the voice and the face, and the house runs every skill – more
 than a Mark II's 2 GB has room for. What is heard goes to the house.
 
-1. On the house page, choose **Add an Emkay** and copy its link.
-2. Open **http://emkay-NNNN.local:8080** (*Where Emkay thinks*), paste the
-   link and press **Check**. The house's certificate is shown – it is the
-   same as on the house page.
-3. Press **Say the code**, and type the four digits the device says.
+Open **http://emkay-NNNN.local:8080** (*Where Emkay thinks*):
+
+1. **Find the house** – the page looks for Emkay Homes on the network.
+2. Give the Emkay a name in the house and press **Ask to join**.
+3. Type the four digits the device says aloud.
+4. On the house page, *An Emkay wants to join*: press **Let it in**.
+
+The house's *Add an Emkay* link works too (*Have a link from the house
+page?*); its certificate's fingerprint is shown, the same as on the house
+page.
 
 The same page switches back to thinking here, or forgets the house. Every
 change is confirmed with digits the device says aloud, so only someone in
 the room can make it listen for a house. In a terminal:
-`emkay-house pair LINK`, `emkay-house self`, `emkay-house house`,
+`emkay-house find`, `emkay-house pair LINK`, `emkay-house self`, `emkay-house house`,
 `emkay-house forget`, `emkay-house status`.
 
 With the house, ovos-core doesn't run on the device – `emkay-house` does,
 and carries what was heard to the house's hivemind-core and its answers back.
 Wake word, speech recognition and the voice stay on the device, so it says
 so if the house is away. The skills' own screens don't come from the house
-yet: only the face.
+yet (only the face), and neither does music.
 
 The Mark II is an Emkay, not a house.
 
