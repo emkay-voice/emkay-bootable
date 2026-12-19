@@ -1,0 +1,13 @@
+# Emkay speaks the language it hears: Piper's voice follows the language
+# (voice.py). At the start, and whenever emkay's mycroft.conf changes
+# (emkay-voice.path) – the control panel, a setup, the house.
+[Unit]
+Description=Emkay – the voice follows the language
+Before=ovos-audio.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/.venvs/ovos/bin/python /usr/local/lib/emkay/voice.py
+
+[Install]
+WantedBy=ovos.service

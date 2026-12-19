@@ -86,10 +86,12 @@ step "OpenVoiceOS' services, the OVOS way"
 # ovos.service (systemctl --user restart ovos), started without a login
 UNITS=$HOME_DIR/.config/systemd/user
 install -d -o $USER_NAME -g $USER_NAME $HOME_DIR/.config $UNITS $UNITS/default.target.wants $UNITS/ovos.service.wants
-install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/*.service $UNITS/
+install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/*.service /usr/share/emkay/user-units/*.path $UNITS/
 ln -sf ../ovos.service $UNITS/default.target.wants/ovos.service
+# the voice follows the language (voice.py), at the start and when it changes
+ln -sf ../emkay-voice.path $UNITS/default.target.wants/emkay-voice.path
 # emkay-house runs instead of ovos-core when Emkay thinks with an Emkay Home
-for u in ovos-messagebus ovos-phal ovos-audio ovos-media ovos-core ovos-listener ovos-gui-websocket emkay-house; do
+for u in ovos-messagebus ovos-phal ovos-audio ovos-media ovos-core ovos-listener ovos-gui-websocket emkay-house emkay-voice; do
 	ln -sf ../$u.service $UNITS/ovos.service.wants/$u.service
 done
 # raspOVOS' name for the skills

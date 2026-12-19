@@ -236,23 +236,8 @@ def pair(checked):
     return li
 
 
-#: Piper's voice for each language, as Emkay's own (emkay-voice/emkay
-#: web/brains/hivemind-brain.js VOICES). Named, because Piper's "default"
-#: picks by a short name two languages can share: Danish's
-#: "talesyntese-medium" is also Norwegian's, and Danish came out Norwegian.
-VOICES = {
-    "en": "en_GB-alan-low", "da": "da_DK-talesyntese-medium", "de": "de_DE-thorsten-medium",
-    "es": "es_ES-davefx-medium", "fr": "fr_FR-siwis-medium", "it": "it_IT-paola-medium",
-    "nl": "nl_NL-pim-medium", "pt-pt": "pt_PT-tugão-medium", "pt-br": "pt_BR-faber-medium",
-    "ca": "ca_ES-upc_ona-medium", "sv": "sv_SE-nst-medium", "nb": "no_NO-talesyntese-medium",
-}
-
-
-def voice_for(lang, house_voice=None):
-    if house_voice:
-        return house_voice
-    lang = lang.lower()
-    return VOICES.get(lang) or VOICES.get(lang.split("-")[0])
+# Piper's voice, named for the language (voice.py: "default" made Danish Norwegian)
+from voice import voice_for  # noqa: E402 - beside this file in /usr/local/lib/emkay
 
 
 def set_lang(lang, voice=None):

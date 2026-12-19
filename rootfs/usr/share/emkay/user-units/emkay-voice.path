@@ -1,0 +1,11 @@
+# When emkay's mycroft.conf changes, the voice may need to follow a new
+# language (emkay-voice.service). ovos-audio reads the change by itself.
+[Unit]
+Description=Emkay – watch the language, for the voice
+
+[Path]
+PathChanged=%h/.config/mycroft/mycroft.conf
+Unit=emkay-voice.service
+
+[Install]
+WantedBy=default.target
