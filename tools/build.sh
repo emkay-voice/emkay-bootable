@@ -69,6 +69,9 @@ curl -fsSL -o "$B/xvf3510.bin" "$XVF_URL"
 echo "$XVF_SHA256  $B/xvf3510.bin" | sha256sum -c -
 curl -fsSL -o "$B/hey_emkay_v0.1.onnx" "$HEY_EMKAY_URL"
 echo "$HEY_EMKAY_SHA256  $B/hey_emkay_v0.1.onnx" | sha256sum -c -
+# Linux Voice Assistant, for Emkay with Home Assistant (Emkay Assist)
+fetch "$LVA_REPO" "$LVA_REF" "$B/lva"
+rm -rf "$B/lva/.git"
 fetch "$GUI_WEB_REPO" "$GUI_WEB_REF" "$WORK/gui-web.src"
 (cd "$WORK/gui-web.src" && npm ci --no-audit --no-fund && npm run build)
 cp -a "$WORK/gui-web.src/dist" "$B/screen"

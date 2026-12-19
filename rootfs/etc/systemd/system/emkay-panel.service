@@ -6,6 +6,8 @@ Description=Emkay – the control panel, on http://emkay-NNNN.local
 After=network-online.target user@1000.service
 
 [Service]
+# not when Emkay thinks with Home Assistant: Emkay Assist's page has port 80 then
+ExecCondition=/usr/local/bin/emkay-house is-not ha
 User=emkay
 Group=emkay
 Environment=HOME=/home/emkay

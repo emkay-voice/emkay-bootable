@@ -1,0 +1,70 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emkay Assist</title>
+<!-- The device's own screen (emkay-screen opens it): Home Assistant's
+     dashboard once the device is logged in, until then Emkay's face and a QR
+     code for its page, where a phone logs in. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #05070a; color: #fff; overflow: hidden;
+    font: 2.6vh/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: none; }
+  #wait { position: fixed; z-index: 2147483647; inset: 0; display: grid; grid-template-columns: 1fr auto;
+    align-items: center; gap: 4vw; padding: 0 6vw; box-sizing: border-box; pointer-events: none; }
+  #wait > div { pointer-events: none; }
+  #wait h1 { font-size: 4.2vh; margin: 0 0 1.5vh; }
+  #wait p { color: #8a96a8; margin: 0 0 1.2vh; max-width: 48vw; }
+  #wait b { color: #fff; }
+  #qr { width: 32vh; height: 32vh; background: #fff; border-radius: 2vh; padding: 1.5vh; box-sizing: border-box; }
+  .emkay-assist.stay { width: 55vw !important; right: auto !important; height: 60vh !important; top: 4vh !important; background: none !important; }
+  #text { position: fixed; left: 6vw; bottom: 8vh; width: 50vw; }
+</style></head>
+<body>
+<div id="wait">
+  <div></div>
+  <img id="qr" alt="">
+</div>
+<div id="text">
+  <h1 id="h"></h1>
+  <p id="p1"></p>
+  <p id="p2"></p>
+</div>
+<script type="module">
+const TEXTS = {
+  en: { h: "Connect me to Home Assistant", p1: "Scan the code with your phone, or open <b>{0}</b>, and log in to Home Assistant there.",
+        p2: "Home Assistant finds me by itself under ESPHome – press Configure, and I'm its voice." },
+  da: { h: "Forbind mig med Home Assistant", p1: "Scan koden med din telefon, eller åbn <b>{0}</b>, og log ind i Home Assistant dér.",
+        p2: "Home Assistant finder mig selv under ESPHome – tryk Konfigurer, så er jeg dets stemme." },
+};
+const T = TEXTS[(navigator.language || "en").slice(0, 2)] || TEXTS.en;
+const $ = (id) => document.getElementById(id);
+
+async function session() {
+  try { return await (await fetch("/session", { cache: "no-store" })).json(); } catch (e) { return null; }
+}
+async function status() {
+  try { return await (await fetch("/status", { cache: "no-store" })).json(); } catch (e) { return null; }
+}
+
+// logged in: Home Assistant's dashboard (the extension puts the login in it)
+async function check() {
+  const s = await session();
+  if (s && s.url && s.tokens && s.tokens.refresh_token) {
+    location.replace(s.url + (s.dashboard || "/"));
+    return true;
+  }
+  return false;
+}
+
+if (!(await check())) {
+  const st = await status();
+  const name = st ? st.name : "emkay";
+  const page = `http://${name}.local/`;
+  const ip = st && st.ips && st.ips[0] ? ` · http://${st.ips[0]}/` : "";
+  $("h").textContent = T.h;
+  $("p1").innerHTML = T.p1.replace("{0}", page + ip);
+  $("p2").textContent = T.p2;
+  $("qr").src = "/qr.svg?text=" + encodeURIComponent(st && st.ips && st.ips[0] ? `http://${st.ips[0]}/` : page);
+  import("/assist-face.js").then((m) => m.assistFace(document.body, { hide: false })).catch(() => {});
+  setInterval(check, 3000);
+}
+</script>
+</body></html>

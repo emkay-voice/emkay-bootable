@@ -1,0 +1,6 @@
+[Unit]
+Description=Emkay – the panel, the screen and the board follow where Emkay thinks
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/emkay-mode

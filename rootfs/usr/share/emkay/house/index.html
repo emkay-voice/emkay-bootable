@@ -77,14 +77,12 @@
     <code class="fp" id="fp"></code>
   </section>
 
-  <!-- with a house: where to think, or forget it -->
-  <section id="paired" hidden>
+  <!-- where to think: what this device offers -->
+  <section id="choose">
     <h2 data-t="choose_h"></h2>
-    <div class="row">
-      <button id="to-house" data-t="to_house"></button>
-      <button id="to-self" data-t="to_self"></button>
-      <button id="forget" class="ghost" data-t="forget"></button>
-    </div>
+    <div class="houses" id="modes"></div>
+    <p class="note" id="ha-note" hidden><span data-t="ha_note"></span> <a id="ha-link"></a></p>
+    <div class="row"><button id="forget" class="ghost" data-t="forget" hidden></button></div>
   </section>
 
   <!-- every change: the code the device says -->
@@ -121,11 +119,19 @@ const T = {
     waiting_h: "Let it in on the house page",
     waiting_text: "Open the house page ({0}). “{1}” is asking to join there – press “Let it in”.",
     refused: "The house said no.", gone: "The house didn't answer in time. Ask again.", in: "The house let it in.",
-    choose_h: "Where should Emkay think?", to_house: "With the house", to_self: "Here on the device", forget: "Forget the house",
+    choose_h: "Where should Emkay think?", forget: "Forget the house",
+    m_self: "Here on the device", m_self_s: "The whole Emkay, on this device",
+    m_house: "With the house", m_house_s: "An Emkay Home thinks – every skill",
+    m_ha: "With Home Assistant", m_ha_s: "Assist, with Emkay's face over the dashboard",
+    now: "now", pair_first: "Find the house below first.",
+    ha_note: "Log in to Home Assistant and choose the dashboard on Emkay Assist's page:",
+    setup: "Not chosen yet – the screen asks too.",
+    ha: "Emkay thinks with Home Assistant.",
     code_h: "Confirm on the device", code_p: "The device says four digits aloud. Only someone in the room can hear them.",
     say: "Say the code", go: "OK", cancel: "Cancel",
     doing_ask: "Ask the house at {0} to let “{1}” in.", doing_pair: "Connect to the house at {0}.",
-    doing_house: "Think with the house.", doing_self: "Think here on the device.", doing_forget: "Forget the house and think here.",
+    doing_house: "Think with the house.", doing_self: "Think here on the device.", doing_forget: "Forget the house.",
+    doing_ha: "Think with Home Assistant (Emkay Assist).",
     said: "Listen – the device says the code now.", done: "Done.",
   },
   da: {
@@ -145,11 +151,19 @@ const T = {
     waiting_h: "Luk den ind på husets side",
     waiting_text: "Åbn husets side ({0}). Dér spørger „{1}“ om at komme med – tryk „Luk den ind“.",
     refused: "Huset sagde nej.", gone: "Huset svarede ikke i tide. Spørg igen.", in: "Huset lukkede den ind.",
-    choose_h: "Hvor skal Emkay tænke?", to_house: "Med huset", to_self: "Her på enheden", forget: "Glem huset",
+    choose_h: "Hvor skal Emkay tænke?", forget: "Glem huset",
+    m_self: "Her på enheden", m_self_s: "Hele Emkay, på denne enhed",
+    m_house: "Med huset", m_house_s: "Et Emkay Home tænker – alle skills",
+    m_ha: "Med Home Assistant", m_ha_s: "Assist, med Emkays ansigt over dashboardet",
+    now: "nu", pair_first: "Find huset herunder først.",
+    ha_note: "Log ind på Home Assistant og vælg dashboard på Emkay Assists side:",
+    setup: "Ikke valgt endnu – skærmen spørger også.",
+    ha: "Emkay tænker med Home Assistant.",
     code_h: "Bekræft på enheden", code_p: "Enheden siger fire cifre højt. Kun den, der er i rummet, kan høre dem.",
     say: "Sig koden", go: "OK", cancel: "Fortryd",
     doing_ask: "Spørg huset på {0}, om „{1}“ må komme med.", doing_pair: "Forbind til huset på {0}.",
-    doing_house: "Tænk med huset.", doing_self: "Tænk her på enheden.", doing_forget: "Glem huset, og tænk her.",
+    doing_house: "Tænk med huset.", doing_self: "Tænk her på enheden.", doing_forget: "Glem huset.",
+    doing_ha: "Tænk med Home Assistant (Emkay Assist).",
     said: "Lyt – enheden siger koden nu.", done: "Færdig.",
   },
 };
@@ -174,8 +188,26 @@ async function api(path, body) {
 async function refresh() {
   const s = await api("/api/status");
   const withHouse = s.mode === "house";
-  $("state").textContent = withHouse ? `${t("house", s.house)} ${s.connected ? t("connected") : t("waiting")}` : t("self");
-  $("dot").className = "dot " + (withHouse ? (s.connected ? "on" : "wait") : "on");
+  $("state").textContent = withHouse ? `${t("house", s.house)} ${s.connected ? t("connected") : t("waiting")}`
+    : s.mode === "ha" ? t("ha") : s.mode === "setup" ? t("setup") : t("self");
+  $("dot").className = "dot " + (withHouse ? (s.connected ? "on" : "wait") : s.mode === "setup" ? "wait" : "on");
+  $("modes").replaceChildren(...s.offered.map(m => {
+    const b = document.createElement("button");
+    b.innerHTML = "<span><span></span><br><small class='note'></small></span><span class='note'></span>";
+    b.querySelector("span span").textContent = t("m_" + m);
+    b.querySelector("small").textContent = t("m_" + m + "_s");
+    b.lastChild.textContent = m === s.mode ? t("now") : "›";
+    b.classList.toggle("chosen", m === s.mode);
+    b.disabled = m === s.mode;
+    b.onclick = () => {
+      if (m === "house" && !s.paired) { msg(t("pair_first")); $("join").scrollIntoView({ behavior: "smooth" }); return; }
+      confirmWith("/api/do", { action: m }, t("doing_" + m));
+    };
+    return b;
+  }));
+  $("ha-note").hidden = s.mode !== "ha";
+  $("ha-link").href = $("ha-link").textContent = `http://${location.hostname}/`;
+  $("forget").hidden = !s.paired;
   $("device").textContent = t("device", s.device.name, s.device.model);
   if (!$("name").value) $("name").value = s.device.name;
   const a = s.asking;
@@ -192,10 +224,7 @@ async function refresh() {
     if (a.state === "failed") msg(a.error, true);
   }
   lastAsking = a;
-  $("join").hidden = withHouse || asking;
-  $("paired").hidden = !s.paired;
-  $("to-house").hidden = withHouse;
-  $("to-self").hidden = !withHouse;
+  $("join").hidden = s.paired || asking;
 }
 
 function confirmWith(path, body, what) {
@@ -240,8 +269,6 @@ $("check").onclick = async () => {
                 t("doing_pair", c.host) + (c.fingerprint ? ` (SHA-256 ${c.fingerprint.slice(0, 23)}…)` : ""));
   } catch (e) { msg(e.message, true); }
 };
-$("to-house").onclick = () => confirmWith("/api/do", { action: "house" }, t("doing_house"));
-$("to-self").onclick = () => confirmWith("/api/do", { action: "self" }, t("doing_self"));
 $("forget").onclick = () => confirmWith("/api/do", { action: "forget" }, t("doing_forget"));
 $("cancel").onclick = () => { pending = null; $("confirm").hidden = true; msg(""); };
 $("say").onclick = async () => {

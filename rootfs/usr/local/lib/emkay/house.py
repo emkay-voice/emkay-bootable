@@ -8,7 +8,9 @@ an Emkay Home thinks.
                                     house's "Add an Emkay" link
                                     (http://<house>/#t=…), or a pairing link
                                     (…#hivemind=…)
-    emkay-house self | house        think here, or with the paired house
+    emkay-house self | house | ha   think here, with the paired house, or with
+                                    Home Assistant (Emkay Assist)
+    emkay-house mode                where it thinks now (self, house, ha, setup)
     emkay-house forget              forget the house and think here
     emkay-house run                 the bridge (emkay-house.service)
     emkay-house page [PORT]         the page to do it from, on port 8080
@@ -34,6 +36,7 @@ can make it listen for a house.
 """
 import base64
 import hashlib
+import io
 import json
 import os
 import secrets
@@ -105,25 +108,71 @@ def link():
         return None
 
 
+def can_self():
+    """Whether there is memory to think here, with the whole Emkay: 3 GB or
+    more (a Raspberry Pi with 4 GB). A Mark II's 2 GB isn't (#3, #10)."""
+    try:
+        kb = int(next(l.split()[1] for l in Path("/proc/meminfo").read_text().splitlines()
+                      if l.startswith("MemTotal:")))
+    except (OSError, StopIteration, ValueError):
+        return False
+    return kb >= 2900000
+
+
+def offered():
+    """Where this device can think: the house and Home Assistant always,
+    here only with the memory for it."""
+    return (["self"] if can_self() else []) + ["house", "ha"]
+
+
 def mode():
+    """self, house, ha – or setup: not chosen yet on a device that can't
+    think itself. As /usr/local/bin/emkay-house answers it in the shell."""
     try:
         m = MODE.read_text().strip()
     except OSError:
         m = ""
-    return "house" if m == "house" and HOUSE.exists() else "self"
+    if m == "ha":
+        return "ha"
+    if m == "house" and HOUSE.exists():
+        return "house"
+    return "self" if can_self() else "setup"
 
 
 def set_mode(m):
+    """Think somewhere else: the user services here; the system's (the
+    panel, the screen, the board) follow through emkay-mode.path."""
+    old = mode()
     CONF.mkdir(parents=True, exist_ok=True)
-    MODE.write_text(m + "\n")
-    switch()
+    # "auto": here if it can, else the start guide asks – written, not
+    # removed, so emkay-mode.path sees it
+    MODE.write_text((m or "auto") + "\n")
+    switch(old, mode())
 
 
-def switch():
-    """Start what the mode runs and stop the other (emkay's user services)."""
-    on, off = ("emkay-house", "ovos-core") if mode() == "house" else ("ovos-core", "emkay-house")
-    for verb, unit in (("stop", off), ("start", on)):
-        subprocess.run(["systemctl", "--user", "--no-block", verb, f"{unit}.service"], check=False)
+def _user(verb, *units):
+    subprocess.run(["systemctl", "--user", "--no-block", verb, *[f"{u}.service" for u in units]], check=False)
+
+
+def switch(old=None, new=None):
+    """Start what the mode runs and stop the rest (emkay's user services).
+    Home Assistant runs Linux Voice Assistant and no OpenVoiceOS; the others
+    run OpenVoiceOS, with ovos-core here, emkay-house with the house, and
+    neither until it is chosen."""
+    new = new or mode()
+    if new == "ha":
+        _user("stop", "ovos")             # every ovos-* is PartOf it, emkay-house too
+        _user("start", "lva")
+        return
+    if old == "ha":
+        _user("stop", "lva")
+        _user("start", "ovos")            # its wants start again; their ExecCondition picks
+        return
+    on = {"self": ["ovos-core"], "house": ["emkay-house"], "setup": []}[new]
+    off = [u for u in ("ovos-core", "emkay-house") if u not in on]
+    _user("stop", *off)
+    if on:
+        _user("start", *on)
 
 
 def bridge_state():
@@ -135,7 +184,7 @@ def bridge_state():
 
 def status():
     li = link() or {}
-    return {"mode": mode(), "paired": bool(li), "house": li.get("host"), "name": li.get("siteId"),
+    return {"mode": mode(), "offered": offered(), "paired": bool(li), "house": li.get("host"), "name": li.get("siteId"),
             "connected": bool(bridge_state().get("connected")) if mode() == "house" else None}
 
 
@@ -278,6 +327,15 @@ def find():
     return [{"host": h, "ready": bool(i.get("setup_done")), "lang": i.get("lang")} for h, i in found]
 
 
+def _my_ip():
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("192.0.2.1", 9))      # no packet is sent: it only picks the way out
+            return s.getsockname()[0]
+    except OSError:
+        return None
+
+
 def model():
     """What this device is, for the house page ("Mycroft Mark II")."""
     try:
@@ -387,9 +445,10 @@ def set_lang(lang, voice=None):
 
 
 def forget():
+    """Forget the house: the device thinks here, or asks again where."""
     HOUSE.unlink(missing_ok=True)
     CA.unlink(missing_ok=True)
-    set_mode("self")
+    set_mode(None)
 
 
 # --- the bridge -------------------------------------------------------------
@@ -559,6 +618,18 @@ class Codes:
             self.code = None
 
 
+def qr_svg(text):
+    """A QR code as SVG, for the start guide (python3-qrcode, Debian's)."""
+    import importlib
+    sys.path.append("/usr/lib/python3/dist-packages")
+    qrcode = importlib.import_module("qrcode")
+    svg = importlib.import_module("qrcode.image.svg")
+    img = qrcode.make(text or " ", image_factory=svg.SvgPathFillImage, box_size=10, border=2)
+    out = io.BytesIO()
+    img.save(out)
+    return out.getvalue()
+
+
 def speak(text, lang):
     from ovos_bus_client import Message, MessageBusClient
     bus = MessageBusClient()
@@ -588,12 +659,27 @@ def run_page(port=8080):
         def log_message(self, fmt, *args):     # the journal gets what matters only
             pass
 
+        def _here(self):
+            """A touch on the device's own screen (the start guide) is being
+            in the room: no spoken code for it."""
+            return self.client_address[0] in ("127.0.0.1", "::1")
+
+        def _take(self, digits):
+            if not self._here():
+                codes.take(digits)
+
         def do_GET(self):
             if self.path in ("/", "/index.html"):
                 return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+            if self.path.split("?")[0] == "/screen" and self._here():
+                return self._send(200, (PAGE.parent / "screen.html").read_bytes(), "text/html; charset=utf-8")
+            if self.path.startswith("/qr.svg?"):
+                return self._send(200, qr_svg(urllib.parse.parse_qs(self.path.split("?", 1)[1]).get("text", [""])[0]),
+                                  "image/svg+xml")
             if self.path == "/api/status":
-                return self._send(200, {**status(), "asking": asking.get(),
-                                        "device": {"name": socket.gethostname(), "model": model()}})
+                return self._send(200, {**status(), "asking": asking.get(), "lang": device_lang(),
+                                        "device": {"name": socket.gethostname(), "model": model(),
+                                                   "ip": _my_ip()}})
             if self.path == "/api/find":
                 return self._send(200, {"houses": find()})
             self._send(404, {"error": "not here"})
@@ -615,18 +701,20 @@ def run_page(port=8080):
                     name = str(body.get("name") or "").strip()[:40] or socket.gethostname()
                     if not host:
                         return self._send(400, {"error": "which house?"})
-                    codes.take(body.get("digits"))
+                    self._take(body.get("digits"))
                     asking.start(host, name)
                     print(f"asked the house at {host} to let {name} in", flush=True)
                     return self._send(200, {"ok": True})
                 if self.path == "/api/do":
                     action = body.get("action")
-                    if action not in ("pair", "self", "house", "forget"):
+                    if action not in ("pair", "self", "house", "ha", "forget"):
                         return self._send(400, {"error": "what should I do?"})
                     if action == "house" and not HOUSE.exists():
                         return self._send(400, {"error": "pair with a house first"})
+                    if action == "self" and not can_self():
+                        return self._send(400, {"error": "this device hasn't the memory to think itself"})
                     checked = check(body.get("link")) if action == "pair" else None
-                    codes.take(body.get("digits"))
+                    self._take(body.get("digits"))
                     if action == "pair":
                         pair(checked)
                         print(f"paired with the house at {checked['host']}", flush=True)
@@ -635,7 +723,8 @@ def run_page(port=8080):
                         print("forgot the house", flush=True)
                     else:
                         set_mode(action)
-                        print(f"thinks {'with the house' if action == 'house' else 'here'} now", flush=True)
+                        print(f"thinks {dict(self='here', house='with the house', ha='with Home Assistant')[action]} now",
+                              flush=True)
                     return self._send(200, status())
                 self._send(404, {"error": "not here"})
             except ValueError as e:
@@ -653,6 +742,9 @@ def main(argv):
     cmd = argv[1] if len(argv) > 1 else "status"
     if cmd == "is":
         return 0 if len(argv) > 2 and mode() == argv[2] else 1
+    if cmd == "mode":
+        print(mode())
+        return 0
     if cmd == "status":
         print(json.dumps(status(), indent=1))
         return 0
@@ -667,9 +759,12 @@ def main(argv):
         li = pair(c)
         print(f"paired: {li['host']} as {li.get('siteId')} – Emkay thinks with the house now")
         return 0
-    if cmd in ("self", "house"):
+    if cmd in ("self", "house", "ha"):
         if cmd == "house" and not HOUSE.exists():
             print("pair with a house first: emkay-house pair LINK", file=sys.stderr)
+            return 1
+        if cmd == "self" and not can_self():
+            print("this device hasn't the memory to think itself (3 GB)", file=sys.stderr)
             return 1
         set_mode(cmd)
         return 0

@@ -42,6 +42,11 @@ apt-get install -y -q --no-install-recommends \
 	pipewire pipewire-alsa pipewire-pulse wireplumber \
 	cage chromium fonts-noto-color-emoji fonts-dejavu-core \
 	i2c-tools avahi-daemon python3-qrcode fbi dnsmasq-base
+# Emkay Assist (Emkay thinking with Home Assistant): Linux Voice Assistant
+# plays through mpv (libmpv); the board's buttons and Assist's page speak to
+# it and to Home Assistant over WebSockets, and find Home Assistant (mDNS)
+apt-get install -y -q --no-install-recommends libmpv2 libmpv-dev \
+	python3-websockets python3-evdev python3-zeroconf
 if [ "$KIND" = mark2 ]; then
 	apt-get install -y -q --no-install-recommends dkms device-tree-compiler linux-headers-rpi-v8
 fi
@@ -87,6 +92,11 @@ step "OpenVoiceOS' services, the OVOS way"
 UNITS=$HOME_DIR/.config/systemd/user
 install -d -o $USER_NAME -g $USER_NAME $HOME_DIR/.config $UNITS $UNITS/default.target.wants $UNITS/ovos.service.wants
 install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/*.service /usr/share/emkay/user-units/*.path $UNITS/
+# every ovos-* stands aside when Emkay thinks with Home Assistant, and Linux
+# Voice Assistant runs then (emkay-house is ha)
+install -d -o $USER_NAME -g $USER_NAME $UNITS/ovos-.service.d
+install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/ovos-.service.d/*.conf $UNITS/ovos-.service.d/
+ln -sf ../lva.service $UNITS/default.target.wants/lva.service
 ln -sf ../ovos.service $UNITS/default.target.wants/ovos.service
 # the voice follows the language (voice.py), at the start and when it changes
 ln -sf ../emkay-voice.path $UNITS/default.target.wants/emkay-voice.path
@@ -194,6 +204,7 @@ EOF2
 # no Mark II here: its board check, its buttons and its sound card profile go
 rm -rf /lib/firmware/sj201
 rm -f /etc/systemd/system/emkay-board.service /usr/local/sbin/emkay-board \
+	/etc/systemd/system/emkay-assist-board.service /usr/local/sbin/emkay-assist-board \
 	/etc/wireplumber/wireplumber.conf.d/90-sj201-profile.conf
 rm -rf /etc/systemd/system/sj201-stage-ready.service.d
 python3 - <<'EOF2'
@@ -213,7 +224,33 @@ rm -rf /usr/share/emkay/screen
 cp -a $B/screen /usr/share/emkay/screen
 sed "s|__EMKAY_RELEASE__|Emkay for the $( [ "$KIND" = mark2 ] && echo Mark II || echo Raspberry Pi ) · ${EMKAY_BOOTABLE_VERSION:-dev}|" \
 	/usr/share/emkay/start/starting.html > /usr/share/emkay/screen/starting.html
+# Emkay Assist draws only the face (faceOnly), from ovos-gui-web's library:
+# inside Home Assistant's page (the extension loads only its own files, so it
+# has its own copy) and on Assist's own pages
+A=/usr/share/emkay/assist
+rm -rf $A/face $A/extension/face
+cp -a $B/screen/lib $A/face
+cp -a $B/screen/lib $A/extension/face
 chmod -R a+rX /usr/share/emkay
+
+step "Linux Voice Assistant, for Emkay with Home Assistant"
+# in emkay's home, as LVA's own setup makes it: its sounds and wake words
+# beside it, the wake words Home Assistant sends kept there too. It runs only
+# when Emkay thinks with Home Assistant (lva.service, emkay-house is ha).
+LVA=$HOME_DIR/lva
+rm -rf $LVA
+cp -a $B/lva $LVA
+mkdir -p $HOME_DIR/.config/emkay-assist
+chown -R $USER_NAME: $LVA $HOME_DIR/.config
+runuser -u $USER_NAME -- bash -euo pipefail <<LVAEOF
+cd $LVA
+python3 script/setup
+# (LVA itself opens the sound server as it is imported: there is none here)
+.venv/bin/python -c "import aioesphomeapi, pymicro_wakeword, pyopen_wakeword, mpv, websockets"
+.venv/bin/pip freeze > $HOME_DIR/.config/emkay-assist/lva-packages.txt
+.venv/bin/python -m compileall -q linux_voice_assistant > /dev/null
+LVAEOF
+echo "LVA: $(grep -c . $HOME_DIR/.config/emkay-assist/lva-packages.txt) packages"
 
 step "OpenVoiceOS with Emkay's skills"
 cp $B/main.txt $B/nodeps.txt /tmp/
@@ -284,13 +321,14 @@ tryit("voice, English (Alan)", lambda: tts("en-US", "default"))
 EOF
 
 step "Services"
-if [ "$KIND" = mark2 ]; then systemctl enable emkay-board.service; fi
+if [ "$KIND" = mark2 ]; then systemctl enable emkay-board.service emkay-assist-board.service; fi
 # OVOS itself is emkay's user services (above); these are the system's: the
 # admin PHAL, and Emkay's own parts
 systemctl enable ovos-phal-admin.service \
 	emkay-panel.service emkay-screen-files.service emkay-screen.service \
 	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service emkay-ssh.service emkay-memory.service \
-	emkay-house-page.service
+	emkay-house-page.service \
+	emkay-assist-panel.service emkay-assist-ssh.path emkay-mode.path
 
 step "A quiet start"
 # Emkay's start screen (emkay-splash) instead of Linux's text: the kernel's

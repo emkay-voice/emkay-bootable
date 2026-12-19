@@ -1,0 +1,42 @@
+// Emkay Assist's extension, in Home Assistant's page (only the one the device
+// is logged in to – nothing happens on any other site):
+//
+// 1. the login: the device's Home Assistant login (from panel.py, through the
+//    background) is put where Home Assistant's own page keeps its login,
+//    localStorage "hassTokens", and the page loaded once more – so the
+//    dashboard opens logged in, with no typing on the screen. Home
+//    Assistant's page renews the token itself from then on.
+// 2. the face: Emkay's face over the dashboard, following Linux Voice
+//    Assistant (face.js). Not an iframe (Home Assistant's X-Frame-Options
+//    would stop it) and not a second window (cage shows one): the face is put
+//    into the page.
+(() => {
+  chrome.runtime.sendMessage({ type: "session" }, (s) => {
+    if (chrome.runtime.lastError || !s || !s.url) return;
+    if (location.origin !== new URL(s.url).origin) return;
+    const t = s.tokens;
+    if (t && t.refresh_token) {
+      let have = null;
+      try { have = JSON.parse(localStorage.getItem("hassTokens") || "null"); } catch (e) { /* none */ }
+      // once a minute at most: a login taken back in Home Assistant would
+      // otherwise go round and round (its login page shows instead; log in
+      // again on the phone)
+      const tried = Number(sessionStorage.getItem("emkayAssistLogin") || 0);
+      if ((!have || have.refresh_token !== t.refresh_token) && Date.now() - tried > 60000) {
+        sessionStorage.setItem("emkayAssistLogin", String(Date.now()));
+        localStorage.setItem("hassTokens", JSON.stringify(t));
+        // to the dashboard, not a reload: Home Assistant's page may have
+        // gone on to its own login page meanwhile
+        location.replace(s.url + (s.dashboard || "/"));
+        return;
+      }
+    }
+    const mount = () => {
+      import(chrome.runtime.getURL("face.js"))
+        .then((m) => m.assistFace(document.body, { hide: true }))
+        .catch((e) => console.warn("Emkay Assist: no face", e));
+    };
+    if (document.body) mount();
+    else document.addEventListener("DOMContentLoaded", mount, { once: true });
+  });
+})();

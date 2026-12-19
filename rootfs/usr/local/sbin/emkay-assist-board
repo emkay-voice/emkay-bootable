@@ -1,0 +1,198 @@
+#!/usr/bin/python3
+"""The Mark II's buttons, mute switch and light ring for Emkay Assist.
+
+A peripheral of Linux Voice Assistant, on its peripheral API (version 2,
+ws://127.0.0.1:6055/v2) – as LED rings and button boards speak to LVA:
+
+- the buttons (gpio-keys from leds-sj201-dkms' overlay): volume up and
+  down (volume_up, volume_down: LVA plays its step sound), the action
+  button on top talks (listening_start), or stops a reply or a ringing
+  timer when there is one (listening_stop, timer_stop)
+- the mute switch (SW_MUTE_DEVICE): the SJ201 cuts the microphones itself;
+  LVA is told (hardware_mute_type read_only, hardware_mute_status) and its
+  own mute follows (muted_on, muted_off), so Home Assistant shows it
+- the ring (/sys/.../leds-sj201/*/pattern): what LVA does – listening,
+  thinking, speaking, muted – in leds-sj201's patterns and colours, as its
+  PHAL plugin shows OVOS' states on Emkay's own image
+
+Run as emkay (groups input and gpio) by emkay-assist-board.service.
+"""
+import asyncio
+import glob
+import json
+import os
+
+import evdev
+import websockets
+
+LVA = "ws://127.0.0.1:6055/v2"
+KEY_VOLUMEUP, KEY_VOLUMEDOWN, KEY_VOICECOMMAND = 115, 114, 582
+SW_MUTE_DEVICE = 0x0E
+
+# state: (pattern, colour, period ms), as leds-sj201's PHAL plugin
+RING = {
+    "idle": ("off", "000000", 3000),
+    "listening": ("spin", "0040ff", 1000),
+    "thinking": ("pulse", "8000ff", 1200),
+    "speaking": ("pulse", "00c0c0", 800),
+    "muted": ("solid", "400000", 3000),
+    "error": ("pulse", "c03000", 600),
+}
+STATE_RING = {
+    "idle": "idle", "wake_word": "listening", "listening": "listening",
+    "speech_detected": "listening", "thinking": "thinking", "tts": "speaking",
+    "announce": "speaking", "pipeline_error": "error", "wake_word_rejected": "idle",
+}
+
+
+def ring_dir():
+    found = glob.glob("/sys/bus/platform/drivers/leds-sj201/*/pattern") or \
+        glob.glob("/sys/bus/i2c/drivers/leds-sj201-rev6/*/pattern")
+    return os.path.dirname(found[0]) if found else None
+
+
+class Board:
+    def __init__(self):
+        self.ring = ring_dir()
+        self.state = "idle"
+        self.muted = False
+        self.timer = "idle"
+        self.mute_hw = False
+        self.ws = None
+
+    def write(self, name, value):
+        if not self.ring:
+            return
+        try:
+            with open(os.path.join(self.ring, name), "w") as f:
+                f.write(value)
+        except OSError as e:
+            print(f"ring: {name}: {e}", flush=True)
+
+    def show(self):
+        key = "muted" if self.muted and self.state in ("idle", "error") else STATE_RING.get(self.state, "idle")
+        pattern, colour, period = RING[key]
+        self.write("pattern_color2", "000000")
+        self.write("pattern_color", colour)
+        self.write("pattern_period_ms", str(period))
+        self.write("pattern", pattern)
+
+    async def send(self, kind, name, data=None):
+        if self.ws is None:
+            return
+        msg = {kind: name}
+        if data is not None:
+            msg["data"] = data
+        try:
+            await self.ws.send(json.dumps(msg))
+        except websockets.ConnectionClosed:
+            pass
+
+    # ---- the buttons and the switch
+    def keys(self):
+        """The SJ201's gpio-keys (one input device has them all)."""
+        for path in evdev.list_devices():
+            try:
+                d = evdev.InputDevice(path)
+            except OSError:
+                continue
+            caps = d.capabilities()
+            if KEY_VOICECOMMAND in caps.get(evdev.ecodes.EV_KEY, []) or \
+                    SW_MUTE_DEVICE in caps.get(evdev.ecodes.EV_SW, []):
+                print(f"buttons: {d.name} ({path})", flush=True)
+                return d
+        return None
+
+    @staticmethod
+    def switch_on(dev, code=SW_MUTE_DEVICE):
+        """A switch's position now (EVIOCGSW): the mute switch at the start."""
+        import array
+        import fcntl
+        buf = array.array("B", [0] * 8)
+        try:
+            fcntl.ioctl(dev.fd, 0x80000000 | (len(buf) << 16) | (ord("E") << 8) | 0x1B, buf)
+        except OSError:
+            return False
+        return bool(buf[code // 8] & (1 << (code % 8)))
+
+    async def mute_switch(self, muted):
+        await self.send("event", "hardware_mute_status", {"status": "muted" if muted else "unmuted"})
+        await self.send("command", "muted_on" if muted else "muted_off")
+
+    async def buttons(self):
+        while True:
+            dev = self.keys()
+            if dev is None:
+                print("buttons: none found, looking again in a minute", flush=True)
+                await asyncio.sleep(60)
+                continue
+            try:
+                async for ev in dev.async_read_loop():
+                    if ev.type == evdev.ecodes.EV_KEY and ev.value == 1:
+                        if ev.code == KEY_VOLUMEUP:
+                            await self.send("command", "volume_up")
+                        elif ev.code == KEY_VOLUMEDOWN:
+                            await self.send("command", "volume_down")
+                        elif ev.code == KEY_VOICECOMMAND:
+                            await self.action()
+                    elif ev.type == evdev.ecodes.EV_SW and ev.code == SW_MUTE_DEVICE:
+                        self.mute_hw = bool(ev.value)
+                        await self.mute_switch(self.mute_hw)
+            except OSError as e:
+                print(f"buttons: {e}", flush=True)
+                await asyncio.sleep(5)
+
+    async def action(self):
+        """The button on top: stop what rings or speaks, else talk."""
+        if self.timer == "ringing":
+            await self.send("command", "timer_stop")
+        elif self.state in ("tts", "announce", "listening", "speech_detected", "thinking", "wake_word"):
+            await self.send("command", "listening_stop")
+        else:
+            await self.send("command", "listening_start")
+
+    # ---- LVA
+    async def lva(self):
+        wait = 1
+        while True:
+            try:
+                async with websockets.connect(LVA) as ws:
+                    self.ws = ws
+                    wait = 1
+                    await self.send("event", "peripheral_status", {"status": "started"})
+                    await self.send("event", "hardware_mute_type", {"type": "read_only"})
+                    await self.send("event", "hardware_mute_status",
+                                    {"status": "muted" if self.mute_hw else "unmuted"})
+                    await self.send("event", "peripheral_status", {"status": "connected"})
+                    async for raw in ws:
+                        try:
+                            msg = json.loads(raw)
+                        except ValueError:
+                            continue
+                        d = msg.get("data") or {}
+                        ev = msg.get("event")
+                        if ev == "state":
+                            self.state = d.get("state", "idle")
+                            self.show()
+                        elif ev == "mute_status":
+                            self.muted = d.get("status") == "muted"
+                            self.show()
+                        elif ev == "timer_status":
+                            self.timer = d.get("status", "idle")
+            except (OSError, websockets.WebSocketException) as e:
+                print(f"LVA: {e}; again in {wait} s", flush=True)
+            self.ws = None
+            await asyncio.sleep(wait)
+            wait = min(wait * 2, 30)
+
+    async def run(self):
+        dev = self.keys()
+        self.mute_hw = False
+        if dev is not None:
+            self.mute_hw = self.switch_on(dev)
+        self.show()
+        await asyncio.gather(self.buttons(), self.lva())
+
+
+if __name__ == "__main__":
+    asyncio.run(Board().run())

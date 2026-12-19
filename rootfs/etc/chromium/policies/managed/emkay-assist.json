@@ -1,0 +1,5 @@
+{
+  "LocalNetworkAccessAllowedForUrls": ["*"],
+  "TranslateEnabled": false,
+  "PasswordManagerEnabled": false
+}

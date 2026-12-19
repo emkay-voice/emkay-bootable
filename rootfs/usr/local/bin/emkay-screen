@@ -1,30 +1,49 @@
 #!/bin/bash
-# Emkay's face on the screen: ovos-gui-web in Chromium, full screen, under
-# the cage Wayland compositor. Started by emkay-screen.service.
-# Emkay's start screen comes first (starting.html); it shows the face
-# (ovos-gui-web: legacy= the core bus, as Emkay in a browser bridges ovos-gui
-# 1.5's legacy protocol; face= the emkay face pack) once Emkay's skills say
-# they are ready.
-URL="http://127.0.0.1:8099/starting.html"
+# Emkay on the screen: Chromium, full screen, under the cage Wayland
+# compositor. Started by emkay-screen.service, and again by emkay-mode when
+# Emkay starts thinking somewhere else. What it shows follows where Emkay
+# thinks (emkay-house mode):
+#
+#   self, house   Emkay's start screen (starting.html), then the face:
+#                 ovos-gui-web (legacy= the core bus, as Emkay in a browser
+#                 bridges ovos-gui 1.5's legacy protocol; face= the emkay
+#                 face pack), once Emkay says it is ready
+#   ha            Emkay Assist: Home Assistant's dashboard with Emkay's face
+#                 over it (the extension); until the device is logged in,
+#                 the face and a QR code for the phone (Assist's panel)
+#   setup         the start guide: where should Emkay think? (emkay-house)
+COMMON=(--ozone-platform=wayland --noerrdialogs --disable-infobars --no-first-run
+	--password-store=basic --user-data-dir=/home/emkay/.config/emkay-screen)
+KIOSK=(--disable-session-crashed-bubble --disable-features=Translate,TranslateUI,MediaRouter
+	--disable-pinch --overscroll-history-navigation=0
+	--autoplay-policy=no-user-gesture-required --check-for-update-interval=31536000)
+
 # without a network, the screen shows the QR code for Emkay's setup Wi-Fi
 # instead (emkay-wifi writes the address of that page here)
 if [ -s /run/emkay-screen.url ]; then
-	exec /usr/bin/cage -s -- /usr/bin/chromium --kiosk --app="$(cat /run/emkay-screen.url)" \
-		--ozone-platform=wayland --noerrdialogs --disable-infobars --no-first-run \
-		--password-store=basic --user-data-dir=/home/emkay/.config/emkay-screen
+	exec /usr/bin/cage -s -- /usr/bin/chromium --kiosk --app="$(cat /run/emkay-screen.url)" "${COMMON[@]}"
 fi
-# the start screen's file server comes up in a moment
-for _ in $(seq 60); do
-	(echo > /dev/tcp/127.0.0.1/8099) 2>/dev/null && break
-	sleep 0.5
-done
-exec /usr/bin/cage -s -- /usr/bin/chromium \
-	--kiosk --app="$URL" \
-	--ozone-platform=wayland \
-	--noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
-	--disable-features=Translate,TranslateUI,MediaRouter \
-	--disable-pinch --overscroll-history-navigation=0 \
-	--autoplay-policy=no-user-gesture-required \
-	--check-for-update-interval=31536000 \
-	--password-store=basic \
-	--user-data-dir=/home/emkay/.config/emkay-screen
+
+wait_for() { # port: the page's server comes up in a moment
+	for _ in $(seq 60); do
+		(echo > /dev/tcp/127.0.0.1/$1) 2>/dev/null && return
+		sleep 0.5
+	done
+}
+
+case "$(/usr/local/bin/emkay-house mode)" in
+	ha)
+		EXT=/usr/share/emkay/assist/extension
+		wait_for 80
+		exec /usr/bin/cage -s -- /usr/bin/chromium --kiosk "http://127.0.0.1/screen" \
+			--load-extension="$EXT" --disable-extensions-except="$EXT" \
+			"${COMMON[@]}" "${KIOSK[@]}" ;;
+	setup)
+		wait_for 8080
+		exec /usr/bin/cage -s -- /usr/bin/chromium --kiosk --app="http://127.0.0.1:8080/screen" \
+			"${COMMON[@]}" "${KIOSK[@]}" ;;
+	*)
+		wait_for 8099
+		exec /usr/bin/cage -s -- /usr/bin/chromium --kiosk --app="http://127.0.0.1:8099/starting.html" \
+			"${COMMON[@]}" "${KIOSK[@]}" ;;
+esac

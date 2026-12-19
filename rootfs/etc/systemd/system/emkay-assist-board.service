@@ -1,0 +1,19 @@
+# The Mark II's buttons, mute switch and light ring for Emkay Assist: a
+# peripheral of Linux Voice Assistant (emkay-assist-board).
+[Unit]
+Description=Emkay Assist – the Mark II's buttons and ring
+After=user@1000.service emkay-board.service
+ConditionVirtualization=!container
+
+[Service]
+# only for Emkay Assist; with OpenVoiceOS, PHAL has the buttons and the ring
+ExecCondition=/usr/local/bin/emkay-house is ha
+User=emkay
+Group=emkay
+SupplementaryGroups=input gpio
+ExecStart=/usr/local/sbin/emkay-assist-board
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,140 @@
+<!doctype html>
+<!-- The start guide on the device's own screen (emkay-house page, /screen,
+     only from the device itself): where should Emkay think? Shown by
+     emkay-screen while a device that can't think itself (a Mark II) hasn't
+     chosen. A touch here is being in the room, so no code is asked; what
+     needs typing goes to the phone (the QR code). -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>Emkay</title>
+<style>
+  :root { --bg: #05070a; --card: #141b24; --ink: #fff; --muted: #8a96a8; --accent: #22a7f0; --ok: #3ccf8e; --bad: #ff6b6b; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 22px/1.4 system-ui, sans-serif; overflow: hidden;
+         display: flex; align-items: center; justify-content: center; user-select: none; }
+  main { width: 100%; max-width: 1100px; padding: 24px 40px; display: grid; grid-template-columns: 1fr 260px; gap: 40px; align-items: center; }
+  .eyes { display: flex; gap: 36px; margin-bottom: 14px; }
+  .eye { width: 64px; height: 64px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 24px rgba(34,167,240,.5); animation: blink 6s infinite; }
+  @keyframes blink { 0%, 96%, 100% { transform: scaleY(1); } 98% { transform: scaleY(.1); } }
+  h1 { font-weight: 400; font-size: 40px; margin: 0 0 6px; }
+  p { margin: 0 0 18px; color: var(--muted); }
+  .choices { display: grid; gap: 16px; }
+  button { font: inherit; font-size: 26px; text-align: left; padding: 22px 26px; border-radius: 20px; border: 0; background: var(--card); color: var(--ink); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  button small { color: var(--muted); font-size: 18px; display: block; margin-top: 2px; }
+  button:active { background: #1f2a38; }
+  .qr { background: #fff; border-radius: 16px; padding: 12px; }
+  .qr img { width: 100%; display: block; }
+  .qrnote { text-align: center; font-size: 17px; margin-top: 10px; }
+  .msg { min-height: 1.4em; font-size: 20px; margin-top: 16px; }
+  .err { color: var(--bad); } .ok { color: var(--ok); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+    <h1 id="title"></h1>
+    <p id="lead"></p>
+    <div class="choices" id="choices"></div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div>
+    <div class="qr"><img id="qr" alt=""></div>
+    <p class="qrnote" id="qrnote"></p>
+  </div>
+</main>
+<script>
+const T = {
+  en: { title: "Where should Emkay think?",
+        lead: "This device is the ears, the voice and the face. Choose who thinks:",
+        self: "Here on the device", self_s: "The whole Emkay, on this device",
+        house: "With the house", house_s: "Your Emkay Home – every skill, the teachers, the games",
+        ha: "With Home Assistant", ha_s: "Assist, with Emkay's face over your dashboard",
+        phone: "Or use your phone: {0}",
+        finding: "Looking for the house …", none: "No Emkay Home answered on the network. Is it on?",
+        many: "Several houses answered – choose on your phone.",
+        waiting: "Open the house page ({0}) and press “Let it in”.",
+        refused: "The house said no.", gone: "The house didn't answer in time. Try again.",
+        in: "The house let it in." },
+  da: { title: "Hvor skal Emkay tænke?",
+        lead: "Denne enhed er ører, stemme og ansigt. Vælg, hvem der tænker:",
+        self: "Her på enheden", self_s: "Hele Emkay, på denne enhed",
+        house: "Med huset", house_s: "Dit Emkay Home – alle skills, lærerne, spillene",
+        ha: "Med Home Assistant", ha_s: "Assist, med Emkays ansigt over dit dashboard",
+        phone: "Eller brug telefonen: {0}",
+        finding: "Leder efter huset …", none: "Intet Emkay Home svarede på netværket. Er det tændt?",
+        many: "Flere huse svarede – vælg på telefonen.",
+        waiting: "Åbn husets side ({0}), og tryk „Luk den ind“.",
+        refused: "Huset sagde nej.", gone: "Huset svarede ikke i tide. Prøv igen.",
+        in: "Huset lukkede den ind." },
+};
+let L = T.en;
+const t = (k, ...a) => (L[k] || T.en[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
+const $ = id => document.getElementById(id);
+const msg = (text, cls) => { $("msg").textContent = text || ""; $("msg").className = "msg " + (cls || ""); };
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+function choice(key, go) {
+  const b = document.createElement("button");
+  b.innerHTML = "<span><span></span><small></small></span><span>›</span>";
+  b.querySelector("span span").textContent = t(key);
+  b.querySelector("small").textContent = t(key + "_s");
+  b.onclick = go;
+  return b;
+}
+
+async function withHouse(name) {
+  msg(t("finding"));
+  const { houses } = await api("/api/find");
+  const ready = houses.filter(h => h.ready);
+  if (!ready.length) return msg(t("none"), "err");
+  if (ready.length > 1) return msg(t("many"), "err");
+  await api("/api/ask", { host: ready[0].host, name });
+}
+
+let last = null;
+async function start() {
+  const s = await api("/api/status");
+  L = T[(s.lang || "en").slice(0, 2).toLowerCase()] || T.en;
+  document.documentElement.lang = s.lang || "en";
+  $("title").textContent = t("title");
+  $("lead").textContent = t("lead");
+  const phone = `http://${s.device.ip || s.device.name + ".local"}:8080`;
+  $("qr").src = "/qr.svg?text=" + encodeURIComponent(phone);
+  $("qrnote").textContent = t("phone", phone);
+  $("choices").replaceChildren(...s.offered.map(k => choice(k, async () => {
+    try {
+      if (k === "house") await withHouse(s.device.name);
+      else { await api("/api/do", { action: k }); msg(""); }
+    } catch (e) { msg(e.message, "err"); }
+  })));
+  setInterval(watch, 2000);
+}
+
+async function watch() {
+  let s;
+  try { s = await api("/api/status"); } catch { return; }
+  const a = s.asking;
+  if (a && a.state === "waiting") msg(t("waiting", `https://${a.host}`));
+  if (a && last !== a.state) {
+    if (a.state === "in") msg(t("in"), "ok");
+    if (a.state === "refused") msg(t("refused"), "err");
+    if (a.state === "gone") msg(t("gone"), "err");
+    if (a.state === "failed") msg(a.error, "err");
+  }
+  last = a && a.state;
+}
+start();
+</script>
+</body>
+</html>

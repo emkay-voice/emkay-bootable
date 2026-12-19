@@ -1,0 +1,16 @@
+#!/bin/sh
+# ssh on or off, as Emkay Assist's page asked (/run/emkay-assist/ssh: on|off).
+# Run by emkay-assist-ssh.path.
+set -eu
+want=$(cat /run/emkay-assist/ssh 2>/dev/null || true)
+case "$want" in
+	on)
+		# the host keys are made at the first start that needs them
+		[ -n "$(ls /etc/ssh/ssh_host_*_key 2>/dev/null)" ] || ssh-keygen -A
+		systemctl enable --now ssh.service
+		echo "ssh is on" ;;
+	off)
+		systemctl disable --now ssh.service ssh.socket 2>/dev/null || true
+		echo "ssh is off" ;;
+	*) echo "nothing asked" ;;
+esac
