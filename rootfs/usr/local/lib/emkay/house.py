@@ -227,7 +227,7 @@ def pair(checked):
     HOUSE.write_text(json.dumps(li, indent=1))
     HOUSE.chmod(0o600)
     if li.get("lang"):
-        set_lang(li["lang"])
+        set_lang(li["lang"], (li.get("speech") or {}).get("voice"))
     # a new house is a new HiveMind node: forget the old one's pinned key
     for old in (Path.home() / ".config/hivemind/emkay").glob("*"):
         if old.is_file():
@@ -236,14 +236,39 @@ def pair(checked):
     return li
 
 
-def set_lang(lang):
-    """The house's language, so this device hears and speaks it too."""
+#: Piper's voice for each language, as Emkay's own (emkay-voice/emkay
+#: web/brains/hivemind-brain.js VOICES). Named, because Piper's "default"
+#: picks by a short name two languages can share: Danish's
+#: "talesyntese-medium" is also Norwegian's, and Danish came out Norwegian.
+VOICES = {
+    "en": "en_GB-alan-low", "da": "da_DK-talesyntese-medium", "de": "de_DE-thorsten-medium",
+    "es": "es_ES-davefx-medium", "fr": "fr_FR-siwis-medium", "it": "it_IT-paola-medium",
+    "nl": "nl_NL-pim-medium", "pt-pt": "pt_PT-tugão-medium", "pt-br": "pt_BR-faber-medium",
+    "ca": "ca_ES-upc_ona-medium", "sv": "sv_SE-nst-medium", "nb": "no_NO-talesyntese-medium",
+}
+
+
+def voice_for(lang, house_voice=None):
+    if house_voice:
+        return house_voice
+    lang = lang.lower()
+    return VOICES.get(lang) or VOICES.get(lang.split("-")[0])
+
+
+def set_lang(lang, voice=None):
+    """The house's language, so this device hears and speaks it too – with
+    the house's own voice for it when the house names one."""
     try:
         conf = json.loads(USER_CONF.read_text()) if USER_CONF.exists() else {}
     except ValueError:
         return
-    if conf.get("lang") != lang:
+    piper = conf.setdefault("tts", {}).setdefault("ovos-tts-plugin-piper", {})
+    voice = voice_for(lang, voice)
+    if conf.get("lang") != lang or (voice and piper.get("voice") != voice):
         conf["lang"] = lang
+        if voice:
+            conf["tts"].setdefault("module", "ovos-tts-plugin-piper")
+            piper["voice"] = voice
         USER_CONF.parent.mkdir(parents=True, exist_ok=True)
         USER_CONF.write_text(json.dumps(conf, indent=2))
         subprocess.run(["systemctl", "--user", "--no-block", "restart",
