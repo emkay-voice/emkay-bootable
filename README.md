@@ -116,13 +116,25 @@ address?"** and open that address instead – or look it up in your router.
 
 ## Where Emkay thinks
 
-Emkay thinks **here**, on the device, until you choose otherwise. With an
-**Emkay Home** – the house's OpenVoiceOS – it can let the house think instead
-([#10](https://github.com/emkay-voice/emkay-bootable/issues/10)): the device
-is the ears, the voice and the face, and the house runs every skill – more
-than a Mark II's 2 GB has room for. What is heard goes to the house.
+One image, three ways to think ([#10](https://github.com/emkay-voice/emkay-bootable/issues/10)):
 
-Open **http://emkay-NNNN.local:8080** (*Where Emkay thinks*):
+| | the device | thinks |
+|---|---|---|
+| **Here** | everything | on the device – only with 3 GB or more (a Raspberry Pi 4 or 5 with 4 GB) |
+| **With the house** | ears, voice, face, buttons, ring | an [Emkay Home](https://github.com/emkay-voice/emkay-home): every skill, the teachers, the games |
+| **With Home Assistant** | the same | Home Assistant's Assist – *Emkay Assist*, Emkay's face over your dashboard ([#7](https://github.com/emkay-voice/emkay-bootable/issues/7)) |
+
+A device offers what it can. A **Mark II** (2 GB) offers the house and Home
+Assistant, and its screen asks at the first start – *where should Emkay
+think?* – with big buttons and a QR code for your phone. A Pi with the memory
+for it thinks here until you choose otherwise.
+
+On a phone or computer, open **http://emkay-NNNN.local:8080** (*Where Emkay
+thinks*). A touch on the device's own screen counts as being in the room;
+from the phone, every change is confirmed with four digits the device says
+aloud, so only someone in the room can make it listen for someone else.
+
+**With the house**
 
 1. **Find the house** – the page looks for Emkay Homes on the network.
 2. Give the Emkay a name in the house and press **Ask to join**.
@@ -130,20 +142,25 @@ Open **http://emkay-NNNN.local:8080** (*Where Emkay thinks*):
 4. On the house page, *An Emkay wants to join*: press **Let it in**.
 
 The house's *Add an Emkay* link works too (*Have a link from the house
-page?*); its certificate's fingerprint is shown, the same as on the house
-page.
-
-The same page switches back to thinking here, or forgets the house. Every
-change is confirmed with digits the device says aloud, so only someone in
-the room can make it listen for a house. In a terminal:
-`emkay-house find`, `emkay-house pair LINK`, `emkay-house self`, `emkay-house house`,
-`emkay-house forget`, `emkay-house status`.
-
-With the house, ovos-core doesn't run on the device – `emkay-house` does,
-and carries what was heard to the house's hivemind-core and its answers back.
+page?*). ovos-core doesn't run on the device then – `emkay-house` does, and
+carries what was heard to the house's hivemind-core and its answers back.
 Wake word, speech recognition and the voice stay on the device, so it says
-so if the house is away. The skills' own screens don't come from the house
-yet (only the face), and neither does music.
+so if the house is away. Not from the house yet: the skills' own screens
+(only the face), and music.
+
+**With Home Assistant**
+
+No OpenVoiceOS runs then: Home Assistant's
+[Linux Voice Assistant](https://github.com/OHF-Voice/linux-voice-assistant)
+does, the ESPHome protocol a Voice PE speaks. Home Assistant finds it by
+itself (*Settings → Devices*: add the discovered device); the wake word, the
+pipeline and the volume are set there. Emkay Assist's page on
+**http://emkay-NNNN.local** logs the screen in to Home Assistant from your
+phone (Home Assistant's own login) and picks the dashboard; Emkay's face
+slides over it when you speak, and the Mark II's buttons and ring follow.
+
+In a terminal: `emkay-house mode`, `emkay-house find`, `emkay-house pair
+LINK`, `emkay-house self | house | ha`, `emkay-house forget`.
 
 The Mark II is an Emkay, not a house.
 
