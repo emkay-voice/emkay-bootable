@@ -41,7 +41,7 @@ The Emkay manual tells about it too, in
 
 1. Open [Raspberry Pi Imager](https://www.raspberrypi.com/software/), choose
    **Raspberry Pi 4** (or 5), then **Operating system → Use custom** and the
-   image you downloaded, and where to write it (16 GB or more):
+   image you downloaded, and where to write it (**32 GB or more** – room for an update beside the running Emkay, and for your data; 16 GB starts, but can't update):
    - **Mark II**: a **USB stick** – the Mark II starts from the USB port at
      the back.
    - **Raspberry Pi**: an SD card, or a USB stick or SSD.
@@ -163,6 +163,33 @@ In a terminal: `emkay-house mode`, `emkay-house find`, `emkay-house pair
 LINK`, `emkay-house self | house | ha`, `emkay-house forget`.
 
 The Mark II is an Emkay, not a house.
+
+## Updates
+
+An Emkay stick has two sides, A and B, and your data beside them:
+
+| partition | |
+|---|---|
+| p1 | side A's boot (and `autoboot.txt`: which side starts) |
+| p2 | side B's boot |
+| p3 | side A's system |
+| p5 | side B's system – made at the first start |
+| p6 | your data: `/home/emkay` (settings, skills from the store, languages you downloaded) – made at the first start |
+
+An update is the whole new image – the same one that was built and started
+in a container before it was published – written to the side that is not
+running. `sudo emkay-update check` tells whether there is one (dev images for
+a dev image, releases for a release); `sudo emkay-update apply` downloads
+it, checks its sha256, writes it to the other side, takes along what is yours
+(the name, the password, Wi-Fi, SSH and its keys, the time zone), and starts
+that side once, **on trial**, with the Raspberry Pi's own `tryboot`. If Emkay
+comes up there, that side is the one from then on. If it doesn't – or doesn't
+start at all, and the watchdog restarts it – the next start is the old side,
+untouched. Skills you added from the store are installed again on the new
+side. `emkay-update status` shows which side runs, and the last update.
+
+The Pi's bootloader must be from 2023 or later for this; `emkay-update`
+updates it first if it isn't.
 
 ## Logging in
 

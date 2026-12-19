@@ -29,6 +29,13 @@ GROW="${GROW:-6G}"
 [ "$(uname -m)" = aarch64 ] || { echo "run on a 64-bit Arm machine" >&2; exit 1; }
 set -a; . "$HERE/pins.env"; set +a
 EMKAY_REF="${EMKAY_REF_OVERRIDE:-$EMKAY_REF}"
+# an update is a newer build of the same kind (emkay-update compares these)
+sha="${GITHUB_SHA:-local}"; EMKAY_BUILD="$(date -u +%Y%m%d%H%M)-${sha:0:7}"
+# the stick's layout (emkay-data, emkay-update): an MBR with this id; each
+# side's root is ROOT_MIB, so a 32 GB stick holds two sides and your data
+DISKID=454d4b59
+ROOT_MIB="${ROOT_MIB:-12288}"
+BOOT_MIB=512
 mkdir -p "$WORK" "$OUT"
 cd "$WORK"
 step() { echo; echo "##### $*"; }
@@ -39,6 +46,7 @@ cleanup() {
 	for m in dev/pts dev proc sys run boot/firmware ""; do
 		mountpoint -q "$MNT/$m" && umount -l "$MNT/$m"
 	done
+	for m in "$WORK/newroot" "$WORK/boota"; do mountpoint -q "$m" && umount -l "$m"; done
 	[ -n "$LOOP" ] && losetup -d "$LOOP"
 }
 trap cleanup EXIT
@@ -104,7 +112,7 @@ rm -f "$MNT/etc/resolv.conf"; cp /etc/resolv.conf "$MNT/etc/resolv.conf"
 printf '#!/bin/sh\nexit 101\n' > "$MNT/usr/sbin/policy-rc.d"; chmod 755 "$MNT/usr/sbin/policy-rc.d"
 cp -a "$HERE/rootfs/." "$MNT/"
 rm -rf "$MNT/tmp/emkay-build"; cp -a "$B" "$MNT/tmp/emkay-build"
-chroot "$MNT" env EMKAY_BOOTABLE_VERSION="$VERSION" EMKAY_KIND="$KIND" /bin/bash /tmp/emkay-build/setup.sh
+chroot "$MNT" env EMKAY_BOOTABLE_VERSION="$VERSION" EMKAY_KIND="$KIND" EMKAY_BUILD="$EMKAY_BUILD" /bin/bash /tmp/emkay-build/setup.sh
 rm -rf "$MNT/tmp/emkay-build" "$MNT/usr/sbin/policy-rc.d"
 rm -f "$MNT/etc/resolv.conf"
 if [ -e "$WORK/resolv.conf.image" ] || [ -L "$WORK/resolv.conf.image" ]; then
@@ -132,12 +140,91 @@ done
 [ "$(cat "$MNT/etc/hostname")" = emkay ] || { echo "hostname is not emkay: $(cat "$MNT/etc/hostname")"; bad=1; }
 [ "$bad" = 0 ] || exit 1
 
-step "Pack it"
-umount "$MNT/boot/firmware"; umount "$MNT"
-# unused space as zeros, so it packs small
-zerofree "${LOOP}p2" || true
+step "Side A of an A/B stick"
+# p1 boot-a (also autoboot.txt), p2 boot-b, p3 root-a; the first start makes
+# p5 root-b and p6 data in the rest of the stick (emkay-data)
+printf 'DISKID=%s\nROOT_MIB=%s\n' "$DISKID" "$ROOT_MIB" > "$MNT/etc/emkay-layout"
+cat > "$MNT/etc/fstab" <<EOF
+proc                   /proc           proc  defaults          0 0
+PARTUUID=$DISKID-01  /boot/firmware  vfat  defaults          0 2
+PARTUUID=$DISKID-03  /               ext4  defaults,noatime  0 1
+EOF
+# root on p3; no "resize": the first start makes the other partitions instead
+sed -i -E "s/root=PARTUUID=[0-9a-f]+-[0-9]+/root=PARTUUID=$DISKID-03/; s/ resize( |\$)/\1/" "$MNT/boot/firmware/cmdline.txt"
+echo "cmdline.txt: $(cat "$MNT/boot/firmware/cmdline.txt")"
+base="emkay-$VERSION-$KIND"
+BOOTFILES="$WORK/bootfiles.$KIND"
+cp -a "$MNT/boot/firmware" "$BOOTFILES"
+tar -C "$BOOTFILES" --owner=0 --group=0 -cJf "$OUT/$base.boot.tar.xz" .
+umount "$MNT/boot/firmware"
+
+used_k=$(df --output=used -k "$MNT" | tail -1)
+echo "the system takes $((used_k / 1024)) MB of a side's $ROOT_MIB MB"
+[ $((used_k / 1024 * 100 / ROOT_MIB)) -lt 85 ] || { echo "the system is too big for a side: raise ROOT_MIB" >&2; exit 1; }
+# the root as a filesystem of its own: what an update writes to a side
+ROOTIMG="$WORK/$base.root.img"
+truncate -s 0 "$ROOTIMG"
+truncate -s "$((used_k * 6 / 5 + 524288))K" "$ROOTIMG"
+mkfs.ext4 -q -F -L emkay-root -m 1 "$ROOTIMG"
+mkdir -p "$WORK/newroot"; mount -o loop "$ROOTIMG" "$WORK/newroot"
+tar -C "$MNT" --numeric-owner --xattrs --xattrs-include='*' --acls -cpf - . \
+	| tar -C "$WORK/newroot" --numeric-owner --xattrs --xattrs-include='*' --acls -xpf -
+umount "$WORK/newroot"
+umount "$MNT"; losetup -d "$LOOP"; LOOP=""
+# the downloaded and the grown Raspberry Pi OS are not needed any more: room
+truncate -s 0 "$WORK/$img" "$WORK/$file"
+e2fsck -fy "$ROOTIMG" >/dev/null || true
+resize2fs -M "$ROOTIMG" >/dev/null
+blocks=$(dumpe2fs -h "$ROOTIMG" 2>/dev/null | awk -F: '/^Block count/ { print $2 + 0 }')
+bsize=$(dumpe2fs -h "$ROOTIMG" 2>/dev/null | awk -F: '/^Block size/ { print $2 + 0 }')
+truncate -s $((blocks * bsize)) "$ROOTIMG"
+df -h "$WORK" | tail -1
+
+step "The stick"
+STICK="$WORK/$base.img"
+truncate -s 0 "$STICK"
+truncate -s "$((4 + 2 * BOOT_MIB + ROOT_MIB))M" "$STICK"
+sfdisk -q "$STICK" <<EOF
+label: dos
+label-id: 0x$DISKID
+start=4MiB, size=${BOOT_MIB}MiB, type=c
+size=${BOOT_MIB}MiB, type=c
+size=${ROOT_MIB}MiB, type=83
+EOF
+LOOP=$(losetup -fP --show "$STICK")
+mkfs.vfat -F 32 -n EMKAYBOOTA "${LOOP}p1" >/dev/null
+mkfs.vfat -F 32 -n EMKAYBOOTB "${LOOP}p2" >/dev/null
+dd if="$ROOTIMG" of="${LOOP}p3" bs=4M conv=sparse status=none
+e2fsck -fy "${LOOP}p3" >/dev/null || true
+resize2fs "${LOOP}p3" >/dev/null
+mkdir -p "$WORK/boota"; mount "${LOOP}p1" "$WORK/boota"
+cp -r "$BOOTFILES/." "$WORK/boota/"
+# the Pi's own A/B: side A starts; a trial start ("reboot '0 tryboot'") goes
+# to side B (emkay-update swaps these when a side has proved itself)
+printf '[all]\ntryboot_a_b=1\nboot_partition=1\n[tryboot]\nboot_partition=2\n' > "$WORK/boota/autoboot.txt"
+umount "$WORK/boota"
 losetup -d "$LOOP"; LOOP=""
-xz -T0 -6 -f "$img"
-mv "$img.xz" "$OUT/"
-(cd "$OUT" && sha256sum "$img.xz" > "$img.xz.sha256")
-ls -l "$OUT/$img.xz"
+sfdisk -d "$STICK"
+
+step "Pack it"
+xz -T0 -6 -f "$ROOTIMG"
+xz -T0 -6 -f "$STICK"
+mv "$STICK.xz" "$ROOTIMG.xz" "$OUT/"
+cd "$OUT"
+python3 - "$base" "$VERSION" "$EMKAY_BUILD" "$KIND" "$blocks" "$bsize" <<'PY'
+import hashlib, json, sys
+base, version, build, kind, blocks, bsize = sys.argv[1:]
+def sha(f):
+    h = hashlib.sha256()
+    with open(f, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+m = {"version": version, "build": build, "kind": kind,
+     "root": {"file": f"{base}.root.img.xz", "sha256": sha(f"{base}.root.img.xz"), "bytes": int(blocks) * int(bsize)},
+     "boot": {"file": f"{base}.boot.tar.xz", "sha256": sha(f"{base}.boot.tar.xz")}}
+json.dump(m, open(f"{base}.update.json", "w"), indent=2)
+print(json.dumps(m, indent=2))
+PY
+sha256sum "$base.img.xz" "$base.root.img.xz" "$base.boot.tar.xz" "$base.update.json" > "$base.sha256"
+ls -l "$OUT"

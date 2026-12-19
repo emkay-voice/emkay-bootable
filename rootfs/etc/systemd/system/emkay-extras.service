@@ -1,0 +1,14 @@
+# After an update: the skills you had added to Emkay (from the store) are
+# installed again into the new image's OVOS (emkay-update wrote the list).
+[Unit]
+Description=Emkay – the skills you added, again after an update
+After=network-online.target emkay-data.service user@1000.service
+Wants=network-online.target
+ConditionPathExists=/data/emkay/extras.pending
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/emkay-update extras
+
+[Install]
+WantedBy=multi-user.target

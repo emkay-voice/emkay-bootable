@@ -1,0 +1,446 @@
+#!/usr/bin/python3
+"""emkay-update – a new Emkay image on the other side of the stick.
+
+    emkay-update status      this side, the other side, the last update
+    emkay-update check       is there a newer image? (dev images for a dev
+                             image, releases for a release)
+    emkay-update apply       download it, write it to the other side, and
+                             start that side once, on trial
+    emkay-update confirm     (emkay-update-confirm.service) on a trial start:
+                             keep this side if Emkay comes up, else go back
+    emkay-update extras      (emkay-extras.service) the skills you had added,
+                             installed again after an update
+
+The stick (see emkay-data): p1 boot-a with autoboot.txt, p2 boot-b, p3
+root-a, p5 root-b, p6 data. autoboot.txt names the side that starts and the
+side a trial start ("tryboot") goes to:
+
+    [all]                [tryboot]
+    tryboot_a_b=1        boot_partition=<the other side's boot>
+    boot_partition=<this side's boot>
+
+An update writes the other side's boot (p1/p2) and root (p3/p5), takes what
+is yours from this side's /etc along (the name, the password, Wi-Fi, SSH and
+its keys, the time zone), and restarts with "0 tryboot". There,
+`confirm` waits for Emkay: ready -> autoboot.txt swaps the sides; not ready,
+or not starting at all (the watchdog restarts it), -> the next start is the
+old side, untouched. /home/emkay is on the data partition and is the same on
+both sides.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+
+REPO = "emkay-voice/emkay-bootable"
+DATA = "/data/emkay"
+WORK = f"{DATA}/update"
+LOG = f"{DATA}/update.log"
+NEW = "/run/emkay-update/new"
+AUTOBOOT_MNT = "/run/emkay-update/autoboot"
+
+# what is yours in /etc and /var, taken to the new side
+KEEP = [
+    "/etc/machine-id", "/etc/hostname", "/etc/hosts",
+    "/etc/localtime", "/etc/timezone", "/etc/default/keyboard", "/etc/default/locale",
+    "/etc/NetworkManager/system-connections", "/var/lib/emkay",
+    "/etc/modprobe.d/cfg80211.conf", "/var/lib/NetworkManager",
+]
+KEEP_GLOB = ["/etc/ssh/ssh_host_"]
+
+
+def say(*a):
+    msg = " ".join(str(x) for x in a)
+    print(msg, flush=True)
+    try:
+        os.makedirs(DATA, exist_ok=True)
+        with open(LOG, "a") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+    except OSError:
+        pass
+
+
+def run(*cmd, check=True, **kw):
+    return subprocess.run(cmd, check=check, text=True, **kw)
+
+
+def out(*cmd):
+    return subprocess.run(cmd, check=True, text=True, capture_output=True).stdout.strip()
+
+
+def env_file(path):
+    d = {}
+    try:
+        for line in open(path):
+            m = re.match(r"^([A-Z_]+)=(.*)$", line.strip())
+            if m:
+                d[m.group(1)] = m.group(2).strip('"')
+    except OSError:
+        pass
+    return d
+
+
+RELEASE = env_file("/etc/emkay-release")
+LAYOUT = env_file("/etc/emkay-layout")
+DISKID = LAYOUT.get("DISKID", "")
+
+
+def disk():
+    root = out("findmnt", "-no", "SOURCE", "/")
+    d = "/dev/" + out("lsblk", "-no", "PKNAME", root)
+    return d, (d + "p" if d[-1].isdigit() else d)
+
+
+def side():
+    """'a' or 'b': the side running now (its root partition)."""
+    m = re.search(r"root=PARTUUID=[0-9a-f]+-0?(\d+)", open("/proc/cmdline").read())
+    return "b" if m and m.group(1) == "5" else "a"
+
+
+PARTS = {"a": {"boot": 1, "root": 3}, "b": {"boot": 2, "root": 5}}
+
+
+def other(s):
+    return "b" if s == "a" else "a"
+
+
+def tryboot():
+    try:
+        return int.from_bytes(open("/proc/device-tree/chosen/bootloader/tryboot", "rb").read()[:4], "big") == 1
+    except OSError:
+        return False
+
+
+# ------------------------------------------------------------------ releases
+def channel():
+    return "dev" if RELEASE.get("EMKAY_BOOTABLE_VERSION", "dev") == "dev" else "latest"
+
+
+def manifest():
+    """The newest image of this kind on this channel: its update.json."""
+    kind = RELEASE.get("EMKAY_KIND", "mark2")
+    api = f"https://api.github.com/repos/{REPO}/releases/" + ("tags/dev" if channel() == "dev" else "latest")
+    rel = json.load(urllib.request.urlopen(urllib.request.Request(api, headers={"Accept": "application/vnd.github+json"}), timeout=30))
+    assets = {a["name"]: a["browser_download_url"] for a in rel.get("assets", [])}
+    name = next((n for n in assets if n.endswith(f"-{kind}.update.json")), None)
+    if not name:
+        return None
+    m = json.load(urllib.request.urlopen(assets[name], timeout=30))
+    for part in ("root", "boot"):
+        m[part]["url"] = assets[m[part]["file"]]
+    return m
+
+
+def download(url, path, sha256, size=None):
+    if os.path.exists(path) and sha_of(path) == sha256:
+        return path
+    tmp = path + ".part"
+    say(f"downloading {os.path.basename(path)}" + (f" ({size // 1048576} MB)" if size else ""))
+    with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:
+        shutil.copyfileobj(r, f, 1 << 20)
+    if sha_of(tmp) != sha256:
+        os.unlink(tmp)
+        raise SystemExit(f"{os.path.basename(path)}: the checksum is wrong – nothing was changed")
+    os.replace(tmp, path)
+    return path
+
+
+def sha_of(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+# ------------------------------------------------------------------ autoboot
+def autoboot_mount():
+    """p1 holds autoboot.txt: /boot/firmware on side A, mounted here on B."""
+    if side() == "a":
+        return "/boot/firmware"
+    _, p = disk()
+    os.makedirs(AUTOBOOT_MNT, exist_ok=True)
+    if subprocess.run(["mountpoint", "-q", AUTOBOOT_MNT]).returncode != 0:
+        run("mount", f"{p}1", AUTOBOOT_MNT)
+    return AUTOBOOT_MNT
+
+
+def write_autoboot(boot_now, boot_trial):
+    path = os.path.join(autoboot_mount(), "autoboot.txt")
+    text = f"[all]\ntryboot_a_b=1\nboot_partition={boot_now}\n[tryboot]\nboot_partition={boot_trial}\n"
+    with open(path + ".new", "w") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(path + ".new", path)
+    run("sync")
+
+
+def bootloader_ok():
+    """tryboot with tryboot_a_b needs a bootloader from 2023 or later."""
+    try:
+        first = out("vcgencmd", "bootloader_version").splitlines()[0]
+        t = time.strptime(" ".join(first.split()[:3]), "%b %d %Y")
+        return t.tm_year >= 2023
+    except Exception:
+        return False
+
+
+# ------------------------------------------------------------------ commands
+def status():
+    s = side()
+    print(f"this side: {s.upper()}  ({RELEASE.get('EMKAY_BOOTABLE_VERSION')}, build {RELEASE.get('EMKAY_BUILD')})")
+    print(f"started on trial: {'yes' if tryboot() else 'no'}")
+    if os.path.exists("/var/lib/emkay/no-second-side"):
+        print("no second side: the stick is too small for updates (32 GB or more)")
+    try:
+        print("last update:", open(LOG).read().strip().splitlines()[-1])
+    except (OSError, IndexError):
+        pass
+
+
+def check(quiet=False):
+    m = manifest()
+    if not m:
+        say("no update for this kind of image yet")
+        return None
+    if m.get("build") == RELEASE.get("EMKAY_BUILD"):
+        if not quiet:
+            say(f"up to date ({m.get('version')}, build {m.get('build')})")
+        return None
+    say(f"new: {m.get('version')}, build {m.get('build')} (this is {RELEASE.get('EMKAY_BUILD')})")
+    return m
+
+
+def apply(yes=False):
+    if os.geteuid() != 0:
+        raise SystemExit("run it as root: sudo emkay-update apply")
+    if os.path.exists("/var/lib/emkay/no-second-side"):
+        raise SystemExit("this stick has no second side: write the new image with Raspberry Pi Imager")
+    if not bootloader_ok():
+        say("the Pi's bootloader is too old for A/B updates: updating it first")
+        run("rpi-eeprom-update", "-a", check=False)
+        raise SystemExit("start Emkay again (the bootloader is updated then), and run emkay-update apply again")
+    m = check()
+    if not m:
+        return
+    if not yes and sys.stdin.isatty() and input("Write it to the other side and start it? [y/N] ").lower() not in ("y", "yes"):
+        return
+    os.makedirs(WORK, exist_ok=True)
+    root_xz = download(m["root"]["url"], f"{WORK}/{m['root']['file']}", m["root"]["sha256"], m["root"].get("bytes"))
+    boot_tar = download(m["boot"]["url"], f"{WORK}/{m['boot']['file']}", m["boot"]["sha256"])
+    now, new = side(), other(side())
+    _, p = disk()
+    root_dev, boot_dev = f"{p}{PARTS[new]['root']}", f"{p}{PARTS[new]['boot']}"
+    size = int(out("blockdev", "--getsize64", root_dev))
+    if m["root"].get("bytes", 0) > size:
+        raise SystemExit("the new image is bigger than a side of this stick: write it with Raspberry Pi Imager")
+    save_extras()
+
+    say(f"writing the new image to side {new.upper()} ({root_dev})")
+    xz = subprocess.Popen(["xz", "-dc", "-T0", root_xz], stdout=subprocess.PIPE)
+    run("dd", f"of={root_dev}", "bs=4M", "conv=fsync", "status=none", stdin=xz.stdout)
+    if xz.wait() != 0:
+        raise SystemExit("unpacking the image failed – side " + now.upper() + " is untouched")
+    run("e2fsck", "-fy", root_dev, check=False, stdout=subprocess.DEVNULL)
+    run("resize2fs", root_dev, stdout=subprocess.DEVNULL)
+
+    os.makedirs(NEW, exist_ok=True)
+    run("mount", root_dev, NEW)
+    try:
+        keep_yours(new)
+    finally:
+        run("umount", NEW)
+
+    say(f"writing side {new.upper()}'s boot partition ({boot_dev})")
+    if new == "a":   # p1 also holds autoboot.txt: keep what it says now
+        ab = open(os.path.join(autoboot_mount(), "autoboot.txt")).read()
+        if side() == "b" and subprocess.run(["mountpoint", "-q", AUTOBOOT_MNT]).returncode == 0:
+            run("umount", AUTOBOOT_MNT)
+    run("mkfs.vfat", "-F", "32", "-n", f"EMKAYBOOT{new.upper()}", boot_dev, stdout=subprocess.DEVNULL)
+    mnt = "/run/emkay-update/boot"
+    os.makedirs(mnt, exist_ok=True)
+    run("mount", boot_dev, mnt)
+    try:
+        run("tar", "-xJf", boot_tar, "-C", mnt, "--no-same-owner")
+        cmd = open(f"{mnt}/cmdline.txt").read()
+        cmd = re.sub(r"root=PARTUUID=[0-9a-f]+-\d+", f"root=PARTUUID={DISKID}-{PARTS[new]['root']:02d}", cmd)
+        open(f"{mnt}/cmdline.txt", "w").write(cmd)
+        if new == "a":
+            open(f"{mnt}/autoboot.txt", "w").write(ab)
+    finally:
+        run("umount", mnt)
+    write_autoboot(PARTS[now]["boot"], PARTS[new]["boot"])
+    open(f"{DATA}/update.pending", "w").write(json.dumps({"from": now, "to": new, "build": m.get("build"), "at": time.time()}))
+    say(f"starting side {new.upper()} on trial")
+    run("sync")
+    run("reboot", "0 tryboot")
+
+
+def keep_yours(new):
+    """Take the name, password, Wi-Fi, SSH and the time zone to the new side."""
+    for path in KEEP:
+        if os.path.lexists(path):
+            dst = NEW + path
+            if os.path.isdir(path) and not os.path.islink(path):
+                shutil.rmtree(dst, ignore_errors=True)
+                shutil.copytree(path, dst, symlinks=True)
+            else:
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                if os.path.lexists(dst):
+                    os.unlink(dst)
+                shutil.copy2(path, dst, follow_symlinks=False)
+    for prefix in KEEP_GLOB:
+        d, base = os.path.dirname(prefix), os.path.basename(prefix)
+        for name in os.listdir(d):
+            if name.startswith(base):
+                shutil.copy2(os.path.join(d, name), os.path.join(NEW + d, name))
+    # emkay's password (and any account Imager made): the lines of users
+    # 1000+ from this side's passwd, group, shadow
+    keep_accounts()
+    # SSH on or off, as it is now
+    ssh_on = subprocess.run(["systemctl", "is-enabled", "-q", "ssh.service"]).returncode == 0
+    run("systemctl", f"--root={NEW}", "enable" if ssh_on else "disable", "ssh.service", check=False,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # the first start's work is done: no cloud-init, no setup again
+    open(f"{NEW}/etc/cloud/cloud-init.disabled", "w").close()
+    # this side's own boot partition
+    fstab = open(f"{NEW}/etc/fstab").read()
+    fstab = re.sub(r"PARTUUID=[0-9a-f]+-0?1(\s+/boot/firmware)", f"PARTUUID={DISKID}-{PARTS[new]['boot']:02d}\\1", fstab)
+    fstab = re.sub(r"PARTUUID=[0-9a-f]+-0?3(\s+/\s)", f"PARTUUID={DISKID}-{PARTS[new]['root']:02d}\\1", fstab)
+    open(f"{NEW}/etc/fstab", "w").write(fstab)
+
+
+def keep_accounts():
+    def users(path):
+        rows = {}
+        for line in open(path):
+            if line.strip():
+                rows[line.split(":")[0]] = line
+        return rows
+    mine = {n for n, l in users("/etc/passwd").items() if 1000 <= int(l.split(":")[2]) < 60000}
+    for f in ("passwd", "shadow", "group", "gshadow"):
+        here, there = users(f"/etc/{f}"), users(f"{NEW}/etc/{f}")
+        for name in mine:
+            if name in here:
+                there[name] = here[name]
+        if f in ("group", "gshadow"):   # emkay in the groups it is in here
+            for g, line in here.items():
+                if g in there:
+                    members = set(filter(None, line.rstrip("\n").split(":")[-1].split(",")))
+                    keep = members & mine
+                    if keep:
+                        parts = there[g].rstrip("\n").split(":")
+                        have = set(filter(None, parts[-1].split(",")))
+                        parts[-1] = ",".join(sorted(have | keep))
+                        there[g] = ":".join(parts) + "\n"
+        st = os.stat(f"{NEW}/etc/{f}")
+        with open(f"{NEW}/etc/{f}", "w") as o:
+            o.writelines(there.values())
+        os.chown(f"{NEW}/etc/{f}", st.st_uid, st.st_gid)
+        os.chmod(f"{NEW}/etc/{f}", st.st_mode)
+
+
+def save_extras():
+    """The packages added to OVOS since the image (skills from the store)."""
+    pip = "/home/emkay/.venvs/ovos/bin/pip"
+    try:
+        base = {l.split("==")[0].lower() for l in open("/usr/share/emkay/freeze.txt") if "==" in l}
+        now = out("runuser", "-u", "emkay", "--", pip, "freeze", "--exclude-editable").splitlines()
+    except Exception as e:
+        say("could not list the added skills:", e)
+        return
+    extras = [l.split("==")[0] for l in now if "==" in l and l.split("==")[0].lower() not in base]
+    open(f"{DATA}/extras.txt", "w").write("\n".join(extras) + ("\n" if extras else ""))
+    if extras:
+        say("added since the image, installed again after the update:", ", ".join(extras))
+
+
+def confirm():
+    pending = f"{DATA}/update.pending"
+    if not tryboot():
+        if os.path.exists(pending):   # back on the old side: the trial failed
+            p = json.load(open(pending))
+            if side() == p.get("from"):
+                say(f"the update did not start: back on side {side().upper()}, which was not changed")
+                os.unlink(pending)
+        return
+    say(f"started side {side().upper()} on trial: waiting for Emkay")
+    # and a panel answers: OpenVoiceOS' – or Emkay Assist's, with Home Assistant
+    ok = ready() and any(subprocess.run(["systemctl", "is-active", "-q", u]).returncode == 0
+                         for u in ("emkay-panel.service", "emkay-assist-panel.service"))
+    if ok:
+        write_autoboot(PARTS[side()]["boot"], PARTS[other(side())]["boot"])
+        say(f"Emkay came up: side {side().upper()} is the one now ({RELEASE.get('EMKAY_BUILD')})")
+        if os.path.exists(pending):
+            os.unlink(pending)
+    else:
+        say("Emkay did not come up on the new side: going back")
+        run("reboot")
+
+
+def ready(seconds=600):
+    """Emkay is up, wherever it thinks (emkay-house mode): OVOS' skills are
+    loaded – here, or the house's bridge answering for them – or, with Home
+    Assistant, Linux Voice Assistant runs; not chosen yet, the page that asks
+    (8080) answers."""
+    mode = subprocess.run(["/usr/local/bin/emkay-house", "mode"], capture_output=True,
+                          text=True).stdout.strip() or "self"
+    if mode in ("self", "house"):
+        return subprocess.run(["/usr/local/bin/emkay-wait-ready", str(seconds), "--strict"],
+                              stdout=subprocess.DEVNULL).returncode == 0
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if mode == "ha":
+            ok = subprocess.run(["runuser", "-u", "emkay", "--", "env", "XDG_RUNTIME_DIR=/run/user/1000",
+                                 "systemctl", "--user", "is-active", "-q", "lva.service"]).returncode == 0
+        else:
+            try:
+                urllib.request.urlopen("http://127.0.0.1:8080/api/status", timeout=5).read()
+                ok = True
+            except Exception:  # noqa: BLE001 - not up yet
+                ok = False
+        if ok:
+            return True
+        time.sleep(5)
+    return False
+
+
+def extras():
+    pending = f"{DATA}/extras.pending"
+    try:
+        names = [l.strip() for l in open(f"{DATA}/extras.txt") if l.strip()]
+        if names:
+            say("installing again:", ", ".join(names))
+            run("runuser", "-u", "emkay", "--", "/home/emkay/.venvs/ovos/bin/pip", "install", "-q", *names, check=False)
+            run("runuser", "-u", "emkay", "--", "env", "XDG_RUNTIME_DIR=/run/user/1000",
+                "systemctl", "--user", "restart", "ovos-core.service", check=False)
+    finally:
+        if os.path.exists(pending):
+            os.unlink(pending)
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
+    if cmd == "status":
+        status()
+    elif cmd == "check":
+        check()
+    elif cmd == "apply":
+        apply(yes="--yes" in sys.argv)
+    elif cmd == "confirm":
+        confirm()
+    elif cmd == "extras":
+        extras()
+    else:
+        print(__doc__)
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
