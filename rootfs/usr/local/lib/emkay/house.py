@@ -366,6 +366,19 @@ class Asking:
             self.state = {**(self.state or {}), **kw}
 
     def start(self, host, name):
+        # already asking (a second touch, the phone and the screen at once):
+        # that question stands – the house shouldn't see this device twice
+        cur = self.get()
+        if cur and cur.get("state") in ("asking", "waiting") and cur.get("host") == host:
+            return
+        self._set(host=host, name=name, state="asking", error=None)
+        try:
+            self._ask(host, name)
+        except Exception:
+            self._set(state=None)
+            raise
+
+    def _ask(self, host, name):
         info = _info(host, 5)
         if not info:
             raise ValueError(f"no Emkay Home answers at {host}")

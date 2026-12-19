@@ -28,6 +28,7 @@
   .qr img { width: 100%; display: block; }
   .qrnote { text-align: center; font-size: 17px; margin-top: 10px; }
   .msg { min-height: 1.4em; font-size: 20px; margin-top: 16px; }
+  .msg.big { font-size: 30px; margin-top: 8px; padding: 28px 26px; border-radius: 20px; background: var(--card); }
   .err { color: var(--bad); } .ok { color: var(--ok); }
   [hidden] { display: none !important; }
 </style>
@@ -58,7 +59,7 @@ const T = {
         many: "Several houses answered – choose on your phone.",
         waiting: "Open the house page ({0}) and press “Let it in”.",
         refused: "The house said no.", gone: "The house didn't answer in time. Try again.",
-        in: "The house let it in." },
+        in: "The house let it in.", starting: "One moment …" },
   da: { title: "Hvor skal Emkay tænke?",
         lead: "Denne enhed er ører, stemme og ansigt. Vælg, hvem der tænker:",
         self: "Her på enheden", self_s: "Hele Emkay, på denne enhed",
@@ -69,12 +70,14 @@ const T = {
         many: "Flere huse svarede – vælg på telefonen.",
         waiting: "Åbn husets side ({0}), og tryk „Luk den ind“.",
         refused: "Huset sagde nej.", gone: "Huset svarede ikke i tide. Prøv igen.",
-        in: "Huset lukkede den ind." },
+        in: "Huset lukkede den ind.", starting: "Et øjeblik …" },
 };
 let L = T.en;
 const t = (k, ...a) => (L[k] || T.en[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
 const $ = id => document.getElementById(id);
 const msg = (text, cls) => { $("msg").textContent = text || ""; $("msg").className = "msg " + (cls || ""); };
+// while asking or switching: the buttons go, and what happens shows in their place
+const busy = on => { $("choices").hidden = on; $("msg").classList.toggle("big", on); };
 
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} :
@@ -97,8 +100,8 @@ async function withHouse(name) {
   msg(t("finding"));
   const { houses } = await api("/api/find");
   const ready = houses.filter(h => h.ready);
-  if (!ready.length) return msg(t("none"), "err");
-  if (ready.length > 1) return msg(t("many"), "err");
+  if (!ready.length) { busy(false); return msg(t("none"), "err"); }
+  if (ready.length > 1) { busy(false); return msg(t("many"), "err"); }
   await api("/api/ask", { host: ready[0].host, name });
 }
 
@@ -113,11 +116,13 @@ async function start() {
   $("qr").src = "/qr.svg?text=" + encodeURIComponent(phone);
   $("qrnote").textContent = t("phone", phone);
   $("choices").replaceChildren(...s.offered.map(k => choice(k, async () => {
+    busy(true);
     try {
       if (k === "house") await withHouse(s.device.name);
-      else { await api("/api/do", { action: k }); msg(""); }
-    } catch (e) { msg(e.message, "err"); }
+      else { await api("/api/do", { action: k }); msg(t("starting")); }
+    } catch (e) { msg(e.message, "err"); busy(false); }
   })));
+  if (s.asking && (s.asking.state === "asking" || s.asking.state === "waiting")) busy(true);
   setInterval(watch, 2000);
 }
 
@@ -128,9 +133,9 @@ async function watch() {
   if (a && a.state === "waiting") msg(t("waiting", `https://${a.host}`));
   if (a && last !== a.state) {
     if (a.state === "in") msg(t("in"), "ok");
-    if (a.state === "refused") msg(t("refused"), "err");
-    if (a.state === "gone") msg(t("gone"), "err");
-    if (a.state === "failed") msg(a.error, "err");
+    if (a.state === "refused") { msg(t("refused"), "err"); busy(false); }
+    if (a.state === "gone") { msg(t("gone"), "err"); busy(false); }
+    if (a.state === "failed") { msg(a.error, "err"); busy(false); }
   }
   last = a && a.state;
 }
