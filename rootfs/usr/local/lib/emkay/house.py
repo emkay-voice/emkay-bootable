@@ -302,6 +302,23 @@ def run_bridge():
     local.connected_event.wait()
     lang = li.get("lang") or device_lang()
 
+    class Down:
+        """This device's bus, as the house's protocol sees it. What the
+        house sends down comes in the house's session for this device, but
+        the device's own services – the voice, music, PHAL – act only on
+        the device's own session ("default"), so it is put on that one."""
+        def __init__(self, bus):
+            self._bus = bus
+
+        def __getattr__(self, name):
+            return getattr(self._bus, name)
+
+        def emit(self, message, *args, **kwargs):
+            sess = (message.context or {}).get("session")
+            if isinstance(sess, dict):
+                message.context["session"] = {**sess, "session_id": "default"}
+            return self._bus.emit(message, *args, **kwargs)
+
     # the face and the listener wait for the skills to be ready; here they
     # are in the house, so this device is ready when the bridge is
     def ready(m):
@@ -361,7 +378,7 @@ def run_bridge():
 
     threading.Thread(target=watch, daemon=True).start()
     try:
-        hm.connect(bus=local, site_id=li.get("siteId"))     # retries until the house answers
+        hm.connect(bus=Down(local), site_id=li.get("siteId"))     # retries until the house answers
     except ConnectionRefusedError as e:
         # the house no longer knows this Emkay (removed on the house page)
         print(f"the house refused this Emkay: {e}", file=sys.stderr)
