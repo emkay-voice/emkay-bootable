@@ -3,6 +3,7 @@ an Emkay Home thinks.
 
     emkay-house status              where Emkay thinks, and with which house
     emkay-house is self|house       for systemd's ExecCondition (exit 0 or 1)
+    emkay-house find                the Emkay Homes on this network
     emkay-house pair LINK           pair with a house and think with it: the
                                     house's "Add an Emkay" link
                                     (http://<house>/#t=…), or a pairing link
@@ -219,9 +220,14 @@ def pair(checked):
                 raise ValueError("the code has been used or has run out – make a new one on the house page") from e
             raise ValueError(f"the house said no ({e.code})") from e
         li = _hivemind(_fragment(answer["url"])["hivemind"])
+    return save(li, checked.get("ca"))
+
+
+def save(li, ca=None):
+    """Keep a house's pairing link (and its certificate), and think with it."""
     CONF.mkdir(parents=True, exist_ok=True)
-    if checked.get("ca"):
-        CA.write_text(checked["ca"])
+    if ca:
+        CA.write_text(ca)
     else:
         CA.unlink(missing_ok=True)
     HOUSE.write_text(json.dumps(li, indent=1))
@@ -234,6 +240,126 @@ def pair(checked):
             old.unlink()
     set_mode("house")
     return li
+
+
+# --- finding the house, and asking to join --------------------------------
+
+def _info(host, timeout=0.8):
+    """An Emkay Home's /api/info at host, or None."""
+    try:
+        info = json.loads(_get(f"http://{host}/api/info", timeout))
+    except Exception:  # noqa: BLE001 - most addresses are not a house
+        return None
+    return info if isinstance(info, dict) and "https_port" in info and "langs" in info else None
+
+
+def find():
+    """The Emkay Homes on this device's networks: every address of each /24
+    asked for /api/info at once – a house answers in a moment, and a
+    network of a home is small. The house needs no new service for it."""
+    import ipaddress
+    from concurrent.futures import ThreadPoolExecutor
+    mine, hosts = set(), []
+    out = subprocess.run(["ip", "-4", "-o", "addr", "show", "scope", "global"],
+                         capture_output=True, text=True).stdout
+    for line in out.splitlines():
+        parts = line.split()
+        if "inet" not in parts:
+            continue
+        iface = ipaddress.ip_interface(parts[parts.index("inet") + 1])
+        if iface.network.prefixlen < 22 or iface.ip.is_loopback:
+            continue
+        mine.add(str(iface.ip))
+        net = ipaddress.ip_network(f"{iface.ip}/24", strict=False)
+        hosts += [str(h) for h in net.hosts()]
+    hosts = [h for h in dict.fromkeys(hosts) if h not in mine]
+    with ThreadPoolExecutor(64) as pool:
+        found = [(h, i) for h, i in zip(hosts, pool.map(_info, hosts)) if i]
+    return [{"host": h, "ready": bool(i.get("setup_done")), "lang": i.get("lang")} for h, i in found]
+
+
+def model():
+    """What this device is, for the house page ("Mycroft Mark II")."""
+    try:
+        kind = dict(l.split("=", 1) for l in Path("/etc/emkay-release").read_text().splitlines() if "=" in l).get("EMKAY_KIND")
+    except OSError:
+        kind = None
+    if kind == "mark2":
+        return "Mycroft Mark II"
+    try:
+        return Path("/proc/device-tree/model").read_text().strip("\0").strip()
+    except OSError:
+        return "Emkay"
+
+
+class Asking:
+    """Asking a house to join: the house page shows this device, someone
+    there lets it in (or not), and this device fetches its pairing link."""
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.state = None            # {"host", "state": asking|waiting|in|refused|gone|failed, "error"}
+
+    def get(self):
+        with self.lock:
+            return dict(self.state) if self.state else None
+
+    def _set(self, **kw):
+        with self.lock:
+            self.state = {**(self.state or {}), **kw}
+
+    def start(self, host, name):
+        info = _info(host, 5)
+        if not info:
+            raise ValueError(f"no Emkay Home answers at {host}")
+        if not info.get("setup_done"):
+            raise ValueError("that house isn't set up yet – open its page first")
+        try:
+            pem = _get(f"http://{host}/ca.crt").decode()
+            pem = pem if "BEGIN CERTIFICATE" in pem else None
+        except Exception:  # noqa: BLE001 - a house with a certificate of its own
+            pem = None
+        port = int(info.get("https_port") or 443)
+        base = f"https://{host}" + ("" if port == 443 else f":{port}")
+        ctx = ssl.create_default_context(cadata=pem) if pem else ssl.create_default_context()
+        req = urllib.request.Request(base + "/api/join", method="POST",
+                                     data=json.dumps({"name": name, "model": model()}).encode(),
+                                     headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=15, context=ctx) as r:
+                jid = json.loads(r.read())["id"]
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise ValueError("this house is too old to be asked – update Emkay Home, or use its link") from e
+            raise ValueError(f"the house said no ({e.code})") from e
+        self._set(host=host, name=name, state="waiting", error=None,
+                  fingerprint=fingerprint(pem) if pem else None)
+        threading.Thread(target=self._wait, args=(base, jid, ctx, pem), daemon=True).start()
+
+    def _wait(self, base, jid, ctx, pem):
+        end = time.time() + 600
+        while time.time() < end:
+            time.sleep(3)
+            try:
+                with urllib.request.urlopen(f"{base}/api/join?id={urllib.parse.quote(jid)}",
+                                            timeout=15, context=ctx) as r:
+                    answer = json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                if e.code == 410:
+                    return self._set(state="gone")
+                continue
+            except Exception:  # noqa: BLE001 - the house restarting, Wi-Fi: ask again
+                continue
+            if answer.get("state") == "refused":
+                return self._set(state="refused")
+            if answer.get("url"):
+                try:
+                    li = _hivemind(_fragment(answer["url"])["hivemind"])
+                    save(li, pem)
+                    print(f"the house at {li['host']} let this Emkay in", flush=True)
+                    return self._set(state="in")
+                except Exception as e:  # noqa: BLE001 - said on the page
+                    return self._set(state="failed", error=str(e))
+        self._set(state="gone")
 
 
 # Piper's voice, named for the language (voice.py: "default" made Danish Norwegian)
@@ -447,6 +573,7 @@ def run_page(port=8080):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
     codes = Codes()
+    asking = Asking()
 
     class Page(BaseHTTPRequestHandler):
         def _send(self, status, body, ctype="application/json"):
@@ -465,7 +592,10 @@ def run_page(port=8080):
             if self.path in ("/", "/index.html"):
                 return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             if self.path == "/api/status":
-                return self._send(200, status())
+                return self._send(200, {**status(), "asking": asking.get(),
+                                        "device": {"name": socket.gethostname(), "model": model()}})
+            if self.path == "/api/find":
+                return self._send(200, {"houses": find()})
             self._send(404, {"error": "not here"})
 
         def do_POST(self):
@@ -480,6 +610,15 @@ def run_page(port=8080):
                 if self.path == "/api/code":
                     codes.new()
                     return self._send(200, {"ok": True, "seconds": CODE_SECONDS})
+                if self.path == "/api/ask":
+                    host = str(body.get("host") or "").strip()
+                    name = str(body.get("name") or "").strip()[:40] or socket.gethostname()
+                    if not host:
+                        return self._send(400, {"error": "which house?"})
+                    codes.take(body.get("digits"))
+                    asking.start(host, name)
+                    print(f"asked the house at {host} to let {name} in", flush=True)
+                    return self._send(200, {"ok": True})
                 if self.path == "/api/do":
                     action = body.get("action")
                     if action not in ("pair", "self", "house", "forget"):
@@ -516,6 +655,10 @@ def main(argv):
         return 0 if len(argv) > 2 and mode() == argv[2] else 1
     if cmd == "status":
         print(json.dumps(status(), indent=1))
+        return 0
+    if cmd == "find":
+        for h in find():
+            print(f"{h['host']}\t{'ready' if h['ready'] else 'not set up yet'}\t{h.get('lang') or ''}")
         return 0
     if cmd == "pair" and len(argv) > 2:
         c = check(argv[2])

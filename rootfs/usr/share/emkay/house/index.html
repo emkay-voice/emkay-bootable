@@ -1,71 +1,102 @@
 <!doctype html>
-<!-- Emkay with the house (emkay-house page): pair this device with an Emkay
-     Home, and choose where Emkay thinks. Served by emkay-house-page.service
-     on port 8080; every change is confirmed with digits the device says. -->
+<!-- Where Emkay thinks (emkay-house page): here, or with an Emkay Home.
+     Served by emkay-house-page.service on port 8080. Finding the house and
+     asking to join is the simple way; the house's "Add an Emkay" link still
+     works. Every change is confirmed with digits the device says aloud. -->
 <html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Emkay – where Emkay thinks</title>
 <style>
-  :root { --bg: #05070a; --card: #111821; --fg: #e6edf3; --dim: #8b98a5; --accent: #38bdf8; --bad: #f87171; --ok: #4ade80; }
+  :root { --bg: #05070a; --card: #141b24; --ink: #fff; --muted: #8a96a8; --line: #232c38;
+          --accent: #22a7f0; --ok: #3ccf8e; --bad: #ff6b6b; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
-  main { max-width: 34rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
-  h1 { font-size: 1.4rem; margin: .5rem 0 1rem; display: flex; gap: .6rem; align-items: center; }
-  h1 .face { color: var(--accent); font-size: 1.1rem; letter-spacing: .15em; border: 2px solid var(--accent); border-radius: .6rem; padding: 0 .4rem; }
-  h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
-  section { background: var(--card); border-radius: .8rem; padding: 1rem; margin: 0 0 1rem; }
-  p { margin: .3rem 0 .8rem; } .dim { color: var(--dim); font-size: .92rem; }
-  input { width: 100%; padding: .6rem; border-radius: .5rem; border: 1px solid #2a3440; background: #0b1016; color: var(--fg); font: inherit; }
-  input.digits { width: 8rem; font-size: 1.4rem; letter-spacing: .3em; text-align: center; }
-  button { background: var(--accent); color: #031018; border: 0; border-radius: .5rem; padding: .6rem 1rem; font: inherit; font-weight: 600; cursor: pointer; margin: .4rem .4rem 0 0; }
-  button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  html { color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 28px 18px 56px; }
+  header { text-align: center; margin: 8px 0 24px; }
+  .face { display: inline-block; color: var(--accent); font-size: 22px; letter-spacing: .25em; border: 2px solid var(--accent); border-radius: 14px; padding: 6px 10px 6px 16px; }
+  h1 { font-weight: 300; letter-spacing: .2em; font-size: 24px; margin: 10px 0 0; }
+  h2 { font-size: 18px; margin: 0 0 6px; }
+  section { background: var(--card); border-radius: 16px; padding: 18px; margin: 0 0 14px; }
+  p { margin: 4px 0 10px; } .note { color: var(--muted); font-size: 15px; }
+  .big { font-size: 19px; }
+  input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0b1016; color: var(--ink); font: inherit; }
+  input.digits { width: 7.5rem; font-size: 24px; letter-spacing: .35em; text-align: center; }
+  button { background: var(--accent); color: #031018; border: 0; border-radius: 10px; padding: 11px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.ghost { background: #1b2430; color: var(--ink); font-weight: 500; }
   button:disabled { opacity: .5; cursor: default; }
-  .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
   .row input:not(.digits) { flex: 1; min-width: 12rem; }
+  .houses { display: grid; gap: 8px; margin-top: 10px; }
+  .houses button { text-align: left; background: #1b2430; color: var(--ink); font-weight: 500; display: flex; justify-content: space-between; }
+  .houses button.chosen { outline: 2px solid var(--accent); }
   .err { color: var(--bad); } .ok { color: var(--ok); }
-  code.fp { display: block; word-break: break-all; font-size: .8rem; color: var(--dim); margin: .3rem 0; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); margin-right: 8px; }
+  .dot.on { background: var(--ok); } .dot.wait { background: #f0b429; }
+  code.fp { display: block; word-break: break-all; font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+  details summary { cursor: pointer; color: var(--muted); }
+  label { display: block; color: var(--muted); font-size: 15px; margin: 12px 0 4px; }
   [hidden] { display: none !important; }
-  ol { padding-left: 1.2rem; margin: .3rem 0 .8rem; }
+  .spin { display: inline-block; animation: spin 1.2s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
 <main>
-  <h1><span class="face">◉ ◉</span> <span data-t="title"></span></h1>
+  <header><span class="face">◉ ◉</span><h1 data-t="title"></h1></header>
 
   <section>
-    <h2 data-t="now"></h2>
-    <p id="state"></p>
-    <p class="dim" data-t="why"></p>
+    <p class="big"><span class="dot" id="dot"></span><span id="state"></span></p>
+    <p class="note" id="device"></p>
   </section>
 
-  <section id="pair">
-    <h2 data-t="pair_h"></h2>
-    <ol><li data-t="pair_1"></li><li data-t="pair_2"></li><li data-t="pair_3"></li></ol>
-    <div class="row"><input id="link" placeholder="http://…/#t=…"><button id="check" data-t="check"></button></div>
-    <div id="checked" hidden>
-      <p><span data-t="house_is"></span> <b id="host"></b></p>
-      <div id="fpbox"><p class="dim" data-t="compare"></p><code class="fp" id="fp"></code></div>
+  <!-- not with a house: find it and ask -->
+  <section id="join">
+    <h2 data-t="join_h"></h2>
+    <p class="note" data-t="why"></p>
+    <div class="row"><button id="find" data-t="find"></button><span id="finding" class="note" hidden><span class="spin">◌</span> <span data-t="finding"></span></span></div>
+    <div class="houses" id="houses"></div>
+    <p class="note" id="none" hidden data-t="none"></p>
+    <div id="chosen" hidden>
+      <label for="name" data-t="name"></label>
+      <input id="name" maxlength="40" autocomplete="off">
+    </div>
+    <details id="linkbox">
+      <summary data-t="have_link"></summary>
+      <p class="note" data-t="link_how"></p>
+      <div class="row"><input id="link" placeholder="http://…/#t=…"><button id="check" class="ghost" data-t="check"></button></div>
+    </details>
+  </section>
+
+  <!-- asked the house: waiting for its page -->
+  <section id="waiting" hidden>
+    <h2 data-t="waiting_h"></h2>
+    <p id="waiting-text"></p>
+    <code class="fp" id="fp"></code>
+  </section>
+
+  <!-- with a house: where to think, or forget it -->
+  <section id="paired" hidden>
+    <h2 data-t="choose_h"></h2>
+    <div class="row">
+      <button id="to-house" data-t="to_house"></button>
+      <button id="to-self" data-t="to_self"></button>
+      <button id="forget" class="ghost" data-t="forget"></button>
     </div>
   </section>
 
-  <section id="paired" hidden>
-    <h2 data-t="choose_h"></h2>
-    <button id="to-house" data-t="to_house"></button>
-    <button id="to-self" data-t="to_self"></button>
-    <button id="forget" class="secondary" data-t="forget"></button>
-  </section>
-
+  <!-- every change: the code the device says -->
   <section id="confirm" hidden>
     <h2 data-t="code_h"></h2>
     <p id="doing"></p>
-    <p class="dim" data-t="code_p"></p>
+    <p class="note" data-t="code_p"></p>
     <div class="row">
       <button id="say" data-t="say"></button>
       <input id="digits" class="digits" inputmode="numeric" maxlength="4" autocomplete="off">
       <button id="go" data-t="go"></button>
-      <button id="cancel" class="secondary" data-t="cancel"></button>
+      <button id="cancel" class="ghost" data-t="cancel"></button>
     </div>
   </section>
 
@@ -74,37 +105,51 @@
 <script>
 const T = {
   en: {
-    title: "Where Emkay thinks", now: "Right now",
+    title: "Where Emkay thinks",
     self: "Emkay thinks here, on this device.",
     house: "Emkay thinks with the house at {0}.", connected: "Connected.", waiting: "Waiting for the house …",
+    device: "{0} · {1}",
+    join_h: "Think with an Emkay Home",
     why: "With an Emkay Home, this device is the ears, the voice and the face, and the house does the thinking – every skill, and more than a small device has memory for. What is heard is sent to the house.",
-    pair_h: "Connect to an Emkay Home",
-    pair_1: "On the house page, choose “Add an Emkay” and copy its link.",
-    pair_2: "Paste it here and check it.",
-    pair_3: "Let this device say a code, and type it in.",
-    check: "Check", house_is: "The house:",
-    compare: "Its certificate – the same as on the house page:",
+    find: "Find the house", finding: "Looking on the network …",
+    none: "No Emkay Home answered on this network. Is it on, and on the same network? You can also use a link from the house page, below.",
+    house_btn: "Emkay Home at {0}", not_ready: "not set up yet",
+    name: "This Emkay's name in the house", ask: "Ask to join",
+    have_link: "Have a link from the house page?",
+    link_how: "On the house page, choose “Add an Emkay”, copy its link and paste it here.",
+    check: "Check",
+    waiting_h: "Let it in on the house page",
+    waiting_text: "Open the house page ({0}). “{1}” is asking to join there – press “Let it in”.",
+    refused: "The house said no.", gone: "The house didn't answer in time. Ask again.", in: "The house let it in.",
     choose_h: "Where should Emkay think?", to_house: "With the house", to_self: "Here on the device", forget: "Forget the house",
     code_h: "Confirm on the device", code_p: "The device says four digits aloud. Only someone in the room can hear them.",
     say: "Say the code", go: "OK", cancel: "Cancel",
-    doing_pair: "Connect to the house at {0}.", doing_house: "Think with the house.", doing_self: "Think here on the device.", doing_forget: "Forget the house and think here.",
+    doing_ask: "Ask the house at {0} to let “{1}” in.", doing_pair: "Connect to the house at {0}.",
+    doing_house: "Think with the house.", doing_self: "Think here on the device.", doing_forget: "Forget the house and think here.",
     said: "Listen – the device says the code now.", done: "Done.",
   },
   da: {
-    title: "Hvor Emkay tænker", now: "Lige nu",
+    title: "Hvor Emkay tænker",
     self: "Emkay tænker her på enheden.",
     house: "Emkay tænker med huset på {0}.", connected: "Forbundet.", waiting: "Venter på huset …",
+    device: "{0} · {1}",
+    join_h: "Tænk med et Emkay Home",
     why: "Med et Emkay Home er denne enhed ører, stemme og ansigt, og huset tænker – alle skills, og mere end en lille enhed har hukommelse til. Det, der høres, sendes til huset.",
-    pair_h: "Forbind til et Emkay Home",
-    pair_1: "Vælg „Tilføj en Emkay“ på husets side, og kopiér linket.",
-    pair_2: "Sæt det ind her, og tjek det.",
-    pair_3: "Lad enheden sige en kode, og skriv den.",
-    check: "Tjek", house_is: "Huset:",
-    compare: "Dets certifikat – det samme som på husets side:",
+    find: "Find huset", finding: "Kigger på netværket …",
+    none: "Intet Emkay Home svarede på netværket. Er det tændt og på samme netværk? Du kan også bruge et link fra husets side herunder.",
+    house_btn: "Emkay Home på {0}", not_ready: "ikke sat op endnu",
+    name: "Emkayens navn i huset", ask: "Spørg om at komme med",
+    have_link: "Har du et link fra husets side?",
+    link_how: "Vælg „Tilføj en Emkay“ på husets side, kopiér linket, og sæt det ind her.",
+    check: "Tjek",
+    waiting_h: "Luk den ind på husets side",
+    waiting_text: "Åbn husets side ({0}). Dér spørger „{1}“ om at komme med – tryk „Luk den ind“.",
+    refused: "Huset sagde nej.", gone: "Huset svarede ikke i tide. Spørg igen.", in: "Huset lukkede den ind.",
     choose_h: "Hvor skal Emkay tænke?", to_house: "Med huset", to_self: "Her på enheden", forget: "Glem huset",
     code_h: "Bekræft på enheden", code_p: "Enheden siger fire cifre højt. Kun den, der er i rummet, kan høre dem.",
     say: "Sig koden", go: "OK", cancel: "Fortryd",
-    doing_pair: "Forbind til huset på {0}.", doing_house: "Tænk med huset.", doing_self: "Tænk her på enheden.", doing_forget: "Glem huset, og tænk her.",
+    doing_ask: "Spørg huset på {0}, om „{1}“ må komme med.", doing_pair: "Forbind til huset på {0}.",
+    doing_house: "Tænk med huset.", doing_self: "Tænk her på enheden.", doing_forget: "Glem huset, og tænk her.",
     said: "Lyt – enheden siger koden nu.", done: "Færdig.",
   },
 };
@@ -112,7 +157,9 @@ const L = T[(navigator.language || "en").slice(0, 2)] || T.en;
 const t = (k, ...a) => (L[k] || T.en[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
 document.querySelectorAll("[data-t]").forEach(e => { e.textContent = t(e.dataset.t); });
 const $ = id => document.getElementById(id);
-let pending = null;    // {action, link?}
+let pending = null;     // what the code will confirm: {path, body, what}
+let chosen = null;      // the house found and picked
+let lastAsking = null;
 
 function msg(text, bad) { $("msg").textContent = text || ""; $("msg").className = bad ? "err" : "ok"; }
 
@@ -126,34 +173,76 @@ async function api(path, body) {
 
 async function refresh() {
   const s = await api("/api/status");
-  $("state").textContent = s.mode === "house"
-    ? `${t("house", s.house)} ${s.connected ? t("connected") : t("waiting")}` : t("self");
+  const withHouse = s.mode === "house";
+  $("state").textContent = withHouse ? `${t("house", s.house)} ${s.connected ? t("connected") : t("waiting")}` : t("self");
+  $("dot").className = "dot " + (withHouse ? (s.connected ? "on" : "wait") : "on");
+  $("device").textContent = t("device", s.device.name, s.device.model);
+  if (!$("name").value) $("name").value = s.device.name;
+  const a = s.asking;
+  const asking = a && a.state === "waiting";
+  $("waiting").hidden = !asking;
+  if (asking) {
+    $("waiting-text").textContent = t("waiting_text", `https://${a.host}`, a.name);
+    $("fp").textContent = a.fingerprint ? `SHA-256 ${a.fingerprint}` : "";
+  }
+  if (a && a.state !== (lastAsking && lastAsking.state)) {
+    if (a.state === "in") msg(t("in"));
+    if (a.state === "refused") msg(t("refused"), true);
+    if (a.state === "gone") msg(t("gone"), true);
+    if (a.state === "failed") msg(a.error, true);
+  }
+  lastAsking = a;
+  $("join").hidden = withHouse || asking;
   $("paired").hidden = !s.paired;
-  $("to-house").hidden = s.mode === "house";
-  $("to-self").hidden = s.mode !== "house";
+  $("to-house").hidden = withHouse;
+  $("to-self").hidden = !withHouse;
 }
 
-function ask(action, link, what) {
-  pending = { action, link };
+function confirmWith(path, body, what) {
+  pending = { path, body };
   $("doing").textContent = what;
   $("confirm").hidden = false;
   $("digits").value = "";
   msg("");
+  $("confirm").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
+$("find").onclick = async () => {
+  $("find").disabled = true; $("finding").hidden = false; $("none").hidden = true;
+  $("houses").replaceChildren(); $("chosen").hidden = true; chosen = null;
+  try {
+    const { houses } = await api("/api/find");
+    $("none").hidden = houses.length > 0;
+    $("houses").replaceChildren(...houses.map(h => {
+      const b = document.createElement("button");
+      b.disabled = !h.ready;
+      b.innerHTML = `<span></span><span class="note"></span>`;
+      b.firstChild.textContent = t("house_btn", h.host);
+      b.lastChild.textContent = h.ready ? "›" : t("not_ready");
+      b.onclick = () => {
+        chosen = h;
+        [...$("houses").children].forEach(x => x.classList.toggle("chosen", x === b));
+        $("chosen").hidden = false;
+        confirmWith("/api/ask", () => ({ host: h.host, name: $("name").value.trim() }),
+                    t("doing_ask", h.host, $("name").value.trim()));
+      };
+      return b;
+    }));
+    if (houses.filter(h => h.ready).length === 1) $("houses").querySelector("button:not(:disabled)").click();
+  } catch (e) { msg(e.message, true); }
+  $("find").disabled = false; $("finding").hidden = true;
+};
+$("name").oninput = () => { if (chosen && pending) $("doing").textContent = t("doing_ask", chosen.host, $("name").value.trim()); };
 $("check").onclick = async () => {
   try {
     const c = await api("/api/check", { link: $("link").value });
-    $("host").textContent = c.host;
-    $("fpbox").hidden = !c.fingerprint;
-    $("fp").textContent = c.fingerprint || "";
-    $("checked").hidden = false;
-    ask("pair", $("link").value, t("doing_pair", c.host));
+    confirmWith("/api/do", { action: "pair", link: $("link").value },
+                t("doing_pair", c.host) + (c.fingerprint ? ` (SHA-256 ${c.fingerprint.slice(0, 23)}…)` : ""));
   } catch (e) { msg(e.message, true); }
 };
-$("to-house").onclick = () => ask("house", null, t("doing_house"));
-$("to-self").onclick = () => ask("self", null, t("doing_self"));
-$("forget").onclick = () => ask("forget", null, t("doing_forget"));
+$("to-house").onclick = () => confirmWith("/api/do", { action: "house" }, t("doing_house"));
+$("to-self").onclick = () => confirmWith("/api/do", { action: "self" }, t("doing_self"));
+$("forget").onclick = () => confirmWith("/api/do", { action: "forget" }, t("doing_forget"));
 $("cancel").onclick = () => { pending = null; $("confirm").hidden = true; msg(""); };
 $("say").onclick = async () => {
   try { await api("/api/code", {}); msg(t("said")); $("digits").focus(); } catch (e) { msg(e.message, true); }
@@ -162,18 +251,20 @@ $("go").onclick = async () => {
   if (!pending) return;
   $("go").disabled = true;
   try {
-    await api("/api/do", { ...pending, digits: $("digits").value });
+    const body = typeof pending.body === "function" ? pending.body() : pending.body;
+    await api(pending.path, { ...body, digits: $("digits").value });
     pending = null;
     $("confirm").hidden = true;
-    $("checked").hidden = true;
     $("link").value = "";
+    $("houses").replaceChildren(); $("chosen").hidden = true;
     msg(t("done"));
     await refresh();
   } catch (e) { msg(e.message, true); }
   $("go").disabled = false;
 };
+$("digits").onkeydown = e => { if (e.key === "Enter") $("go").click(); };
 refresh();
-setInterval(refresh, 5000);
+setInterval(refresh, 3000);
 </script>
 </body>
 </html>
