@@ -1,0 +1,12 @@
+# The bus messages this repo sends and hears – read by the Emkay technical manual
+# (emkay.ai/technical-manual), format: github.com/emkay-voice/design/blob/main/guide/bus.md
+
+emits:
+  mycroft.ready:
+    when: 'on the device''s local bus, as a satellite of the house: tells the device''s services it is ready'
+  mycroft.skills.initialized:
+    when: 'on the device''s local bus, as a satellite of the house: tells the device''s services that skills are
+      there (the house has them)'
+  speak:
+    when: says a line
+    data: '{lang, utterance}'
