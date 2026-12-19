@@ -1,11 +1,14 @@
-# The face's files (ovos-gui-web), for the screen's browser only.
+# The screen's own server, for the screen's browser only (127.0.0.1:8099):
+# the face (ovos-gui-web) and the start screen, Emkay itself when the image
+# has it, what the device is (/emkay-device.json), and where Emkay thinks
+# (/think/) and the control panel (/panel/) on the same origin (screen_server.py).
 [Unit]
-Description=Emkay – the screen's files
+Description=Emkay – the screen's server
 
 [Service]
 User=emkay
 Group=emkay
-ExecStart=/usr/bin/python3 -m http.server 8099 --bind 127.0.0.1 --directory /usr/share/emkay/screen
+ExecStart=/usr/bin/python3 /usr/local/lib/emkay/screen_server.py
 Restart=on-failure
 
 [Install]
