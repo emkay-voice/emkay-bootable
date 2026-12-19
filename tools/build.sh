@@ -80,6 +80,8 @@ echo "$HEY_EMKAY_SHA256  $B/hey_emkay_v0.1.onnx" | sha256sum -c -
 # Linux Voice Assistant, for Emkay with Home Assistant (Emkay Assist)
 fetch "$LVA_REPO" "$LVA_REF" "$B/lva"
 rm -rf "$B/lva/.git"
+fetch "$GUI_TUI_REPO" "$GUI_TUI_REF" "$B/gui-tui"
+rm -rf "$B/gui-tui/.git"
 fetch "$GUI_WEB_REPO" "$GUI_WEB_REF" "$WORK/gui-web.src"
 (cd "$WORK/gui-web.src" && npm ci --no-audit --no-fund && npm run build)
 cp -a "$WORK/gui-web.src/dist" "$B/screen"

@@ -1,0 +1,22 @@
+# Emkay's face on the network, for a device with no screen connected (a Pi
+# on its own): http://emkay-NNNN.local:8090 from a phone or a PC. It lets
+# through only what a face needs – what OpenVoiceOS shows and says, a tap to
+# listen, a page's buttons – never the core bus itself (face_web.py). With a
+# screen, the face is on the screen (emkay-screen) and this doesn't start.
+[Unit]
+Description=Emkay – the face on the network (no screen)
+After=network-online.target emkay-name.service
+
+[Service]
+ExecCondition=/bin/sh -c '! /usr/local/bin/emkay-display'
+ExecCondition=/usr/local/bin/emkay-house is-not ha
+User=emkay
+Group=emkay
+Environment=HOME=/home/emkay
+WorkingDirectory=/home/emkay
+ExecStart=/usr/bin/python3 /usr/local/lib/emkay/face_web.py 8090
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

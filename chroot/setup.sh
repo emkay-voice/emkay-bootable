@@ -255,7 +255,8 @@ echo "LVA: $(grep -c . $HOME_DIR/.config/emkay-assist/lva-packages.txt) packages
 
 step "OpenVoiceOS with Emkay's skills"
 cp $B/main.txt $B/nodeps.txt /tmp/
-chown $USER_NAME: /tmp/main.txt /tmp/nodeps.txt
+cp -a $B/gui-tui /tmp/gui-tui
+chown -R $USER_NAME: /tmp/main.txt /tmp/nodeps.txt /tmp/gui-tui
 mkdir -p $HOME_DIR/.config/mycroft $HOME_DIR/.venvs $HOME_DIR/Music
 chown -R $USER_NAME: $HOME_DIR
 runuser -u $USER_NAME -- bash -euo pipefail <<EOF
@@ -267,6 +268,9 @@ $VENV/bin/pip install -q -U pip wheel
 # different, much older versions)
 $VENV/bin/pip install --pre --progress-bar off -r /tmp/main.txt
 $VENV/bin/pip install --pre --progress-bar off --no-deps -r /tmp/nodeps.txt
+# Emkay's face in a terminal (emkay-face): only websockets, which is there
+$VENV/bin/pip install --progress-bar off --no-deps /tmp/gui-tui
+$VENV/bin/python -c "import websockets, ovos_gui_tui.legacy"
 $VENV/bin/pip freeze > $HOME_DIR/.venvs/ovos-packages.txt
 EOF
 echo "$(grep -c . $HOME_DIR/.venvs/ovos-packages.txt) packages installed"
@@ -331,7 +335,7 @@ if [ "$KIND" = mark2 ]; then systemctl enable emkay-board.service emkay-assist-b
 systemctl enable ovos-phal-admin.service \
 	emkay-panel.service emkay-screen-files.service emkay-screen.service \
 	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service emkay-ssh.service emkay-memory.service \
-	emkay-house-page.service \
+	emkay-house-page.service emkay-face-web.service \
 	emkay-assist-panel.service emkay-assist-ssh.path emkay-mode.path \
 	emkay-extras.service
 # the data partition and the A/B updates (emkay-data, emkay-update)

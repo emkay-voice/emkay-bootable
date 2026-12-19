@@ -91,6 +91,14 @@ if [ "$ok" = 1 ]; then
 	log "control panel: HTTP $code"
 	case "$code" in 2*|3*|401) ;; *) ok=0 ;; esac
 	curl -fsS http://127.0.0.1:8099/ | grep -qi '<html' && log "screen files: ok" || { log "screen files missing"; ok=0; }
+	# no screen in a container: the face is on the network (emkay-face-web), and in a terminal (emkay-face)
+	code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/)
+	if [ "$code" = 302 ] && curl -fsS http://127.0.0.1:8090/index.html | grep -qi '<html'; then
+		log "the face on the network (8090): ok"
+	else
+		log "the face on the network (8090): HTTP $code"; ok=0
+	fi
+	in_it /home/emkay/.venvs/ovos/bin/ovos-gui-tui --version | grep -q ovos-gui-tui && log "emkay-face (ovos-gui-tui): ok" || { log "ovos-gui-tui missing"; ok=0; }
 	# where Emkay thinks (emkay-house, #10): here, with ovos-core, until it is paired
 	for _ in $(seq 12); do where=$(curl -fsS http://127.0.0.1:8080/api/status 2>/dev/null) && break; sleep 5; done
 	case "$where" in
@@ -250,9 +258,6 @@ fi
 
 log "skills loaded: $(in_it bash -c 'journalctl -b _SYSTEMD_USER_UNIT=ovos-core.service -o cat --no-pager | grep -c "loaded successfully"' | tr -d '\r')"
 
-machinectl poweroff "$NAME" 2>/dev/null || kill $NSPAWN
-for _ in $(seq 60); do kill -0 $NSPAWN 2>/dev/null || break; sleep 1; done
-kill -9 $NSPAWN 2>/dev/null || true
 # Emkay with Home Assistant (#7, #10): the same image, Linux Voice Assistant
 # instead of OpenVoiceOS – switched to and back again, as the page does
 listening() { [ -n "$(ss -Hltn "sport = :$1" 2>/dev/null)" ]; }
@@ -287,6 +292,10 @@ if [ "$ok" = 1 ]; then
 	[ "$state" != active ] && log "Linux Voice Assistant stands aside ($state)" || { log "lva still runs"; ok=0; }
 fi
 
+# the container stops here, after the switch to Home Assistant and back
+machinectl poweroff "$NAME" 2>/dev/null || kill $NSPAWN
+for _ in $(seq 60); do kill -0 $NSPAWN 2>/dev/null || break; sleep 1; done
+kill -9 $NSPAWN 2>/dev/null || true
 if [ "$ok" = 1 ]; then log "Emkay came up"; exit 0; fi
 log "Emkay did not come up"; tail -50 /tmp/emkay-test-console.log
 exit 1

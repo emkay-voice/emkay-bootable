@@ -1,0 +1,12 @@
+#!/bin/sh
+# Emkay's face in this terminal: ovos-gui-tui, over ssh or on a console.
+# Space to talk, type to say something, s for the settings, q to quit.
+# The device's ovos-gui is 1.5, so the screen reaches it the legacy way
+# (--legacy), as Emkay's face in the browser does. The control panel's pages
+# under s come from this device's panel (port 80).
+if /usr/local/bin/emkay-house is ha 2>/dev/null; then
+	echo "Emkay thinks with Home Assistant now: OpenVoiceOS isn't running, so there is no face here."
+	echo "Its face is on the screen and in Home Assistant."
+	exit 1
+fi
+exec /home/emkay/.venvs/ovos/bin/ovos-gui-tui --legacy --panel http://127.0.0.1/ "$@"

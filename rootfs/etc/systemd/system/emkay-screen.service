@@ -10,6 +10,9 @@ Conflicts=getty@tty1.service
 ConditionVirtualization=!container
 
 [Service]
+# no screen connected (a Pi on its own): no browser for nobody – the face is
+# on the network instead (emkay-face-web)
+ExecCondition=/usr/local/bin/emkay-display
 User=emkay
 Group=emkay
 PAMName=emkay-screen

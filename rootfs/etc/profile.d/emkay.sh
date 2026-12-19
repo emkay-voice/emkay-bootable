@@ -24,6 +24,9 @@ if [ -t 1 ] && [ -z "${EMKAY_WELCOMED:-}" ] && case $- in *i*) true ;; *) false 
 	_where=here; HOME=/home/emkay /usr/local/bin/emkay-house is house && _where="with the house"
 	printf '  %sThinks%s         %s  ·  http://%s.local:8080  ·  emkay-house\n' "$_d" "$_o" "$_where" "$_name"
 	printf '  %sEmkay%s          emkay %s(its terminal: ologs, xray, skills, the bus …)%s\n' "$_d" "$_o" "$_d" "$_o"
+	printf '  %sFace%s           emkay-face %s(here, in this terminal)%s' "$_d" "$_o" "$_d" "$_o"
+	/usr/local/bin/emkay-display || printf '  ·  http://%s.local:8090' "$_name"
+	printf '\n'
 	printf '  %sOpenVoiceOS%s    ovos-status · ovos-restart · ologs · ovos-tui\n\n' "$_d" "$_o"
 	unset _a _d _b _o _name _ip _ver _where
 fi

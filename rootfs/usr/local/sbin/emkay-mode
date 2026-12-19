@@ -6,7 +6,7 @@
 # others stopped. emkay's own services switch themselves (emkay-house).
 # Run by emkay-mode.path.
 echo "Emkay thinks: $(/usr/local/bin/emkay-house mode)"
-for u in emkay-panel emkay-assist-panel ovos-phal-admin emkay-assist-board emkay-screen; do
+for u in emkay-panel emkay-assist-panel ovos-phal-admin emkay-assist-board emkay-screen emkay-face-web; do
 	systemctl is-enabled -q "$u.service" 2>/dev/null || continue
 	systemctl restart --no-block "$u.service"
 done

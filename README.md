@@ -224,6 +224,24 @@ And Emkay's terminal: type **`emkay`** – the same terminal as in Emkay in a
 browser and on Emkay Home ([emkay-terminal](https://github.com/emkay-voice/terminal)):
 `ologs`, `xray`, the skills, the bus.
 
+And Emkay's face, right there in the terminal: type **`emkay-face`**
+([ovos-gui-tui](https://github.com/emkay-voice/ovos-gui-tui)). It listens,
+thinks and talks as on the screen, with what it says in a speech bubble and
+skills' pages as text. Space to talk, type to say something, `s` for the
+settings and the control panel's pages, `q` to quit.
+
+## Without a screen
+
+A Raspberry Pi with no screen connected doesn't start a browser for a screen
+nobody sees: it saves the memory, and Emkay's face is on the network instead,
+at **http://emkay-NNNN.local:8090** – open it on a phone or a PC. It is the
+same face as on a screen, and only a face: it shows what Emkay shows and
+says, a tap makes it listen, a skill's buttons work, and nothing else reaches
+OpenVoiceOS from it. Settings stay in the control panel. Anyone on your
+network can open the face and see what is said to Emkay and what it answers,
+as anyone in the room could see its screen. Connect a screen and start again,
+and the face is on the screen.
+
 ## What's inside
 
 Raspberry Pi OS Lite (64-bit), with:
