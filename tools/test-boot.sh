@@ -6,6 +6,8 @@
 #   - the control panel answers (80)
 #   - the screen's files are served (8099)
 #   - the page for where Emkay thinks answers (8080), and Emkay thinks here
+#   - with Home Assistant (emkay-house ha): Linux Voice Assistant (6053, 6055)
+#     and Emkay Assist's page come up and OpenVoiceOS stands aside – and back
 # The hardware services (listener, screen, board, start screen) do not start
 # in a container: there is no microphone and no screen
 # (ConditionVirtualization). OVOS runs as emkay's user services, so the
@@ -32,6 +34,19 @@ done_overlay() {
 	rm -rf "$SCRATCH"
 }
 trap done_overlay EXIT
+
+# a microphone and a speaker for the container, for Linux Voice Assistant
+# (Emkay with Home Assistant): PipeWire's null nodes, in the overlay only
+mkdir -p "$ROOT/home/emkay/.config/pipewire/pipewire.conf.d"
+cat > "$ROOT/home/emkay/.config/pipewire/pipewire.conf.d/90-test-mic.conf" <<'MIC'
+context.objects = [
+  { factory = adapter args = { factory.name = support.null-audio-sink node.name = "test-mic"
+      media.class = Audio/Source/Virtual audio.position = [ MONO ] } }
+  { factory = adapter args = { factory.name = support.null-audio-sink node.name = "test-speaker"
+      media.class = Audio/Sink audio.position = [ FL FR ] } }
+]
+MIC
+chown -R 1000:1000 "$ROOT/home/emkay/.config/pipewire"
 
 # what a container has no use for, or cannot do: the boot partition (no
 # disk), growing the file system, cloud-init's first boot
@@ -238,6 +253,40 @@ log "skills loaded: $(in_it bash -c 'journalctl -b _SYSTEMD_USER_UNIT=ovos-core.
 machinectl poweroff "$NAME" 2>/dev/null || kill $NSPAWN
 for _ in $(seq 60); do kill -0 $NSPAWN 2>/dev/null || break; sleep 1; done
 kill -9 $NSPAWN 2>/dev/null || true
+# Emkay with Home Assistant (#7, #10): the same image, Linux Voice Assistant
+# instead of OpenVoiceOS – switched to and back again, as the page does
+listening() { [ -n "$(ss -Hltn "sport = :$1" 2>/dev/null)" ]; }
+if [ "$ok" = 1 ]; then
+	log "with Home Assistant (emkay-house ha):"
+	as_emkay /usr/local/bin/emkay-house ha > /dev/null 2>&1
+	for p in 6053 6055; do
+		for _ in $(seq 60); do listening "$p" && break; sleep 3; done
+		listening "$p" && log "port $p answers" || { log "port $p did not open"; ok=0; }
+	done
+	for _ in $(seq 40); do curl -fsS http://127.0.0.1/status 2>/dev/null | grep -q logged_in && break; sleep 3; done
+	curl -fsS http://127.0.0.1/status 2>/dev/null | grep -q logged_in \
+		&& log "Emkay Assist's page: ok" || { log "Emkay Assist's page did not answer"; ok=0; }
+	state=$(as_emkay systemctl --user is-active ovos-core.service 2>/dev/null | tr -d '\r')
+	[ "$state" != active ] && log "OpenVoiceOS stands aside (ovos-core: $state)" || { log "ovos-core still runs"; ok=0; }
+	state=$(as_emkay systemctl --user is-active lva.service 2>/dev/null | tr -d '\r')
+	log "lva: $state"
+	echo "----- lva"
+	in_it journalctl -b _SYSTEMD_USER_UNIT=lva.service --no-pager -n 25 -o cat || true
+	echo "----- emkay-assist-panel"
+	in_it journalctl -b -u emkay-assist-panel --no-pager -n 15 -o cat || true
+	log "back to here (emkay-house self):"
+	as_emkay /usr/local/bin/emkay-house self > /dev/null 2>&1
+	sleep 5
+	in_it /usr/local/bin/emkay-wait-ready 600 | grep -q "Emkay is ready" \
+		&& log "skills loaded again" || { log "skills did not come back"; ok=0; }
+	for _ in $(seq 40); do curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/ | grep -q 200 && break; sleep 3; done
+	code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/)
+	log "control panel again: HTTP $code"
+	[ "$code" = 200 ] || ok=0
+	state=$(as_emkay systemctl --user is-active lva.service 2>/dev/null | tr -d '\r')
+	[ "$state" != active ] && log "Linux Voice Assistant stands aside ($state)" || { log "lva still runs"; ok=0; }
+fi
+
 if [ "$ok" = 1 ]; then log "Emkay came up"; exit 0; fi
 log "Emkay did not come up"; tail -50 /tmp/emkay-test-console.log
 exit 1
