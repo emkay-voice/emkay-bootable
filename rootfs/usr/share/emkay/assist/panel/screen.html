@@ -30,9 +30,9 @@
 <script type="module">
 const TEXTS = {
   en: { h: "Connect me to Home Assistant", p1: "Scan the code with your phone, or open <b>{0}</b>, and log in to Home Assistant there.",
-        p2: "Home Assistant finds me by itself under ESPHome – press Configure, and I'm its voice." },
+        p2: "Home Assistant finds me by itself under ESPHome – press Configure and allow me Home Assistant actions, and I'm its voice." },
   da: { h: "Forbind mig med Home Assistant", p1: "Scan koden med din telefon, eller åbn <b>{0}</b>, og log ind i Home Assistant dér.",
-        p2: "Home Assistant finder mig selv under ESPHome – tryk Konfigurer, så er jeg dets stemme." },
+        p2: "Home Assistant finder mig selv under ESPHome – tryk Konfigurer, og tillad mig Home Assistant-handlinger, så er jeg dets stemme." },
 };
 const T = TEXTS[(navigator.language || "en").slice(0, 2)] || TEXTS.en;
 const $ = (id) => document.getElementById(id);

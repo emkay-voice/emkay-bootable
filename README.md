@@ -153,8 +153,13 @@ so if the house is away. Not from the house yet: the skills' own screens
 No OpenVoiceOS runs then: Home Assistant's
 [Linux Voice Assistant](https://github.com/OHF-Voice/linux-voice-assistant)
 does, the ESPHome protocol a Voice PE speaks. Home Assistant finds it by
-itself (*Settings → Devices*: add the discovered device); the wake word, the
-pipeline and the volume are set there. Emkay Assist's page on
+itself (*Settings → Devices*: add the discovered device), and in the ESPHome
+entry's options **allow the device to perform Home Assistant actions** – until
+then Home Assistant shows a repair and never sends its voice pipeline to the
+device. The wake word, the pipeline and the volume are set there. A Mark II
+that was in Home Assistant before (mark2-assist, a Voice PE image) has the same
+MAC address, so Home Assistant gives it its old entity ids back; rename them in
+the device's page if you like. Emkay Assist's page on
 **http://emkay-NNNN.local** logs the screen in to Home Assistant from your
 phone (Home Assistant's own login) and picks the dashboard. The screen shows
 Emkay's face, as with the house; the ▦ corner or a swipe up shows the
