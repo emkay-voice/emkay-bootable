@@ -156,8 +156,10 @@ does, the ESPHome protocol a Voice PE speaks. Home Assistant finds it by
 itself (*Settings → Devices*: add the discovered device); the wake word, the
 pipeline and the volume are set there. Emkay Assist's page on
 **http://emkay-NNNN.local** logs the screen in to Home Assistant from your
-phone (Home Assistant's own login) and picks the dashboard; Emkay's face
-slides over it when you speak, and the Mark II's buttons and ring follow.
+phone (Home Assistant's own login) and picks the dashboard. The screen shows
+Emkay's face, as with the house; the ▦ corner or a swipe up shows the
+dashboard, and the face comes back when you speak or after two minutes
+without a touch. The Mark II's buttons and ring follow Assist.
 
 In a terminal: `emkay-house mode`, `emkay-house find`, `emkay-house pair
 LINK`, `emkay-house self | house | ha`, `emkay-house forget`.

@@ -63,7 +63,7 @@ if (!(await check())) {
   $("p1").innerHTML = T.p1.replace("{0}", page + ip);
   $("p2").textContent = T.p2;
   $("qr").src = "/qr.svg?text=" + encodeURIComponent(st && st.ips && st.ips[0] ? `http://${st.ips[0]}/` : page);
-  import("/assist-face.js").then((m) => m.assistFace(document.body, { hide: false })).catch(() => {});
+  import("/assist-face.js").then((m) => m.assistFace(document.body)).catch(() => {});
   setInterval(check, 3000);
 }
 </script>

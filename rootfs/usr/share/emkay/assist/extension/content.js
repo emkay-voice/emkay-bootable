@@ -33,7 +33,7 @@
     }
     const mount = () => {
       import(chrome.runtime.getURL("face.js"))
-        .then((m) => m.assistFace(document.body, { hide: true }))
+        .then((m) => m.assistFace(document.body, { dashboard: true }))
         .catch((e) => console.warn("Emkay Assist: no face", e));
     };
     if (document.body) mount();
