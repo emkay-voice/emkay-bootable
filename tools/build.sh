@@ -112,7 +112,9 @@ cp -a "$MNT/etc/resolv.conf" "$WORK/resolv.conf.image" 2>/dev/null || true
 rm -f "$MNT/etc/resolv.conf"; cp /etc/resolv.conf "$MNT/etc/resolv.conf"
 # no service starts while packages are installed
 printf '#!/bin/sh\nexit 101\n' > "$MNT/usr/sbin/policy-rc.d"; chmod 755 "$MNT/usr/sbin/policy-rc.d"
-cp -a "$HERE/rootfs/." "$MNT/"
+# root owns what rootfs/ brings, not the build machine's user (setup.sh gives
+# emkay its own home afterwards)
+cp -a --no-preserve=ownership "$HERE/rootfs/." "$MNT/"
 rm -rf "$MNT/tmp/emkay-build"; cp -a "$B" "$MNT/tmp/emkay-build"
 chroot "$MNT" env EMKAY_BOOTABLE_VERSION="$VERSION" EMKAY_KIND="$KIND" EMKAY_BUILD="$EMKAY_BUILD" /bin/bash /tmp/emkay-build/setup.sh
 rm -rf "$MNT/tmp/emkay-build" "$MNT/usr/sbin/policy-rc.d"
@@ -140,6 +142,9 @@ for f in "$MNT"/etc/ssh/ssh_host_*_key "$MNT/var/lib/emkay/name" "$MNT/var/lib/e
 	[ -e "$f" ] && { echo "left from a start: ${f#$MNT}"; bad=1; }
 done
 [ "$(cat "$MNT/etc/hostname")" = emkay ] || { echo "hostname is not emkay: $(cat "$MNT/etc/hostname")"; bad=1; }
+# every file belongs to someone the image knows (not the build machine's user)
+strays=$(chroot "$MNT" find / -xdev \( -nouser -o -nogroup \) -not -path "/proc/*" 2>/dev/null | head -5)
+[ -z "$strays" ] || { echo "owned by no one in the image:"; echo "$strays"; bad=1; }
 [ "$bad" = 0 ] || exit 1
 
 step "Side A of an A/B stick"
