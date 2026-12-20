@@ -115,7 +115,7 @@ printf '#!/bin/sh\nexit 101\n' > "$MNT/usr/sbin/policy-rc.d"; chmod 755 "$MNT/us
 # root owns what rootfs/ brings, not the build machine's user (setup.sh gives
 # emkay its own home afterwards)
 cp -a --no-preserve=ownership "$HERE/rootfs/." "$MNT/"
-rm -rf "$MNT/tmp/emkay-build"; cp -a "$B" "$MNT/tmp/emkay-build"
+rm -rf "$MNT/tmp/emkay-build"; cp -a --no-preserve=ownership "$B" "$MNT/tmp/emkay-build"
 chroot "$MNT" env EMKAY_BOOTABLE_VERSION="$VERSION" EMKAY_KIND="$KIND" EMKAY_BUILD="$EMKAY_BUILD" /bin/bash /tmp/emkay-build/setup.sh
 rm -rf "$MNT/tmp/emkay-build" "$MNT/usr/sbin/policy-rc.d"
 rm -f "$MNT/etc/resolv.conf"
