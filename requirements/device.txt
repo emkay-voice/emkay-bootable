@@ -28,6 +28,8 @@ emkay-terminal[xray]
 # Home thinks – the same HiveMind client as hivemind-voice-sat (Noise, as
 # the house's hivemind-core 5)
 hivemind-bus-client==1.3.1a1
+# … what goes up to the house, heard under its old and its ovos.* name, once
+ovos-bus-names>=0.1.0a1
 # "what's your IP address?" – one way to find the device on the network (left
 # out of Emkay in a browser, where it has none of its own)
 ovos-skill-ip

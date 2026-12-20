@@ -61,6 +61,8 @@ STATE = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "emkay-house.json"  
 #: What goes up to the house – what Emkay Home lets a paired Emkay send
 #: (emkay-home emkay_home/hive.py ALLOWED). Replies to the house's own
 #: questions go up by themselves (hivemind-bus-client's slave protocol).
+#: Heard under the old name and the ovos.* one (an alpha bus sends both), once,
+#: and sent up under the old one, which every house hears (ovos-bus-names).
 UP = ["recognizer_loop:utterance", "recognizer_loop:record_begin", "recognizer_loop:record_end",
       "recognizer_loop:audio_output_start", "recognizer_loop:audio_output_end"]
 
@@ -475,6 +477,7 @@ def _write_state(**kw):
 
 def run_bridge():
     from ovos_bus_client import Message, MessageBusClient
+    from ovos_bus_names import legacy, on_both
     from hivemind_bus_client.client import HiveMessageBusClient
     from hivemind_bus_client.identity import NodeIdentity
     from hivemind_bus_client.message import HiveMessage, HiveMessageType
@@ -542,17 +545,18 @@ def run_bridge():
     _write_state(connected=False, host=li["host"])
 
     def up(m):
+        msg_type = legacy(m.msg_type)
         proto = getattr(hm, "protocol", None)
         dest = m.context.get("destination")
         dest = dest if isinstance(dest, list) else [dest]
         if proto is not None and getattr(proto, "node_id", None) in dest:
             return      # a reply to the house: its protocol sends it already
         if not hm.connected_event.is_set() or not hm.handshake_event.is_set():
-            if m.msg_type == "recognizer_loop:utterance":
+            if msg_type == "recognizer_loop:utterance":
                 local.emit(Message("speak", {"utterance": say("unreachable", lang), "lang": lang}))
             return
         ctx = {}
-        if m.msg_type == "recognizer_loop:utterance":
+        if msg_type == "recognizer_loop:utterance":
             # the session the house last gave back (active skills, a skill
             # waiting for an answer), with this device's site and the
             # language it heard – as Emkay in a browser sends it
@@ -565,14 +569,14 @@ def run_bridge():
                         lang=m.data.get("lang") or lang)
             ctx["session"] = sess
         try:
-            hm.emit(HiveMessage(HiveMessageType.BUS, Message(m.msg_type, m.data, ctx)))
+            hm.emit(HiveMessage(HiveMessageType.BUS, Message(msg_type, m.data, ctx)))
         except (ValueError, RuntimeError) as e:
-            print(f"could not send {m.msg_type} to the house: {e}", file=sys.stderr)
-            if m.msg_type == "recognizer_loop:utterance":
+            print(f"could not send {msg_type} to the house: {e}", file=sys.stderr)
+            if msg_type == "recognizer_loop:utterance":
                 local.emit(Message("speak", {"utterance": say("unreachable", lang), "lang": lang}))
 
     for t in UP:
-        local.on(t, up)
+        on_both(local, t, up)
 
     def watch():
         was = None
