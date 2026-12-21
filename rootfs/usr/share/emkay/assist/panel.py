@@ -9,6 +9,8 @@ does what Emkay Assist needs, from a phone on the same network:
   /auth/callback    Home Assistant's login comes back here (?code, ?state)
   POST /logout      forget the login
   POST /dashboard   {"path"}: which dashboard the screen shows, e.g. /lovelace/0
+  POST /screen      {"screen": "face" | "dashboard"}: what the screen shows when
+                    nobody talks (the face, or the dashboard with the face over it)
   POST /ssh         {"on": bool}: ssh on or off (emkay-assist-ssh does it)
   /screen           for the device's own screen: Home Assistant once logged
                     in, until then the face and a QR code for this page
@@ -38,7 +40,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 CONF = Path.home() / ".config" / "emkay-assist"
-HA = CONF / "ha.json"              # {"url", "dashboard", "tokens": {...}}
+HA = CONF / "ha.json"              # {"url", "dashboard", "screen", "tokens": {...}}
 SSH_WANTED = Path("/run/emkay-assist/ssh")
 PENDING = {}                       # state -> {"url", "client_id", "redirect", "t"}
 LOCK = threading.Lock()
@@ -143,6 +145,7 @@ def status():
         "ha": d.get("url", ""),
         "logged_in": bool(t.get("refresh_token")),
         "dashboard": d.get("dashboard", ""),
+        "screen": d.get("screen", "face"),
         # looked for only while there is no login (it takes a moment)
         "discovered": [] if t.get("refresh_token") else discovered(),
         "ssh": ssh_on(),
@@ -278,6 +281,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(403, {"error": "only on the device"})
             d = load()
             return self.send(200, {"url": d.get("url", ""), "dashboard": d.get("dashboard", ""),
+                                   "screen": d.get("screen", "face"),
                                    "tokens": d.get("tokens")})
         if path == "/auth/callback":
             return self.callback(q)
@@ -319,7 +323,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 PENDING[state] = {"url": url, "client_id": client_id, "t": now}
             d = load()
             if d.get("url") != url:
-                d = {"url": url, "dashboard": d.get("dashboard", "")}
+                d = {"url": url, "dashboard": d.get("dashboard", ""), "screen": d.get("screen", "face")}
                 save(d)
             auth = url + "/auth/authorize?" + urllib.parse.urlencode({
                 "response_type": "code", "client_id": client_id,
@@ -336,6 +340,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 p = "/" + p
             d = load()
             d["dashboard"] = p
+            save(d)
+            return self.send(200, {"ok": True})
+        if path == "/screen":
+            if b.get("screen") not in ("face", "dashboard"):
+                return self.send(400, {"error": "face or dashboard"})
+            d = load()
+            d["screen"] = b["screen"]
             save(d)
             return self.send(200, {"ok": True})
         if path == "/ssh":

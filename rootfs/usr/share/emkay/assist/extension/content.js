@@ -33,10 +33,16 @@
     }
     const mount = () => {
       import(chrome.runtime.getURL("face.js"))
-        .then((m) => m.assistFace(document.body, { dashboard: true }))
+        .then((m) => m.assistFace(document.body, { dashboard: true, screen: s.screen || "face" }))
         .catch((e) => console.warn("Emkay Assist: no face", e));
     };
     if (document.body) mount();
     else document.addEventListener("DOMContentLoaded", mount, { once: true });
+    // the screen chosen on the phone: shown here within a few seconds
+    setInterval(() => {
+      chrome.runtime.sendMessage({ type: "session" }, (now) => {
+        if (!chrome.runtime.lastError && now && (now.screen || "face") !== (s.screen || "face")) location.reload();
+      });
+    }, 15000);
   });
 })();

@@ -11,6 +11,10 @@ const TEXTS = {
     login: "Log in to Home Assistant",
     loginWhy: "Home Assistant's own login opens here on your phone, so you never type on Emkay's screen. A user of its own for the screen (not an admin) is a good idea. The login is listed in that user's profile in Home Assistant, under refresh tokens, where you can take it back.",
     logout: "Log out on this device",
+    screen: "The screen",
+    screenWhy: "What the screen shows when nobody talks. Either way Emkay's face comes when you speak, with what you said and the answer as speech bubbles.",
+    screenFace: "Emkay's face – the dashboard a swipe up away",
+    screenDash: "The dashboard – the face comes when you speak",
     dash: "The dashboard",
     dashWhy: "Which of Home Assistant's dashboards the screen shows – its path, e.g. /lovelace/0 or /dashboard-kitchen. Empty: Home Assistant's own first page.",
     save: "Save",
@@ -33,6 +37,10 @@ const TEXTS = {
     login: "Log ind i Home Assistant",
     loginWhy: "Home Assistants eget login åbner her på din telefon, så du aldrig skal skrive på Emkays skærm. En bruger alene til skærmen (ikke administrator) er en god idé. Loginnet står i brugerens profil i Home Assistant under refresh tokens, hvor du kan trække det tilbage.",
     logout: "Log ud på denne enhed",
+    screen: "Skærmen",
+    screenWhy: "Hvad skærmen viser, når ingen taler. Uanset valget kommer Emkays ansigt, når du taler, med det, du sagde, og svaret som talebobler.",
+    screenFace: "Emkays ansigt – dashboardet er et stryg op væk",
+    screenDash: "Dashboardet – ansigtet kommer, når du taler",
     dash: "Dashboardet",
     dashWhy: "Hvilket af Home Assistants dashboards skærmen viser – dets sti, fx /lovelace/0 eller /dashboard-koekken. Tomt: Home Assistants egen forside.",
     save: "Gem",
@@ -76,6 +84,9 @@ function show(s) {
       found.append(b);
     }
   }
+  for (const [id, v] of [["screenFace", "face"], ["screenDash", "dashboard"]]) {
+    $(id).textContent = ((s.screen || "face") === v ? "● " : "○ ") + T[id];
+  }
   if (document.activeElement !== $("dashPath")) $("dashPath").value = s.dashboard || "";
   $("sshState").textContent = s.ssh ? T.sshOn.replace("{0}", s.name) : T.sshOff;
   $("ssh").textContent = s.ssh ? T.turnOff : T.turnOn;
@@ -93,6 +104,8 @@ $("login").onclick = async () => {
 };
 $("logout").onclick = async () => { await post("/logout"); refresh(); };
 $("dashSave").onclick = async () => { await post("/dashboard", { path: $("dashPath").value }); refresh(); };
+$("screenFace").onclick = async () => { await post("/screen", { screen: "face" }); refresh(); };
+$("screenDash").onclick = async () => { await post("/screen", { screen: "dashboard" }); refresh(); };
 $("ssh").onclick = async () => { await post("/ssh", { on: !S.ssh }); setTimeout(refresh, 1500); };
 
 refresh();

@@ -164,10 +164,14 @@ that was in Home Assistant before (mark2-assist, a Voice PE image) has the same
 MAC address, so Home Assistant gives it its old entity ids back; rename them in
 the device's page if you like. Emkay Assist's page on
 **http://emkay-NNNN.local** logs the screen in to Home Assistant from your
-phone (Home Assistant's own login) and picks the dashboard. The screen shows
-Emkay's face, as with the house; the ▦ corner or a swipe up shows the
-dashboard, and the face comes back when you speak or after two minutes
-without a touch. The Mark II's buttons and ring follow Assist.
+phone (Home Assistant's own login) and picks the dashboard, and what the screen
+shows when nobody talks: **Emkay's face** (the default, as with the house – the
+▦ corner or a swipe up shows the dashboard, and the face comes back when you
+speak or after two minutes without a touch) or **the dashboard** (the face comes
+over it when you speak, a timer rings or Home Assistant announces something).
+Either way what you said and the answer show as speech bubbles, and a ringing
+timer shows its name – a tap on the face stops it. The Mark II's buttons and
+ring follow Assist.
 
 In a terminal: `emkay-house mode`, `emkay-house find`, `emkay-house pair
 LINK`, `emkay-house self | house | ha`, `emkay-house forget`.
