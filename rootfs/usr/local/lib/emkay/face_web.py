@@ -28,6 +28,8 @@ from websockets.asyncio.server import serve
 from websockets.datastructures import Headers
 from websockets.http11 import Response
 
+import faceurl
+
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8090
 SCREEN = Path("/usr/share/emkay/screen")
 CORE, GUI = "ws://127.0.0.1:8181/core", "ws://127.0.0.1:{port}/gui"
@@ -60,7 +62,7 @@ def page(connection, request):
         # the face, reaching OpenVoiceOS through this server, the way the screen does
         host = request.headers.get("Host") or f"127.0.0.1:{PORT}"
         where = f"ws://{host}/core"
-        return Response(302, "Found", Headers([("Location", f"/index.html?legacy={where}&face=emkay")]), b"")
+        return Response(302, "Found", Headers([("Location", f"/index.html?legacy={where}&{faceurl.params()}")]), b"")
     target = (SCREEN / path.lstrip("/")).resolve()
     if not str(target).startswith(str(SCREEN)) or not target.is_file():
         return connection.respond(HTTPStatus.NOT_FOUND, "not here\n")

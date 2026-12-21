@@ -24,6 +24,8 @@ import subprocess
 import urllib.parse
 from pathlib import Path
 
+import faceurl
+
 SCREEN = Path("/usr/share/emkay/screen")
 WEB = Path("/usr/share/emkay/web")
 PROXIES = {"/think/": 8080, "/panel/": 80}
@@ -96,6 +98,14 @@ class Screen(http.server.SimpleHTTPRequestHandler):
         return True
 
     def do_GET(self):
+        if self.path.split("?")[0] == "/face":
+            # the face, told where this device hears, thinks and speaks (faceurl.py)
+            self.send_response(302)
+            self.send_header("Location", "/?legacy=ws://127.0.0.1:8181/core&" + faceurl.params())
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if self.path.split("?")[0] == "/emkay-device.json":
             data = json.dumps(device()).encode()
             self.send_response(200)
