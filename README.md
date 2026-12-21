@@ -37,6 +37,27 @@ with `SHA256SUMS.txt` to check it against.
 The Emkay manual tells about it too, in
 [Emkay on a Mark II or a Raspberry Pi](https://emkay.ai/manual/17-on-a-device.html).
 
+## Already have Home Assistant?
+
+You don't need another image. The same image is an **Emkay Assist** for
+Home Assistant and an **Emkay** for an Emkay Home; you choose on the device,
+and change your mind later without writing the card again.
+
+- **Emkay Assist** – a Voice PE–style satellite for Home Assistant's Assist,
+  with Emkay's face, speech bubbles and *Hey Emkay*. Nothing else to install.
+- **Emkay with an [Emkay Home](https://github.com/emkay-voice/emkay-home)** –
+  the whole of OpenVoiceOS: every skill, the teachers, the games, timers,
+  music and the house's screens. And the house **connects to Home Assistant
+  too**: what Assist knows ("turn off the light on the stairs") still goes to
+  Home Assistant, every Emkay is a device in Home Assistant, and IKEA, Hue,
+  Shelly and openHAB join the same home. Emkay Home runs as a **Home Assistant
+  app** (add `https://github.com/emkay-voice/emkay-home` under *Settings →
+  Apps → ⋮ → Repositories*), so the step from Assist to OpenVoiceOS is one
+  app away.
+
+Start with Assist if that is what you know, and try the house when you want
+more – the device is the same.
+
 ## Put it on the device
 
 1. Open [Raspberry Pi Imager](https://www.raspberrypi.com/software/), choose
