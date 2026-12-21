@@ -225,8 +225,8 @@ rm -rf /usr/share/emkay/screen
 cp -a $B/screen /usr/share/emkay/screen
 sed "s|__EMKAY_RELEASE__|Emkay for the $( [ "$KIND" = mark2 ] && echo Mark II || echo Raspberry Pi ) · ${EMKAY_BOOTABLE_VERSION:-dev}|" \
 	/usr/share/emkay/start/starting.html > /usr/share/emkay/screen/starting.html
-# Emkay Assist draws only the face (faceOnly), from ovos-gui-web's library:
-# inside Home Assistant's page (the extension loads only its own files, so it
+# Emkay Assist's screen is ovos-gui-web's own (mount: the face, speech bubbles),
+# from its library: inside Home Assistant's page (the extension loads only its own files, so it
 # has its own copy) and on Assist's own pages
 A=/usr/share/emkay/assist
 rm -rf $A/face $A/extension/face

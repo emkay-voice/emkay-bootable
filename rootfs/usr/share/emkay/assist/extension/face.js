@@ -1,7 +1,10 @@
-// Emkay's face for Emkay Assist: ovos-gui-web's faceOnly, following Linux
-// Voice Assistant through its peripheral API on 127.0.0.1:6055 – v2 for the
-// state and the commands, v1 for the words (stt_text, tts_text) and the name
-// of a timer that rings, which v2 doesn't send.
+// Emkay's screen for Emkay Assist: ovos-gui-web's own display – the same face,
+// speech bubbles and what was heard as Emkay everywhere else – driven by Linux
+// Voice Assistant instead of OVOS. LVA's peripheral API (127.0.0.1:6055: v2 for
+// the state and the commands, v1 for the words and a ringing timer's name) is
+// turned into the bus topics the display follows (ovos.listener.wakeword,
+// ovos.utterance.speak, ovos.audio.output.started …) on a core channel of a
+// LegacyBridge, so nothing of the display is copied here.
 //
 //   import { assistFace } from "./face.js";
 //   assistFace(document.body, { dashboard: true, screen: "face" });
@@ -15,94 +18,67 @@
 //   dashboard   the dashboard fills the screen; the face comes over all of it
 //               when LVA wakes up, a timer rings or Home Assistant announces
 //               something, and goes again a few seconds after
-// Either way what you said and the answer show as speech bubbles, a tap on the
-// face talks (listening_start), and a tap while a timer rings stops it.
+// A tap on the face talks (listening_start), or stops a ringing timer. The
+// display sits in a shadow root, so Home Assistant's page and it keep their
+// styles to themselves.
 const LVA = "ws://127.0.0.1:6055";
 const BACK_MS = 120000;   // face: the dashboard untouched this long, the face again
 const GONE_MS = 4000;     // dashboard: the face goes this long after LVA is done
-
-const MODE = {
-  idle: "rest",
-  wake_word: "listening",
-  listening: "listening",
-  speech_detected: "listening",
-  thinking: "thinking",
-  tts: "speaking",
-  announce: "speaking",
-};
-
-// a mouth that talks: LVA says when it speaks, not which sounds; Mycroft's
-// viseme codes, about eight a second, for a minute (the state ends it sooner)
-function talking() {
-  const v = [];
-  let t = 0;
-  while (t < 60) {
-    t += 0.09 + Math.random() * 0.08;
-    v.push([String([0, 1, 2, 3, 4, 5][Math.floor(Math.random() * 6)]), t]);
-  }
-  return v;
-}
+const HEARD_MS = 6000;    // what was heard stays this long
 
 const CSS = `
-.emkay-assist { position: fixed; z-index: 2147483647; inset: 0; display: flex; align-items: center;
-  justify-content: center; background: #05070a; transition: transform .35s ease; touch-action: none; }
-.emkay-assist.away { transform: translateY(-105%); }
-.emkay-assist canvas { height: 62%; max-width: 90vw; aspect-ratio: 3 / 2; cursor: pointer; }
-.emkay-assist .bubbles { position: absolute; left: 5%; right: 5%; bottom: 12vh; display: flex;
-  flex-direction: column; gap: 1.2vh; pointer-events: none; }
-.emkay-assist .bubble { max-width: 78%; padding: 1.2vh 2vh; border-radius: 2.4vh; font: 500 2.6vh/1.35 system-ui, sans-serif;
-  opacity: 0; transform: translateY(1vh); transition: opacity .25s, transform .25s; }
-.emkay-assist .bubble.on { opacity: 1; transform: none; }
-.emkay-assist .you { align-self: flex-end; background: #22a7f0; color: #fff; border-bottom-right-radius: .6vh; }
-.emkay-assist .emkay { align-self: flex-start; background: #1d232b; color: #e6edf5; border-bottom-left-radius: .6vh; }
-.emkay-assist .board { position: absolute; right: 2vh; bottom: 2vh; width: 7vh; height: 7vh; border: 0;
-  border-radius: 1.6vh; background: #141b24; color: #c8d2e0; font: 3.6vh/1 system-ui, sans-serif; cursor: pointer; }
-.emkay-assist-muted { position: fixed; z-index: 2147483647; right: 1.2vh; top: 1.2vh; padding: .4vh 1.2vh;
-  border-radius: 99px; background: #c0392bdd; color: #fff; font: 600 1.8vh system-ui, sans-serif; display: none; }
-.emkay-assist-muted.on { display: block; }
+:host { all: initial; }
+.root { position: absolute; inset: 0; }
+.heard { position: absolute; left: 6%; right: 6%; bottom: max(14px, 3vh); z-index: 5; margin: 0; text-align: center;
+  color: #a9b4c2; font: 500 clamp(16px, 3vh, 26px)/1.35 system-ui, sans-serif; pointer-events: none;
+  opacity: 0; transition: opacity .25s; }
+.heard.on { opacity: 1; }
+.heard::before { content: "“"; } .heard::after { content: "”"; }
+.board { position: absolute; z-index: 6; right: 2vh; top: 2vh; width: 7vh; height: 7vh; border: 0; border-radius: 1.6vh;
+  background: #141b24; color: #c8d2e0; font: 3.6vh/1 system-ui, sans-serif; cursor: pointer; }
+.muted { position: absolute; z-index: 6; left: 2vh; top: 2vh; padding: .4vh 1.2vh; border-radius: 99px;
+  background: #c0392bdd; color: #fff; font: 600 1.8vh system-ui, sans-serif; display: none; }
+.muted.on { display: block; }
 `;
 
+/** A Channel (ovos-gui-web's gui1/legacy.ts) that only we talk on. */
+function channel() {
+  return { onMessage: () => {}, onClose: () => {}, open: () => Promise.resolve(), send() {}, close() {} };
+}
+
 export async function assistFace(parent, { dashboard = false, screen = "face", lib = "./face/ovos-gui-web.js",
-                                           onEvent = null } = {}) {
+                                           css = "./face/ovos-gui-web.css", face = "emkay" } = {}) {
   const onDashboard = dashboard && screen === "dashboard";
-  const style = document.createElement("style");
-  style.textContent = CSS;
-  const box = document.createElement("div");
-  box.className = "emkay-assist" + (onDashboard ? " away" : "");
-  const canvas = document.createElement("canvas");
-  canvas.width = 900;
-  canvas.height = 600;
-  const bubbles = document.createElement("div");
-  bubbles.className = "bubbles";
-  const you = Object.assign(document.createElement("div"), { className: "bubble you" });
-  const emkay = Object.assign(document.createElement("div"), { className: "bubble emkay" });
-  bubbles.append(you, emkay);
-  const muted = document.createElement("div");
-  muted.className = "emkay-assist-muted";
-  muted.textContent = "🎙 ✕";
-  box.append(canvas, bubbles);
-  (document.head || document.documentElement).append(style);
-  parent.append(box, muted);
+  const host = document.createElement("div");
+  host.className = "emkay-assist";
+  Object.assign(host.style, { position: "fixed", inset: "0", zIndex: "2147483647", background: "#000",
+    transition: "transform .35s ease", touchAction: "none" });
+  const shadow = host.attachShadow({ mode: "open" });
+  const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: new URL(css, import.meta.url).href });
+  const style = Object.assign(document.createElement("style"), { textContent: CSS });
+  const root = Object.assign(document.createElement("div"), { className: "root" });
+  const heard = Object.assign(document.createElement("p"), { className: "heard" });
+  const muted = Object.assign(document.createElement("div"), { className: "muted", textContent: "🎙 ✕" });
+  shadow.append(link, style, root, heard, muted);
+  parent.append(host);
 
-  const { faceOnly } = await import(new URL(lib, import.meta.url).href);
-  const face = await faceOnly(canvas, "emkay");
-  const c = face.controller;
   let ws = null;
-  let timer = 0;
   let ringing = false;
-  let busy = false;
+  const send = (command) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ command })); };
 
-  const say = (el, text) => {
-    el.textContent = text || "";
-    el.classList.toggle("on", Boolean(text));
-  };
-  const quiet = () => { say(you, ""); say(emkay, ""); };
+  const { mount, LegacyBridge } = await import(new URL(lib, import.meta.url).href);
+  const core = channel();
+  const bridge = new LegacyBridge(channel(), core, { settleMs: 0 });
+  mount(root, { transport: () => bridge, face, speech: "always", captions: false,
+                onTalk: () => send(ringing ? "timer_stop" : "listening_start") });
+  const bus = (type, data = {}) => core.onMessage(JSON.stringify({ type, data, context: {} }));
 
   // the dashboard (away) or the face
+  let timer = 0;
+  const isAway = () => host.style.transform !== "";
   function away(on) {
     clearTimeout(timer);
-    box.classList.toggle("away", on);
-    if (on) quiet();
+    host.style.transform = on ? "translateY(-105%)" : "";
     if (on && !onDashboard) timer = setTimeout(() => away(false), BACK_MS);
   }
   // LVA is done (and no timer rings): on the dashboard screen the face goes
@@ -110,57 +86,78 @@ export async function assistFace(parent, { dashboard = false, screen = "face", l
     clearTimeout(timer);
     if (onDashboard && !ringing) timer = setTimeout(() => away(true), GONE_MS);
   }
+  if (onDashboard) away(true);
 
   if (dashboard) {
-    const board = document.createElement("button");
-    board.className = "board";
-    board.textContent = "▦";
+    const board = Object.assign(document.createElement("button"), { className: "board", textContent: "▦" });
     board.setAttribute("aria-label", "Dashboard");
     board.addEventListener("click", () => away(true));
-    box.append(board);
+    shadow.append(board);
     if (!onDashboard) {
       // touching the dashboard keeps it a while longer
       for (const ev of ["pointerdown", "keydown", "wheel"]) {
-        document.addEventListener(ev, () => {
-          if (box.classList.contains("away")) away(true);
-        }, { capture: true, passive: true });
+        document.addEventListener(ev, (e) => { if (isAway() && !host.contains(e.target)) away(true); },
+                                  { capture: true, passive: true });
       }
     }
     let y0 = null;
-    box.addEventListener("pointerdown", (e) => { y0 = e.clientY; });
-    box.addEventListener("pointerup", (e) => {
+    host.addEventListener("pointerdown", (e) => { y0 = e.clientY; }, true);
+    host.addEventListener("pointerup", (e) => {
       if (y0 !== null && y0 - e.clientY > window.innerHeight / 6) away(true);
       y0 = null;
-    });
+    }, true);
   }
 
+  let heardTimer = 0;
+  const showHeard = (text) => {
+    clearTimeout(heardTimer);
+    heard.textContent = text || "";
+    heard.classList.toggle("on", Boolean(text));
+    if (text) heardTimer = setTimeout(() => heard.classList.remove("on"), HEARD_MS);
+  };
+
+  // LVA's state, as the display's topics
+  let busy = false;
+  let speaking = false;
   const state = (s) => {
-    if (s === "pipeline_error") { c.setMode("rest"); face.express("sad", 2); busy = false; return done(); }
-    if (s === "wake_word_rejected") { c.setMode("rest"); face.express("confused", 1.5); busy = false; return done(); }
-    const mode = MODE[s] || "rest";
-    c.setMode(mode);
-    if (mode === "speaking") c.playVisemes(talking());
-    if (s === "wake_word") { face.express("surprised", 0.6); quiet(); }
-    if (mode !== "rest") { busy = true; away(false); } else if (busy) { busy = false; done(); }
+    if (s === "wake_word" || s === "listening") {
+      if (!busy) { bus("ovos.listener.wakeword"); showHeard(""); }
+      busy = true;
+      away(false);
+    } else if (s === "speech_detected") {
+      busy = true;
+    } else if (s === "thinking") {
+      bus("ovos.listener.record.ended");
+      bus("ovos.utterance.handle");
+    } else if (s === "tts" || s === "announce") {
+      busy = true;
+      away(false);
+      if (!speaking) { speaking = true; bus("ovos.audio.output.started"); }
+    } else if (s === "pipeline_error") {
+      bus("ovos.intent.handler.error");
+      speaking = false; busy = false; done();
+    } else if (s === "wake_word_rejected") {
+      bus("ovos.face.expression", { name: "confused", seconds: 1.5 });
+      speaking = false; busy = false; done();
+    } else if (s === "idle" && busy) {
+      if (speaking) bus("ovos.audio.output.ended");
+      bus("ovos.utterance.handled");
+      speaking = false; busy = false; done();
+    }
   };
 
   const ring = (name) => {
     ringing = true;
     away(false);
-    face.express("surprised", 1);
-    say(emkay, `⏰ ${name || ""}`.trim());
+    bus("ovos.utterance.speak", { utterance: `⏰ ${name || ""}`.trim() });
+    bus("ovos.audio.output.started");
   };
   const stopRinging = () => {
     if (!ringing) return;
     ringing = false;
-    say(emkay, "");
+    bus("ovos.audio.output.ended");
     if (!busy) done();
   };
-
-  canvas.addEventListener("click", () => {
-    if (box.classList.contains("away") || !ws || ws.readyState !== 1) return;
-    ws.send(JSON.stringify({ command: ringing ? "timer_stop" : "listening_start" }));
-  });
 
   // v2: the state, mute and timers' status, and the commands
   const connect = (wait = 1000) => {
@@ -173,11 +170,10 @@ export async function assistFace(parent, { dashboard = false, screen = "face", l
       if (msg.event === "state") state(d.state);
       else if (msg.event === "mute_status") muted.classList.toggle("on", d.status === "muted");
       else if (msg.event === "timer_status" && d.status !== "ringing") stopRinging();
-      if (onEvent) onEvent(msg);
     };
     ws.onclose = () => {
       ws = null;
-      c.setMode("rest");
+      state("idle");
       setTimeout(() => connect(Math.min(wait * 2, 15000)), wait);
     };
   };
@@ -192,13 +188,17 @@ export async function assistFace(parent, { dashboard = false, screen = "face", l
       let msg;
       try { msg = JSON.parse(m.data); } catch (e) { return; }
       const d = msg.data || {};
-      if (msg.event === "stt_text") say(you, d.text);
-      else if (msg.event === "tts_text") say(emkay, d.text);
+      if (msg.event === "stt_text") showHeard(d.text);
+      else if (msg.event === "tts_text" && d.text) {
+        // v1 and v2 are two sockets: if the speech already started, start it again with its words
+        bus("ovos.utterance.speak", { utterance: d.text });
+        if (speaking) bus("ovos.audio.output.started");
+      }
       else if (msg.event === "timer_ringing") ring(d.name);
     };
     w.onclose = () => setTimeout(() => words(Math.min(wait * 2, 15000)), wait);
   };
   words();
 
-  return { face, box, bubbles };
+  return { host, bus };
 }
