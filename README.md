@@ -240,9 +240,10 @@ over the network: `ssh emkay@emkay-NNNN.local`.
 
 SSH is off until you turn it on – in the control panel, or before the first
 start from the computer that wrote the stick: Imager's *Enable SSH* (its
-public key becomes emkay's), or an empty file named `ssh` on the boot
-partition, as on any Raspberry Pi OS (`emkay-ssh` turns it on and removes the
-file).
+public key becomes emkay's), an empty file named `ssh` on the boot
+partition, as on any Raspberry Pi OS, or a file named **`authorized_keys`**
+there with your public key(s) – then you log in with the key, no password, also
+after writing a new image (`emkay-ssh` turns SSH on and removes the file).
 
 Inside, it is **OpenVoiceOS the way ovos-installer and raspOVOS set it up** –
 what you know from OVOS works here:

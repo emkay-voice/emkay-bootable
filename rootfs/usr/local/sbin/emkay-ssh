@@ -7,7 +7,10 @@ from the computer that wrote the stick:
 - Raspberry Pi Imager: "Enable SSH" in its OS customisation (cloud-init's
   user-data on the boot partition) – with a public key, the key is emkay's;
 - an empty file named `ssh` (or `ssh.txt`) on the boot partition, as on any
-  Raspberry Pi OS – password login, as emkay.
+  Raspberry Pi OS – password login, as emkay;
+- a file named `authorized_keys` on the boot partition – one public key per
+  line, as in ~/.ssh/authorized_keys – the keys become emkay's and SSH is
+  on, so a newly written stick takes your key without a password.
 
 Run at every start (emkay-ssh.service); does nothing when neither is there.
 """
@@ -62,8 +65,24 @@ def add_keys(keys):
     return len(new)
 
 
+def boot_keys():
+    """Public keys from authorized_keys on the boot partition (then removed)."""
+    path = f"{BOOT}/authorized_keys"
+    try:
+        lines = open(path).read().replace("\r", "").splitlines()
+    except OSError:
+        return None
+    os.unlink(path)
+    return [l.strip() for l in lines if re.match(r"^\s*(ssh-|ecdsa-|sk-)", l)]
+
+
 def main():
     flag = next((f for f in (f"{BOOT}/ssh", f"{BOOT}/ssh.txt") if os.path.exists(f)), None)
+    from_boot = boot_keys()
+    if from_boot:
+        n = add_keys(from_boot)
+        print(f"emkay-ssh: {n} key(s) from authorized_keys on the boot partition for {USER}")
+        flag = flag or f"{BOOT}/authorized_keys"
     wanted, keys = imager_ssh(user_data())
     done = "/var/lib/emkay/ssh-from-imager"
     if wanted and os.path.exists(done):
@@ -75,8 +94,8 @@ def main():
     if not (flag or wanted):
         return
     subprocess.run(["systemctl", "enable", "--now", "--no-block", "ssh.service"], check=False)
-    print("emkay-ssh: SSH is on (" + ("the ssh file on the boot partition" if flag else "Raspberry Pi Imager") + ")")
-    if flag:
+    print("emkay-ssh: SSH is on (" + ("the boot partition" if flag else "Raspberry Pi Imager") + ")")
+    if flag and os.path.exists(flag):
         os.unlink(flag)
     if wanted:
         os.makedirs(os.path.dirname(done), exist_ok=True)
