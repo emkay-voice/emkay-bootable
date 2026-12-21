@@ -47,7 +47,7 @@ Get the images from the [releases](https://github.com/emkay-voice/emkay-bootable
 with `SHA256SUMS.txt` to check them against.
 
 The Emkay manual tells about it too, in
-[Emkay on a device of its own](https://emkay.ai/manual/17-on-a-device.html).
+[Emkay on a device of its own](https://emkay.ai/manual/18-on-a-device.html).
 
 ## Already have Home Assistant?
 
