@@ -2,7 +2,7 @@
 
 <h1 align="center">emkay-bootable</h1>
 
-<p align="center"><b>Emkay on a Mycroft Mark II or a Raspberry Pi – write it to a USB stick or an SD card, turn it on, and it says hello.</b></p>
+<p align="center"><b>A bootable Emkay – write it to an SD card or a USB stick, turn the device on, and it says hello.</b></p>
 
 <p align="center">
   <a href="https://github.com/emkay-voice/emkay-bootable/releases"><img src="https://img.shields.io/github/v/release/emkay-voice/emkay-bootable?include_prereleases&label=release" alt="Release"></a>
@@ -11,31 +11,43 @@
 </p>
 
 > **Early alpha.** Built and started in a container on every change, but
-> not yet tried on every Mark II. Tell us how it goes.
+> not yet tried on every device. Tell us how it goes.
 
-[Emkay](https://emkay.ai) is OpenVoiceOS in a browser. Its name comes from
-Mycroft's **M**ark 1 and Mar**k** II – and these images bring it home: the
-same Emkay, with the same skills, running on the device itself. On a Mark II
-with its microphones, its speaker, its screen, its buttons and its light
-ring; on a Raspberry Pi with the screen, speaker and microphone you give it.
+[Emkay](https://emkay.ai) is OpenVoiceOS in a browser. **emkay-bootable** is
+the same Emkay as an image you boot: the same skills and the same face,
+running on a device of its own with a screen, a microphone and a speaker.
 
 Nothing is installed after the first start. Everything is in the image:
 OpenVoiceOS, Emkay's skills, the wake word, speech recognition and a voice.
 Emkay hears and speaks on the device, and what you say stays there.
 
+### The hardware
+
+One script builds an image for each kind of device. The images are the same
+Emkay; each only adds what its hardware needs.
+
 | Image | For |
 |---|---|
-| `emkay-<version>-mark2.img.xz` | a **Mycroft Mark II** (SJ201 rev 10) or a **Mark II devkit** (SJ201 rev 6) |
-| `emkay-<version>-pi.img.xz` | a **Raspberry Pi 4 or 5** (2 GB or more; 4 GB is better) with a screen – HDMI or the official touch display – a **USB microphone**, and sound through HDMI, the headphone jack or a USB speaker |
+| `emkay-<version>-pi.img.xz` | a **Raspberry Pi 4 or 5** (2 GB or more; 4 GB is better) with a screen – HDMI or the official touch display – a **USB microphone**, and sound through HDMI, the headphone jack or a USB speaker (a ReSpeaker XVF3800 with its own speaker is being tried, [#14](https://github.com/emkay-voice/emkay-bootable/issues/14)) |
+| `emkay-<version>-mark2.img.xz` | a **Mycroft Mark II** (SJ201 rev 10) or a **Mark II devkit** (SJ201 rev 6): its microphones, speaker, screen, buttons and light ring |
 
-The two are built the same way from the same script; the Mark II image adds
-the Mark II's own board, and the Pi image uses what a Pi has.
+More devices can follow the same way.
 
-Get it from the [releases](https://github.com/emkay-voice/emkay-bootable/releases),
-with `SHA256SUMS.txt` to check it against.
+- **Build your own Emkay** – the Pi image is the one for that. On
+  [emkay.ai/makers](https://emkay.ai/makers) and in
+  [emkay-reference](https://github.com/emkay-voice/emkay-reference) are
+  the parts that work together (a Pi 5, a ReSpeaker XVF3800 and the 5″ Touch
+  Display 2), cases to print or build – [Emkay Capsule](https://github.com/emkay-voice/emkay-capsule)
+  and [Emkay Brick](https://github.com/emkay-voice/emkay-brick), from LEGO®
+  bricks – and what a maker who sells one is asked to say.
+- **Have a Mycroft Mark II?** It gets a second life as an Emkay – Emkay's
+  name comes from Mycroft's **M**ark 1 and Mar**k** II.
+
+Get the images from the [releases](https://github.com/emkay-voice/emkay-bootable/releases),
+with `SHA256SUMS.txt` to check them against.
 
 The Emkay manual tells about it too, in
-[Emkay on a Mark II or a Raspberry Pi](https://emkay.ai/manual/17-on-a-device.html).
+[Emkay on a device of its own](https://emkay.ai/manual/17-on-a-device.html).
 
 ## Already have Home Assistant?
 
@@ -63,16 +75,17 @@ more – the device is the same.
 1. Open [Raspberry Pi Imager](https://www.raspberrypi.com/software/), choose
    **Raspberry Pi 4** (or 5), then **Operating system → Use custom** and the
    image you downloaded, and where to write it (**32 GB or more** – room for an update beside the running Emkay, and for your data; 16 GB starts, but can't update):
+   - **Raspberry Pi**: an SD card, or a USB stick or SSD.
    - **Mark II**: a **USB stick** – the Mark II starts from the USB port at
      the back.
-   - **Raspberry Pi**: an SD card, or a USB stick or SSD.
 2. When Imager asks about **OS customisation**, set your **Wi-Fi** and your
    **time zone**. Leave the hostname empty – Emkay names itself (below) – or
    give it a name of your own. Leave the user as **emkay**.
-   Turn on **SSH** there only if you want to log in from another machine.
-3. **Mark II**: put the stick in the USB port at the back and turn it on.
-   **Raspberry Pi**: plug in the screen, the microphone and the speaker
+   Turn on **SSH** there only if you want to log in from another machine –
+   with your public key, and you log in without a password.
+3. **Raspberry Pi**: plug in the screen, the microphone and the speaker
    first, then the power.
+   **Mark II**: put the stick in the USB port at the back and turn it on.
 
 **No Wi-Fi set in Imager?** Then Emkay opens a Wi-Fi of its own, **Emkay
 setup NNNN**, and its screen shows a QR code for it. Scan it with your phone's
@@ -82,7 +95,7 @@ screen? Join "Emkay setup NNNN" from the phone's Wi-Fi list.)
 
 **Its name.** Each Emkay names itself at its first start: **emkay-NNNN**,
 four digits from the device's own serial number – so two Emkays in one
-house don't clash, and the same Mark II or Pi gets the same name again when
+house don't clash, and the same device gets the same name again when
 it is written anew. The digits are in the setup Wi-Fi's name too. A name
 set in Imager is kept as it is.
 
@@ -110,7 +123,7 @@ switch needs the internet once.
 
 ## A ready-made Emkay
 
-For a class, a library or ten Mark IIs that should be the same: after
+For a class, a library or ten Emkays that should be the same: after
 Imager has written the stick or card, its boot partition (the one a PC can
 open) takes a setup – the same profiles as [emkay.ai/profiles](https://emkay.ai/profiles):
 
@@ -145,8 +158,8 @@ One image, three ways to think ([#10](https://github.com/emkay-voice/emkay-boota
 | **With the house** | ears, voice, face, buttons, ring | an [Emkay Home](https://github.com/emkay-voice/emkay-home): every skill, the teachers, the games |
 | **With Home Assistant** | the same | Home Assistant's Assist – *Emkay Assist*, Emkay's face over your dashboard ([#7](https://github.com/emkay-voice/emkay-bootable/issues/7)) |
 
-A device offers what it can. A **Mark II** (2 GB) offers the house and Home
-Assistant, and its screen asks at the first start – *where should Emkay
+A device offers what it can. One with less than 3 GB – a **Mark II** or a
+**Pi with 1 or 2 GB** – offers the house and Home Assistant, and its screen asks at the first start – *where should Emkay
 think?* – with big buttons and a QR code for your phone. A Pi with the memory
 for it thinks here until you choose otherwise.
 
@@ -166,7 +179,7 @@ The house's *Add an Emkay* link works too (*Have a link from the house
 page?*). ovos-core doesn't run on the device then – `emkay-house` does, and
 carries what was heard to the house's hivemind-core and its answers back.
 The wake word stays on the device. A device without the memory to think
-itself (a Mark II) also hears and speaks in the house, when the house offers
+itself (a Mark II, a small Pi) also hears and speaks in the house, when the house offers
 speech: Emkay Home's speech recognition and Piper at `/speech/`, reached
 through a small proxy in `emkay-house` that carries the device's key and
 checks the house's own certificate, so the sound never leaves the home and
@@ -196,13 +209,13 @@ shows when nobody talks: **Emkay's face** (the default, as with the house – th
 speak or after two minutes without a touch) or **the dashboard** (the face comes
 over it when you speak, a timer rings or Home Assistant announces something).
 Either way what you said and the answer show as speech bubbles, and a ringing
-timer shows its name – a tap on the face stops it. The Mark II's buttons and
+timer shows its name – a tap on the face stops it. A Mark II's buttons and
 ring follow Assist.
 
 In a terminal: `emkay-house mode`, `emkay-house find`, `emkay-house pair
 LINK`, `emkay-house self | house | ha`, `emkay-house forget`.
 
-The Mark II is an Emkay, not a house.
+A device is an Emkay, not a house – the house has its own image, [emkay-home-bootable](https://github.com/emkay-voice/emkay-home-bootable).
 
 ## Updates
 
@@ -234,7 +247,7 @@ updates it first if it isn't.
 ## Logging in
 
 The user is **emkay**, and its password is **emkay** until the first login,
-which asks you to choose a new one. Log in on the Mark II itself (a keyboard,
+which asks you to choose a new one. Log in on the device itself (a keyboard,
 Ctrl+Alt+F2) or – once SSH is turned on, in the control panel or in Imager –
 over the network: `ssh emkay@emkay-NNNN.local`.
 
@@ -289,11 +302,11 @@ Raspberry Pi OS Lite (64-bit), with:
 
 - **OpenVoiceOS with Emkay's skills** – Emkay's own package list
   ([emkay `requirements/`](https://github.com/emkay-voice/emkay/tree/main/requirements)),
-  at the commit in [`pins.env`](pins.env), so the Mark II has what Emkay in a
+  at the commit in [`pins.env`](pins.env), so the device has what Emkay in a
   browser has. What only a browser needs is left out
   ([`requirements/drop.txt`](requirements/drop.txt)); what a device needs is
   added ([`requirements/device.txt`](requirements/device.txt)): OVOS'
-  listener, the Mark II's microphone, speech recognition (OpenVoiceOS'
+  listener, the microphones, speech recognition (OpenVoiceOS'
   onnx-asr), Piper's voices, mpv for music, PHAL with the buttons and the
   ring.
 - **Every language's intents, learnt** – padatious' cache for Emkay's 13
