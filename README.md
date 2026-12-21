@@ -146,7 +146,10 @@ page?*). ovos-core doesn't run on the device then – `emkay-house` does, and
 carries what was heard to the house's hivemind-core and its answers back.
 Wake word, speech recognition and the voice stay on the device, so it says
 so if the house is away. Not from the house yet: the skills' own screens
-(only the face), and music.
+(only the face), and music. The plan for that – a hybrid where the device keeps
+a few skills of its own and the house's screens reach it – is in
+[docs/hybrid.md](https://github.com/emkay-voice/emkay-bootable/blob/main/docs/hybrid.md)
+([#15](https://github.com/emkay-voice/emkay-bootable/issues/15)).
 
 **With Home Assistant**
 

@@ -1,0 +1,180 @@
+# Hybrid: an Emkay with the house that keeps a few skills of its own
+
+*Plan, December 2026. Nothing here is built yet. Issue: [emkay-voice/emkay-bootable#15](https://github.com/emkay-voice/emkay-bootable/issues/15).*
+
+Today the image can be an Emkay in three ways ([#10](https://github.com/emkay-voice/emkay-bootable/issues/10)): **here** (everything on the device),
+**with the house** (all thinking in Emkay Home, no ovos-core on the device) and **with Home
+Assistant** ([#7](https://github.com/emkay-voice/emkay-bootable/issues/7)). *With the house* is a thin HiveMind satellite: it hears and speaks, and shows its
+face – but not what the skills show, and nothing the house can't send because nobody asked.
+
+The hybrid sits between the two: **the device keeps a small ovos-core with a few skills of its
+own – the ones about this device and this room – and everything you ask goes to the house.** It is
+not a plain HiveMind satellite and not a standalone Emkay. It is the device-side twin of what peers
+does for Emkay in a browser: each device stays itself, and borrows what it can't do.
+
+## What runs where
+
+| On the device | In the house (Emkay Home) |
+|---|---|
+| Listener: wake word, VAD, speech to text | ovos-core with every other skill: teachers, games, recipes, knowledge, timers and alarms, music providers, stories |
+| Audio transformers: autovolume, overheard manners | The home (ovos-PHAL-plugin-home and its brands), lent to the devices through peers |
+| ovos-audio with Piper, ovos-media for what plays here | The house's assistant (persona), when it is turned on |
+| PHAL: buttons, LED ring, volume, netpolicy, peers | The calendar, the lists, the house's music |
+| ovos-gui and Emkay's screen (ovos-gui-web / the device brain, [emkay#384](https://github.com/emkay-voice/emkay/issues/384)) | |
+| **ovos-core with the device skills** (below) | |
+
+### Device skills
+
+A skill is a device skill when it **shows something without being asked**, or is **about this
+device or this room** – its screen, its room, its sensors. The first list:
+
+- **ovos-skill-hygge** – the screensaver (fish, candles, snow)
+- **ovos-skill-home-panel** – the house's buttons, starting with the room the device stands in
+- **the clock** – the resting display (GUI-1 §6.9 has the backend draw it; until then the
+  date-time skill's clock)
+- **ovos-skill-photo-frame** – when it exists
+
+Everything else lives in the house, once, and every Emkay uses it.
+
+## How a sentence travels
+
+```
+ device                                                    house
+ ──────                                                    ─────
+ "Hey Emkay, show the house's buttons"
+   → local pipeline: stop · device skills (high) ─┐
+                                                   └─ match: home-panel answers here
+ "Hey Emkay, teach me fractions"
+   → local pipeline: stop · device skills (high) · the house ──HiveMind──► ovos-core: the maths teacher
+                                                                           speak + gui.* + destination
+   ◄────────────────────────────── answer, screen, sound ─────────────────┘
+   Piper speaks, ovos-gui-web shows the teacher's picture
+```
+
+### Phase 1 – device skills without a voice of their own
+
+The quickest step, built on what is there:
+
+- ovos-core runs on the device with only the device skills and **no intent stages** – it never
+  answers a sentence. The bridge (`emkay-house`) sends every sentence up, as now.
+- The device skills only do what needs no sentence: hygge comes when it is quiet, home-panel when
+  it is chosen as the screensaver or swiped to.
+- **To check first:** that ovos-core with an empty pipeline stays silent on a sentence (no
+  "I don't understand", no error sound). If it doesn't, the bridge has to keep the sentence from it.
+
+### Phase 2 – the house as the last stage of the device's pipeline
+
+The real hybrid. The device's pipeline is:
+
+```
+stop-high · device skills (padatious-high / adapt-high) · the house
+```
+
+- The house is a **pipeline stage**: JarbasHiveMind's
+  [ovos-hivemind-pipeline-plugin](https://github.com/JarbasHiveMind/ovos-hivemind-pipeline-plugin)
+  does exactly this ("forwards unmatched utterances to a smarter HiveMind hub"), as a catch-all at
+  the end. What it lacks for us: the house's own CA and path (`wss://<house>/hivemind`), the
+  session and language the bridge already sends, and a way to say *"the house is waiting for your
+  answer – don't try the device skills first"* (`response_mode` / active skills in the house's
+  session). **Decision:** improve that plugin upstream (Jarbas' repo) and use it, or keep the
+  connection in `emkay-house` and add a small stage that hands the sentence to the bridge.
+- Then "show the house's buttons" is answered on the device, "teach me fractions" in the house,
+  and "stop" stops both: the device's stop stage stops hygge, and the sentence still goes up so
+  the house stops its skill.
+
+## The screen: what the house shows reaches the device
+
+GUI-1 already covers a screen on another machine (§5.2 "standalone remote display"): GUI Messages
+are routed by `session_id`, templates are a closed `SYSTEM_*` set the screen draws itself, and
+images travel as `data:` URIs (§3.5). Emkay's skills already fit – the teachers show
+`SYSTEM_ImageFrame` with an SVG as a `data:` URI.
+
+**What's missing:** ovos-bus-client's `GUIInterface` (1.5.0) builds GUI Messages as
+`Message(type, data)` with no context, so they get the skill process's `"default"` session and no
+`destination`. HiveMind's agent plugin delivers to a satellite only what names it in `destination`
+(HIVEMIND-AGENT-1 §3.2–3.3). `speak` arrives because it is built with `forward()` from the
+sentence; the screen doesn't. The architecture repo's `appendix/divergences.md` already records this.
+
+- **The fix (OpenVoiceOS):** `GUIInterface` sends GUI Messages as a `forward()` of the message
+  being handled (`dig_for_message()`), with `context.skill_id`. Then every skill's screen follows its
+  answer, to the device that asked – nothing in HiveMind changes. A draft for the issue is at the end.
+- **Until then (ours):** ovos-teacher-core sends its own screens that way
+  ([emkay-voice/ovos-teacher-core#81](https://github.com/emkay-voice/ovos-teacher-core/issues/81)), so the teachers work with the house first.
+- On the device the bridge already puts what comes down on the device's bus (as `"default"`), so
+  the device's own ovos-gui and screen show it – the house's skills' namespaces and the device
+  skills' share one stack there.
+- Screens nobody asked for stay in the house – that is what the device skills are for. A timer
+  that goes off is the exception to check: it reaches the device if the alerts skill keeps the
+  conversation it was set in.
+
+## Taps: what you touch reaches the house
+
+A tap on a house skill's button must go up. Today the bridge's `UP` and the house's `ALLOWED`
+(emkay-home `emkay_home/hive.py`) let only the listener's messages through.
+
+- GUI-1 §7 has one Message for it: **`gui.interaction`**, with the session. One type to allow, not
+  one per skill.
+- The bridge sends a tap up when its namespace is a house skill, and leaves it on the device when it
+  is a device skill ([#16](https://github.com/emkay-voice/emkay-bootable/issues/16)).
+- The house allows `gui.interaction` and hands it to the skill as the legacy `<skill_id>.<event>`
+  until ovos-gui and the skills speak GUI-1 ([emkay-voice/emkay-home#106](https://github.com/emkay-voice/emkay-home/issues/106)).
+- Emkay can't read taps on every screen yet, so no skill may *need* them – this is for the ones
+  that offer them.
+
+## Home buttons
+
+ovos-skill-home-panel is a device skill: it is a screensaver, and its first page is the room the
+device stands in. On the device it gets the home from the house through peers (`ovos.home.*`), so
+it works the same as on its own. Its pages are files (`gui/web/home_N.json`, `ovos-page/1`), which
+is fine on the device. For screens on other machines it should also be able to send the page in
+the data as `SYSTEM_page` ([emkay-voice/ovos-skill-home-panel#5](https://github.com/emkay-voice/ovos-skill-home-panel/issues/5)).
+
+## Sound, music, stop, timers – to check
+
+- [ ] `speak` from the house – works today (Mark II, 19 Dec).
+- [ ] Music: OCP in the house, played on the device's ovos-media – the play messages must carry the
+      device as `destination`, and the stream must be reachable from the device.
+- [ ] "Stop": the house's stop must reach the device's audio and media, and the device's stop stage
+      must stop the device skills (phase 2).
+- [ ] Timers and alarms: one set in the kitchen rings in the kitchen (if the alerts skill keeps the
+      conversation); a household alarm rings everywhere.
+- [ ] Two devices asking at once get their own answers and screens.
+- [ ] The house away: the device skills keep going, and "I can't reach the house right now".
+
+## Memory
+
+A small ovos-core with three or four skills costs memory the thin satellite doesn't use. It is
+measured with the rest in [#13](https://github.com/emkay-voice/emkay-bootable/issues/13) – one more reason the reference recommends 2 GB
+(emkay-voice/emkay-reference).
+
+## Where Emkay thinks
+
+*With the house* would be the hybrid when the device has the memory for it, and the thin satellite
+below that. **Decision:** whether the menu shows that difference at all, or simply does the best the
+device can.
+
+## Steps
+
+1. ovos-teacher-core sends its screens as answers ([ovos-teacher-core#81](https://github.com/emkay-voice/ovos-teacher-core/issues/81)) – teachers with the house.
+2. The fix in ovos-bus-client's `GUIInterface` – every skill (draft below; Andreas sends it).
+3. Phase 1: ovos-core with the device skills on the device, no intent stages ([#15](https://github.com/emkay-voice/emkay-bootable/issues/15)).
+4. Taps up: `gui.interaction` in the bridge ([#16](https://github.com/emkay-voice/emkay-bootable/issues/16)) and the house ([emkay-home#106](https://github.com/emkay-voice/emkay-home/issues/106)).
+5. Home buttons as a device skill with the home through peers; `SYSTEM_page` ([home-panel#5](https://github.com/emkay-voice/ovos-skill-home-panel/issues/5)).
+6. Phase 2: the house as a pipeline stage ([#15](https://github.com/emkay-voice/emkay-bootable/issues/15)).
+7. The checks above, on the Mark II and on the reference ([emkay-reference#3](https://github.com/emkay-voice/emkay-reference/issues/3)).
+
+## Draft: the issue for ovos-bus-client
+
+> **GUIInterface: send GUI Messages in the context of the message being handled**
+>
+> `GUIInterface` builds every GUI Message as `Message(type, data)` with no context (`apis/gui.py`,
+> 1.5.0), so they get the bus client's `"default"` session and no `destination`. On a HiveMind
+> satellite that means a skill's `speak` reaches the satellite (it is built with `forward()`), but
+> its `gui.value.set` / `gui.page.show` never do: the agent plugin delivers only what names the peer
+> in `destination` (HIVEMIND-AGENT-1 §3.2). GUI-1 §5.1 routes GUI Messages by `session_id`, and
+> `appendix/divergences.md` notes that GUIInterface sends none.
+>
+> Proposal: build GUI Messages as `dig_for_message().forward(type, data)` when there is a message
+> being handled (falling back to today's behaviour when there isn't), and set `context.skill_id`
+> (GUI-1 §4.1). Then a skill's screen follows its answer to the device that asked, with no change
+> in HiveMind.
