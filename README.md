@@ -33,6 +33,21 @@ Emkay; each only adds what its hardware needs.
 
 More devices can follow the same way.
 
+**How much the device can do alone depends on its memory.** Every image
+installs the whole Emkay, but thinking – every skill, the teachers, the games
+– takes about 3 GB:
+
+| Memory | The device thinks | You need |
+|---|---|---|
+| **3 GB or more** (a Pi 4 or 5 with 4 or 8 GB) | **here**, by itself – or with a house or Home Assistant, if you like | nothing more |
+| **less than 3 GB** (a **Mark II** with 2 GB, a Pi with 1 or 2 GB) | **with the house** or **with Home Assistant** – the device is the ears, the voice, the face and the buttons | an [Emkay Home](https://github.com/emkay-voice/emkay-home) or a Home Assistant |
+
+So **a Mark II always leans on an Emkay Home or a Home Assistant**: at its
+first start its screen asks which ([Where Emkay thinks](#where-emkay-thinks)).
+With the house, a small device also lets the house hear and speak for it.
+That is why the house is worth having: one Emkay Home – on a Pi with 4–8 GB,
+an old PC or a VM – thinks for every small Emkay in the home.
+
 - **Build your own Emkay** – the Pi image is the one for that. On
   [emkay.ai/makers](https://emkay.ai/makers) and in
   [emkay-reference](https://github.com/emkay-voice/emkay-reference) are
