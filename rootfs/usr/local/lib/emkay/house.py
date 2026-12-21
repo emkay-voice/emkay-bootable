@@ -168,6 +168,8 @@ def switch(old=None, new=None):
         _user("stop", "lva")
         _user("start", "ovos")            # its wants start again; their ExecCondition picks
         return
+    if new != "house":
+        speech_in_house(False)
     on = {"self": ["ovos-core"], "house": ["emkay-house"], "setup": []}[new]
     off = [u for u in ("ovos-core", "emkay-house") if u not in on]
     _user("stop", *off)
@@ -464,6 +466,120 @@ def forget():
     set_mode(None)
 
 
+# --- speech in the house -----------------------------------------------------
+#
+# A device without the memory to think here (can_self) hears and speaks in the
+# house too: Emkay Home serves speech recognition and Piper at /speech/stt/ and
+# /speech/tts/ for a paired Emkay (its HiveMind key as a Bearer token), as it
+# does for Emkay in a browser. OpenVoiceOS' own server plugins talk to a small
+# proxy here, which adds the key and checks the house's own certificate
+# authority – the plugins can do neither. The device keeps the wake word, the
+# VAD and the playing; Piper stays as the fallback, so "I can't reach the
+# house" is still said.
+
+SPEECH_PORT = 8597
+SPEECH_KEY = "emkay_house_speech"     # marks what speech_in_house wrote in USER_CONF
+
+
+def house_speech(li):
+    """Where the house hears and speaks, from its /api/house-info – or None."""
+    ctx = ssl.create_default_context(cafile=str(CA)) if CA.exists() else ssl.create_default_context()
+    port = int(li.get("port") or 443)
+    base = f"https://{li['host']}" + ("" if port == 443 else f":{port}")
+    req = urllib.request.Request(base + "/api/house-info", headers={"Authorization": f"Bearer {li['key']}"})
+    try:
+        with urllib.request.urlopen(req, timeout=10, context=ctx) as r:
+            info = json.loads(r.read())
+    except (OSError, ValueError):
+        return None
+    sp = info.get("speech") or {}
+    if info.get("speech_state") != "ready" or not sp.get("stt") or not sp.get("tts"):
+        return None
+    return {"stt": sp["stt"], "tts": sp["tts"].rstrip("/"), "ctx": ctx, "key": li["key"]}
+
+
+def speech_in_house(on):
+    """Point this device's speech at the proxy (on) or back at its own (off).
+    Only the keys it wrote itself are taken away again; the listener and the
+    voice restart when anything changed."""
+    try:
+        conf = json.loads(USER_CONF.read_text()) if USER_CONF.exists() else {}
+    except ValueError:
+        return
+    before = json.dumps(conf, sort_keys=True)
+    local = f"http://127.0.0.1:{SPEECH_PORT}"
+    if on:
+        conf["stt"] = {"module": "ovos-stt-plugin-server", "fallback_module": "",
+                       "ovos-stt-plugin-server": {"url": f"{local}/stt", "timeout": 15}}
+        tts = conf.setdefault("tts", {})
+        tts["module"] = "ovos-tts-plugin-server"
+        tts["fallback_module"] = "ovos-tts-plugin-piper"
+        tts["ovos-tts-plugin-server"] = {"host": f"{local}/tts", "v2": True}
+        conf[SPEECH_KEY] = True
+    elif conf.pop(SPEECH_KEY, False):
+        conf.pop("stt", None)
+        tts = conf.get("tts", {})
+        tts.pop("ovos-tts-plugin-server", None)
+        tts.pop("fallback_module", None)
+        tts["module"] = "ovos-tts-plugin-piper"
+    if json.dumps(conf, sort_keys=True) == before:
+        return
+    USER_CONF.parent.mkdir(parents=True, exist_ok=True)
+    USER_CONF.write_text(json.dumps(conf, indent=2))
+    subprocess.run(["systemctl", "--user", "--no-block", "restart",
+                    "ovos-listener.service", "ovos-audio.service"], check=False)
+
+
+def run_speech_proxy(where):
+    """127.0.0.1:SPEECH_PORT: /stt to the house's speech recognition, /tts/…
+    to its voice, with this Emkay's key. Only this device can ask."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Proxy(BaseHTTPRequestHandler):
+        def log_message(self, fmt, *args):
+            pass
+
+        def _go(self, method):
+            path, _, query = self.path.partition("?")
+            if path == "/stt":
+                url = where["stt"]
+            elif path.startswith("/tts/"):
+                url = where["tts"] + path[len("/tts"):]
+            else:
+                return self.send_error(404)
+            if query:
+                url += "?" + query
+            n = int(self.headers.get("Content-Length") or 0)
+            body = self.rfile.read(n) if n else None
+            headers = {"Authorization": f"Bearer {where['key']}"}
+            if self.headers.get("Content-Type"):
+                headers["Content-Type"] = self.headers["Content-Type"]
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers, method=method),
+                                            timeout=30, context=where["ctx"]) as r:
+                    data, status, ctype = r.read(), r.status, r.headers.get("Content-Type", "")
+            except urllib.error.HTTPError as e:
+                data, status, ctype = e.read(), e.code, e.headers.get("Content-Type", "")
+            except OSError as e:
+                print(f"speech in the house: {e}", file=sys.stderr, flush=True)
+                return self.send_error(502)
+            self.send_response(status)
+            if ctype:
+                self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            self._go("GET")
+
+        def do_POST(self):
+            self._go("POST")
+
+    server = ThreadingHTTPServer(("127.0.0.1", SPEECH_PORT), Proxy)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
 # --- the bridge -------------------------------------------------------------
 
 def _write_state(**kw):
@@ -540,6 +656,17 @@ def run_bridge():
                port=int(li.get("port") or 443), useragent=f"Emkay {socket.gethostname()}",
                self_signed=False, identity=NodeIdentity(app_name="emkay", shared_fallback=False))
     _write_state(connected=False, host=li["host"])
+
+    # hear and speak in the house when this device hasn't the memory to think
+    if not can_self():
+        where = house_speech(li)
+        if where:
+            run_speech_proxy(where)
+            speech_in_house(True)
+            print(f"hears and speaks in the house ({where['stt']})", flush=True)
+        else:
+            speech_in_house(False)
+            print("the house doesn't speak: this device hears and speaks itself", flush=True)
 
     def up(m):
         proto = getattr(hm, "protocol", None)

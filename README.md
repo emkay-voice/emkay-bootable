@@ -144,8 +144,13 @@ aloud, so only someone in the room can make it listen for someone else.
 The house's *Add an Emkay* link works too (*Have a link from the house
 page?*). ovos-core doesn't run on the device then – `emkay-house` does, and
 carries what was heard to the house's hivemind-core and its answers back.
-Wake word, speech recognition and the voice stay on the device, so it says
-so if the house is away. Not from the house yet: the skills' own screens
+The wake word stays on the device. A device without the memory to think
+itself (a Mark II) also hears and speaks in the house, when the house offers
+speech: Emkay Home's speech recognition and Piper at `/speech/`, reached
+through a small proxy in `emkay-house` that carries the device's key and
+checks the house's own certificate, so the sound never leaves the home and
+the device keeps some 300 MB free. Piper stays on the device as the fallback,
+so it says so if the house is away. Not from the house yet: the skills' own screens
 (only the face), and music. The plan for that – a hybrid where the device keeps
 a few skills of its own and the house's screens reach it – is in
 [docs/hybrid.md](https://github.com/emkay-voice/emkay-bootable/blob/main/docs/hybrid.md)

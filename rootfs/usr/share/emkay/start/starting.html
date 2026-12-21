@@ -64,8 +64,9 @@
 })();
 
 // Emkay's face (ovos-gui-web: legacy= the core bus, face= the emkay face
-// pack) once Emkay's skills say they are ready
-const FACE = "/?legacy=ws://127.0.0.1:8181/core&face=emkay";
+// pack) once Emkay's skills say they are ready; what is said in speech
+// bubbles from the face, as in Emkay (speech=always, no caption line)
+const FACE = "/?legacy=ws://127.0.0.1:8181/core&face=emkay&speech=always&captions=0";
 function ask() {
   let ws;
   try { ws = new WebSocket("ws://127.0.0.1:8181/core"); } catch (e) { return setTimeout(ask, 2000); }
