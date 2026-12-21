@@ -73,11 +73,15 @@ stop-high · device skills (padatious-high / adapt-high) · the house
 - The house is a **pipeline stage**: JarbasHiveMind's
   [ovos-hivemind-pipeline-plugin](https://github.com/JarbasHiveMind/ovos-hivemind-pipeline-plugin)
   does exactly this ("forwards unmatched utterances to a smarter HiveMind hub"), as a catch-all at
-  the end. What it lacks for us: the house's own CA and path (`wss://<house>/hivemind`), the
-  session and language the bridge already sends, and a way to say *"the house is waiting for your
-  answer – don't try the device skills first"* (`response_mode` / active skills in the house's
-  session). **Decision:** improve that plugin upstream (Jarbas' repo) and use it, or keep the
-  connection in `emkay-house` and add a small stage that hands the sentence to the bridge.
+  the end. Improved upstream rather than copied: the branch
+  [andlo/ovos-hivemind-pipeline-plugin `gui-and-answers`](https://github.com/andlo/ovos-hivemind-pipeline-plugin/tree/gui-and-answers)
+  puts the hub's speech (`speak` and `ovos.utterance.speak`) and screen on the local bus as sent,
+  in the local session; sends the question in the hub's session so follow-ups reach the skill
+  that asked; and adds `ovos-hivemind-pipeline-plugin-high`, which matches only while the hub
+  waits for an answer, so a "yes" isn't taken by a device skill. Still ours: the house's own CA and
+  path (`wss://<house>/hivemind`) – that is the HiveMind client's identity, not the plugin's – so
+  `emkay-house` keeps the connection until the client can be given them, or a thin subclass in
+  `emkay-house` holds them while the plugin change waits.
 - Then "show the house's buttons" is answered on the device, "teach me fractions" in the house,
   and "stop" stops both: the device's stop stage stops hygge, and the sentence still goes up so
   the house stops its skill.
@@ -89,17 +93,21 @@ are routed by `session_id`, templates are a closed `SYSTEM_*` set the screen dra
 images travel as `data:` URIs (§3.5). Emkay's skills already fit – the teachers show
 `SYSTEM_ImageFrame` with an SVG as a `data:` URI.
 
-**What's missing:** ovos-bus-client's `GUIInterface` (1.5.0) builds GUI Messages as
-`Message(type, data)` with no context, so they get the skill process's `"default"` session and no
-`destination`. HiveMind's agent plugin delivers to a satellite only what names it in `destination`
-(HIVEMIND-AGENT-1 §3.2–3.3). `speak` arrives because it is built with `forward()` from the
-sentence; the screen doesn't. The architecture repo's `appendix/divergences.md` already records this.
+**The house already sends them.** HiveMind's agent plugin delivers to a satellite only what names
+it in `destination` (HIVEMIND-AGENT-1 §3.2–3.3). ovos-bus-client's `GUIInterface` sends GUI
+Messages as a `forward()` of the message being handled, with `context.skill_id`, since 2.11.30a1
+(OpenVoiceOS/ovos-bus-client#397) – GUI-1 §4.1 and §5.1. The house runs 2.12.1a1, and a sentence
+sent on its bus as if from a satellite (21 Dec) got `gui.clear.namespace`, `gui.value.set` and
+`gui.page.show` back with the satellite as `destination` and its own session, like the speech.
 
-- **The fix (OpenVoiceOS):** `GUIInterface` sends GUI Messages as a `forward()` of the message
-  being handled (`dig_for_message()`), with `context.skill_id`. Then every skill's screen follows its
-  answer, to the device that asked – nothing in HiveMind changes. A draft for the issue is at the end.
-- **Until then (ours):** ovos-teacher-core sends its own screens that way
-  ([emkay-voice/ovos-teacher-core#81](https://github.com/emkay-voice/ovos-teacher-core/issues/81)), so the teachers work with the house first.
+- **Not covered by GUIInterface** – messages a skill sends itself: ovos-teacher-core's face
+  expressions and `expect_answer`, and a repeating screen whose ticks come from the scheduler. They
+  now answer the conversation too
+  ([ovos-teacher-core#82](https://github.com/emkay-voice/ovos-teacher-core/pull/82)).
+- **The house's skills must be there:** the teachers aren't installed in the house yet (they become
+  defaults when mature, emkay#256), so a satellite can only show a teacher once the house has it.
+- **Speech under its spec name:** the house sends `ovos.utterance.speak`, not `speak`; the device
+  must hear both (the bridge's bus-names work).
 - On the device the bridge already puts what comes down on the device's bus (as `"default"`), so
   the device's own ovos-gui and screen show it – the house's skills' namespaces and the device
   skills' share one stack there.
@@ -155,26 +163,11 @@ device can.
 
 ## Steps
 
-1. ovos-teacher-core sends its screens as answers ([ovos-teacher-core#81](https://github.com/emkay-voice/ovos-teacher-core/issues/81)) – teachers with the house.
-2. The fix in ovos-bus-client's `GUIInterface` – every skill (draft below; Andreas sends it).
+1. Try it on the Mark II with the house: the date-time skill's screen first (it is in the house),
+   then a teacher once the house has one, with ovos-teacher-core#82.
+2. The pipeline plugin's change upstream (the branch above), when Andreas opens it.
 3. Phase 1: ovos-core with the device skills on the device, no intent stages ([#15](https://github.com/emkay-voice/emkay-bootable/issues/15)).
 4. Taps up: `gui.interaction` in the bridge ([#16](https://github.com/emkay-voice/emkay-bootable/issues/16)) and the house ([emkay-home#106](https://github.com/emkay-voice/emkay-home/issues/106)).
 5. Home buttons as a device skill with the home through peers; `SYSTEM_page` ([home-panel#5](https://github.com/emkay-voice/ovos-skill-home-panel/issues/5)).
 6. Phase 2: the house as a pipeline stage ([#15](https://github.com/emkay-voice/emkay-bootable/issues/15)).
 7. The checks above, on the Mark II and on the reference ([emkay-reference#3](https://github.com/emkay-voice/emkay-reference/issues/3)).
-
-## Draft: the issue for ovos-bus-client
-
-> **GUIInterface: send GUI Messages in the context of the message being handled**
->
-> `GUIInterface` builds every GUI Message as `Message(type, data)` with no context (`apis/gui.py`,
-> 1.5.0), so they get the bus client's `"default"` session and no `destination`. On a HiveMind
-> satellite that means a skill's `speak` reaches the satellite (it is built with `forward()`), but
-> its `gui.value.set` / `gui.page.show` never do: the agent plugin delivers only what names the peer
-> in `destination` (HIVEMIND-AGENT-1 §3.2). GUI-1 §5.1 routes GUI Messages by `session_id`, and
-> `appendix/divergences.md` notes that GUIInterface sends none.
->
-> Proposal: build GUI Messages as `dig_for_message().forward(type, data)` when there is a message
-> being handled (falling back to today's behaviour when there isn't), and set `context.skill_id`
-> (GUI-1 §4.1). Then a skill's screen follows its answer to the device that asked, with no change
-> in HiveMind.
