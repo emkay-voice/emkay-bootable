@@ -159,7 +159,7 @@ does, the ESPHome protocol a Voice PE speaks. Home Assistant finds it by
 itself (*Settings → Devices*: add the discovered device), and in the ESPHome
 entry's options **allow the device to perform Home Assistant actions** – until
 then Home Assistant shows a repair and never sends its voice pipeline to the
-device. The wake word, the pipeline and the volume are set there. A Mark II
+device. The wake word (*Hey Emkay* to start with, Home Assistant's own to choose from), the pipeline and the volume are set there. A Mark II
 that was in Home Assistant before (mark2-assist, a Voice PE image) has the same
 MAC address, so Home Assistant gives it its old entity ids back; rename them in
 the device's page if you like. Emkay Assist's page on

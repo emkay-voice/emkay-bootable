@@ -77,6 +77,10 @@ curl -fsSL -o "$B/xvf3510.bin" "$XVF_URL"
 echo "$XVF_SHA256  $B/xvf3510.bin" | sha256sum -c -
 curl -fsSL -o "$B/hey_emkay_v0.1.onnx" "$HEY_EMKAY_URL"
 echo "$HEY_EMKAY_SHA256  $B/hey_emkay_v0.1.onnx" | sha256sum -c -
+curl -fsSL -o "$B/hey_emkay_v0.1.tflite" "$HEY_EMKAY_TFLITE_URL"
+echo "$HEY_EMKAY_TFLITE_SHA256  $B/hey_emkay_v0.1.tflite" | sha256sum -c -
+curl -fsSL -o "$B/hey_emkay_v0.1.json" "$HEY_EMKAY_JSON_URL"
+echo "$HEY_EMKAY_JSON_SHA256  $B/hey_emkay_v0.1.json" | sha256sum -c -
 # Linux Voice Assistant, for Emkay with Home Assistant (Emkay Assist)
 fetch "$LVA_REPO" "$LVA_REF" "$B/lva"
 rm -rf "$B/lva/.git"

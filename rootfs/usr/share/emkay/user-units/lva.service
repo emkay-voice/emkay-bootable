@@ -19,7 +19,7 @@ WorkingDirectory=%h/lva
 ExecStart=/bin/sh -c 'exec %h/lva/.venv/bin/python -m linux_voice_assistant \
 	--name "$$(cat /var/lib/emkay/name 2>/dev/null || hostname)" \
 	--preferences-file %h/.config/emkay-assist/lva-preferences.json \
-	--wake-model okay_nabu \
+	--wake-model hey_emkay \
 	--peripheral-host 127.0.0.1 \
 	--enable-sendspin-bridge 0 \
 	--audio-input-channels 1'

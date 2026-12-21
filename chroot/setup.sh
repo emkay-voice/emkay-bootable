@@ -15,6 +15,7 @@
 #   sj201-rev10-pwm-fan-overlay.dts   the rev 10 fan (VocalFusionDriver)
 #   xvf3510.bin           the XVF3510 firmware
 #   hey_emkay_v0.1.onnx   Emkay's wake word
+#   hey_emkay_v0.1.tflite .json   the same for LVA's openWakeWord (Emkay Assist)
 #   screen/               ovos-gui-web, built
 #   pins.env              what all of it was taken from
 #
@@ -241,6 +242,9 @@ step "Linux Voice Assistant, for Emkay with Home Assistant"
 LVA=$HOME_DIR/lva
 rm -rf $LVA
 cp -a $B/lva $LVA
+# Hey Emkay as one of LVA's own wake words (the image's: internal), the one it
+# starts with (lva.service --wake-model); Okay Nabu and the rest stay in HA's list
+install -m 644 -t $LVA/wakewords/internal/openwakeword $B/hey_emkay_v0.1.tflite $B/hey_emkay_v0.1.json
 mkdir -p $HOME_DIR/.config/emkay-assist
 chown -R $USER_NAME: $LVA $HOME_DIR/.config
 runuser -u $USER_NAME -- bash -euo pipefail <<LVAEOF
