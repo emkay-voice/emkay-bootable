@@ -73,13 +73,18 @@ stop-high · device skills (padatious-high / adapt-high) · the house
 - The house is a **pipeline stage**: JarbasHiveMind's
   [ovos-hivemind-pipeline-plugin](https://github.com/JarbasHiveMind/ovos-hivemind-pipeline-plugin)
   does exactly this ("forwards unmatched utterances to a smarter HiveMind hub"), as a catch-all at
-  the end. Improved upstream rather than copied: the branch
-  [andlo/ovos-hivemind-pipeline-plugin `gui-and-answers`](https://github.com/andlo/ovos-hivemind-pipeline-plugin/tree/gui-and-answers)
-  ([JarbasHiveMind/ovos-hivemind-pipeline-plugin#35](https://github.com/JarbasHiveMind/ovos-hivemind-pipeline-plugin/pull/35))
-  puts the hub's speech (`speak` and `ovos.utterance.speak`) and screen on the local bus as sent,
-  in the local session; sends the question in the hub's session so follow-ups reach the skill
-  that asked; and adds `ovos-hivemind-pipeline-plugin-high`, which matches only while the hub
-  waits for an answer, so a "yes" isn't taken by a device skill. Still ours: the house's own CA and
+  the end. Two ways to run it, and Jarbas (its author) is clear that there is no third:
+  **restricted** (default) takes only speech from hivemind-core; **slave mode** shares the bus,
+  and whatever hivemind-core sends is delivered, no questions asked. A hybrid wants the screens
+  too, so it runs in **slave mode** – no whitelist of our own.
+  Upstream: [JarbasHiveMind/ovos-hivemind-pipeline-plugin#35](https://github.com/JarbasHiveMind/ovos-hivemind-pipeline-plugin/pull/35)
+  was cut down after his review to one thing: restricted mode also re-emits
+  `ovos.utterance.speak`, the name the house speaks with.
+- **Still open: answers.** When the house asks a question ("is it 3?"), the answer must go to the
+  house, not to a device skill. The plugin has no notion of that – it answers or it doesn't, and
+  it shouldn't pretend to have confidence levels. To be solved on the device's side, or raised
+  with Jarbas as its own question; try first whether slave mode's shared session already does it.
+- Still ours: the house's own CA and
   path (`wss://<house>/hivemind`) – that is the HiveMind client's identity, not the plugin's – so
   `emkay-house` keeps the connection until the client can be given them, or a thin subclass in
   `emkay-house` holds them while the plugin change waits.
@@ -166,7 +171,7 @@ device can.
 
 1. Try it on the Mark II with the house: the date-time skill's screen first (it is in the house),
    then a teacher once the house has one, with ovos-teacher-core#82.
-2. The pipeline plugin's change upstream ([ovos-hivemind-pipeline-plugin#35](https://github.com/JarbasHiveMind/ovos-hivemind-pipeline-plugin/pull/35)).
+2. The pipeline plugin in slave mode; `ovos.utterance.speak` in restricted mode upstream ([ovos-hivemind-pipeline-plugin#35](https://github.com/JarbasHiveMind/ovos-hivemind-pipeline-plugin/pull/35)).
 3. Phase 1: ovos-core with the device skills on the device, no intent stages ([#15](https://github.com/emkay-voice/emkay-bootable/issues/15)).
 4. Taps up: `gui.interaction` in the bridge ([#16](https://github.com/emkay-voice/emkay-bootable/issues/16)) and the house ([emkay-home#106](https://github.com/emkay-voice/emkay-home/issues/106)).
 5. Home buttons as a device skill with the home through peers; `SYSTEM_page` ([home-panel#5](https://github.com/emkay-voice/ovos-skill-home-panel/issues/5)).
