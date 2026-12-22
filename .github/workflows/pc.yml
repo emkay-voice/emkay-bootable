@@ -1,0 +1,53 @@
+# The PC image (#6), on its own while it is new: built and started in a
+# container on an ordinary x86 machine, kept as an artifact – not yet in the
+# releases next to the Mark II and the Pi, so it can't hold them up.
+#
+#   emkay-<version>-pc.img.xz   a PC, a mini PC or an old laptop (amd64, BIOS and UEFI)
+name: pc
+
+on:
+  workflow_dispatch:
+    inputs:
+      routing:
+        description: "skip: leave out the routing run (quicker)"
+        default: "skip"
+      emkay_ref:
+        description: "Take Emkay's package list from this emkay branch, tag or commit (empty: pins.env)"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  pc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Room
+        # the runner's preinstalled toolchains: the image and its build need ~25 GB
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q parted e2fsprogs xz-utils zerofree systemd-container dosfstools fdisk qemu-utils
+      - name: Build and start it
+        env:
+          EMKAY_REF_OVERRIDE: ${{ inputs.emkay_ref }}
+          ROUTING_LANGS: ${{ inputs.routing == 'skip' && 'none' || '' }}
+        run: sudo -E env "PATH=$PATH" TEST=1 tools/build.sh pc dev
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc
+          path: out/
+          compression-level: 0
+      - name: Memory report
+        if: always()
+        run: |
+          [ -s reports/pc/memory.md ] && { echo "## pc: memory after start"; cat reports/pc/memory.md; } >> "$GITHUB_STEP_SUMMARY"
+          true

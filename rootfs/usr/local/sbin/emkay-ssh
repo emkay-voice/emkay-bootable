@@ -19,7 +19,8 @@ import pwd
 import re
 import subprocess
 
-BOOT = "/boot/firmware"
+#: a Pi's boot partition; a PC's is the EFI partition, which any computer reads too
+BOOT = "/boot/firmware" if os.path.isdir("/boot/firmware") else "/boot/efi"
 USER = "emkay"
 
 

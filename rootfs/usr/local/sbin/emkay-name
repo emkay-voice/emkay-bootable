@@ -23,6 +23,8 @@ elif [ "$current" != emkay ]; then
 	name=$current
 else
 	serial=$(tr -d '\0' < /proc/device-tree/serial-number 2>/dev/null || sed -n 's/^Serial[[:space:]]*: //p' /proc/cpuinfo)
+	# a PC: its board's UUID (DMI), the same after the disk is written again
+	[ -n "$serial" ] || serial=$(cat /sys/class/dmi/id/product_uuid 2>/dev/null)
 	[ -n "$serial" ] || serial=$(cat /etc/machine-id)
 	digits=$(printf '%s' "$serial" | sha256sum | python3 -c 'import sys; print("%04d" % (int(sys.stdin.read().split()[0], 16) % 10000))')
 	name="emkay-$digits"

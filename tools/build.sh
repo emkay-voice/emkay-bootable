@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Build one of Emkay's images.
 #
-#   sudo tools/build.sh mark2|pi [VERSION]   -> out/emkay-VERSION-KIND.img.xz
+#   sudo tools/build.sh mark2|pi|pc [VERSION]   -> out/emkay-VERSION-KIND.img.xz
 #
 #   mark2  a Mycroft Mark II or Mark II devkit (the SJ201 board in the kernel)
 #   pi     a Raspberry Pi 4 or 5 with the Pi's own screen and sound, a USB
 #          microphone
+#   pc     a PC, a mini PC or an old laptop (amd64, BIOS and UEFI) – Debian 13's
+#          own cloud image (nocloud) with GRUB, built on an x86 machine (#6)
 #
 # Runs on a 64-bit Arm Linux machine (GitHub's ubuntu-24.04-arm runners), as
 # root: it takes the newest Raspberry Pi OS Lite (64-bit), checks it against
@@ -19,14 +21,20 @@
 set -euo pipefail
 KIND="${1:?mark2 or pi}"
 VERSION="${2:-dev}"
-case "$KIND" in mark2|pi) ;; *) echo "mark2 or pi" >&2; exit 1 ;; esac
+case "$KIND" in mark2|pi|pc) ;; *) echo "mark2, pi or pc" >&2; exit 1 ;; esac
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$HERE/work"; OUT="$HERE/out"; MNT="$WORK/mnt"
 # room for OpenVoiceOS, Emkay's skills and the models (the first boot grows
 # the system into the whole card anyway)
 GROW="${GROW:-6G}"
 [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
-[ "$(uname -m)" = aarch64 ] || { echo "run on a 64-bit Arm machine" >&2; exit 1; }
+if [ "$KIND" = pc ]; then
+	[ "$(uname -m)" = x86_64 ] || { echo "run on an x86-64 machine" >&2; exit 1; }
+	ROOTP=1; BOOTDIR=boot/efi; BOOTP=15
+else
+	[ "$(uname -m)" = aarch64 ] || { echo "run on a 64-bit Arm machine" >&2; exit 1; }
+	ROOTP=2; BOOTDIR=boot/firmware; BOOTP=1
+fi
 set -a; . "$HERE/pins.env"; set +a
 EMKAY_REF="${EMKAY_REF_OVERRIDE:-$EMKAY_REF}"
 # an update is a newer build of the same kind (emkay-update compares these)
@@ -43,7 +51,7 @@ step() { echo; echo "##### $*"; }
 LOOP=""
 cleanup() {
 	set +e
-	for m in dev/pts dev proc sys run boot/firmware ""; do
+	for m in dev/pts dev proc sys run boot/firmware boot/efi ""; do
 		mountpoint -q "$MNT/$m" && umount -l "$MNT/$m"
 	done
 	for m in "$WORK/newroot" "$WORK/boota"; do mountpoint -q "$m" && umount -l "$m"; done
@@ -51,6 +59,16 @@ cleanup() {
 }
 trap cleanup EXIT
 
+if [ "$KIND" = pc ]; then
+step "Debian 13 (the nocloud image, amd64)"
+base=https://cloud.debian.org/images/cloud/trixie/latest
+file=debian-13-nocloud-amd64.qcow2
+[ -f "$file" ] || curl -fsSL -o "$file" "$base/$file"
+curl -fsSL "$base/SHA512SUMS" | grep " $file\$" | sha512sum -c -
+echo "RASPIOS=$base/$file" > raspios.env
+img="emkay-$VERSION-$KIND.img"
+qemu-img convert -O raw "$file" "$img"
+else
 step "Raspberry Pi OS Lite (64-bit)"
 url=$(curl -fsSI https://downloads.raspberrypi.com/raspios_lite_arm64_latest | tr -d '\r' | sed -n 's/^location: //Ip' | tail -1)
 [ -n "$url" ] || { echo "no Raspberry Pi OS address" >&2; exit 1; }
@@ -60,6 +78,7 @@ curl -fsSL "$url.sha256" | sha256sum -c -
 echo "RASPIOS=$url" > raspios.env
 img="emkay-$VERSION-$KIND.img"
 xz -dc -T0 "$file" > "$img"
+fi
 
 step "Inputs"
 B="$WORK/build"; rm -rf "$B"; mkdir -p "$B"
@@ -98,20 +117,23 @@ cp "$HERE/chroot/setup.sh" "$B/"
 
 step "Room in the image ($GROW more)"
 truncate -s "+$GROW" "$img"
-parted -s "$img" resizepart 2 100%
+parted -s "$img" resizepart $ROOTP 100%
 LOOP=$(losetup -fP --show "$img")
-e2fsck -fy "${LOOP}p2" || true
-resize2fs "${LOOP}p2"
+e2fsck -fy "${LOOP}p$ROOTP" || true
+resize2fs "${LOOP}p$ROOTP"
 
 step "Into the image"
 mkdir -p "$MNT"
-mount "${LOOP}p2" "$MNT"
-mount "${LOOP}p1" "$MNT/boot/firmware"
+mount "${LOOP}p$ROOTP" "$MNT"
+mkdir -p "$MNT/$BOOTDIR"
+mount "${LOOP}p$BOOTP" "$MNT/$BOOTDIR"
 for m in proc sys dev dev/pts run; do mount --bind "/$m" "$MNT/$m"; done
-echo "cmdline.txt: $(cat "$MNT/boot/firmware/cmdline.txt")"
-for f in user-data network-config meta-data; do
-	echo "----- boot/firmware/$f"; cat "$MNT/boot/firmware/$f" 2>/dev/null || true
-done
+if [ "$KIND" != pc ]; then
+	echo "cmdline.txt: $(cat "$MNT/boot/firmware/cmdline.txt")"
+	for f in user-data network-config meta-data; do
+		echo "----- boot/firmware/$f"; cat "$MNT/boot/firmware/$f" 2>/dev/null || true
+	done
+fi
 # the build machine's name server while in the image; the image's own back after
 cp -a "$MNT/etc/resolv.conf" "$WORK/resolv.conf.image" 2>/dev/null || true
 rm -f "$MNT/etc/resolv.conf"; cp /etc/resolv.conf "$MNT/etc/resolv.conf"
@@ -151,6 +173,27 @@ done
 strays=$(chroot "$MNT" find / -xdev \( -nouser -o -nogroup \) -not -path "/proc/*" 2>/dev/null | head -5)
 [ -z "$strays" ] || { echo "owned by no one in the image:"; echo "$strays"; bad=1; }
 [ "$bad" = 0 ] || exit 1
+
+if [ "$KIND" = pc ]; then
+	# a PC: Debian's own disk, as it is – GRUB, the EFI partition and the
+	# root that grows into the stick or disk at the first start. The A/B
+	# sides and "copy me to the disk" come later (#6).
+	step "The PC's disk"
+	base="emkay-$VERSION-$KIND"
+	used_k=$(df --output=used -k "$MNT" | tail -1)
+	echo "the system takes $((used_k / 1024)) MB"
+	umount "$MNT/boot/efi"; umount "$MNT"
+	zerofree "${LOOP}p1" || true
+	losetup -d "$LOOP"; LOOP=""
+	truncate -s 0 "$WORK/$file"
+	step "Pack it"
+	xz -T0 -6 -f "$img"
+	mv "$img.xz" "$OUT/$base.img.xz"
+	cd "$OUT"
+	sha256sum "$base.img.xz" > "$base.sha256"
+	ls -l "$OUT"
+	exit 0
+fi
 
 step "Side A of an A/B stick"
 # p1 boot-a (also autoboot.txt), p2 boot-b, p3 root-a; the first start makes

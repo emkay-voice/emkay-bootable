@@ -26,7 +26,7 @@ USER_NAME=emkay
 HOME_DIR=/home/$USER_NAME
 VENV=$HOME_DIR/.venvs/ovos
 CFG=/boot/firmware/config.txt
-KIND="${EMKAY_KIND:?mark2 or pi}"
+KIND="${EMKAY_KIND:?mark2, pi or pc}"
 export DEBIAN_FRONTEND=noninteractive
 step() { echo; echo "=== $*"; }
 
@@ -43,7 +43,19 @@ apt-get install -y -q --no-install-recommends \
 	pipewire pipewire-alsa pipewire-pulse wireplumber \
 	cage chromium fonts-noto-color-emoji fonts-dejavu-core \
 	i2c-tools avahi-daemon python3-qrcode fbi dnsmasq-base \
-	fdisk dosfstools xz-utils rpi-eeprom
+	fdisk dosfstools xz-utils
+if [ "$KIND" = pc ]; then
+	# a PC: NetworkManager for the cable and the Wi-Fi setup (Debian's
+	# cloud image has neither), the firmware of common Wi-Fi and sound cards,
+	# and the microcode
+	sed -i 's/^Components: main$/Components: main non-free-firmware/' /etc/apt/sources.list.d/debian.sources 2>/dev/null || true
+	apt-get update -q
+	apt-get install -y -q --no-install-recommends network-manager wpasupplicant \
+		firmware-linux-free firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros \
+		firmware-sof-signed intel-microcode amd64-microcode
+else
+	apt-get install -y -q --no-install-recommends rpi-eeprom
+fi
 # Emkay Assist (Emkay thinking with Home Assistant): Linux Voice Assistant
 # plays through mpv (libmpv); the board's buttons and Assist's page speak to
 # it and to Home Assistant over WebSockets, and find Home Assistant (mDNS)
@@ -117,6 +129,12 @@ install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/home/bash_aliases $H
 chmod -x /etc/update-motd.d/10-uname 2>/dev/null || true
 
 step "The name and ssh"
+if [ "$KIND" = pc ]; then
+	# Debian's cloud image: root logs in on the console without a password,
+	# and systemd-firstboot would ask questions on a screen nobody reads
+	passwd -l root
+	systemctl mask systemd-firstboot.service
+fi
 # "emkay" only until the first start: then emkay-NNNN, the device's own
 # (emkay-name), unless Imager gave it a name
 echo emkay > /etc/hostname
@@ -195,6 +213,7 @@ EOF
 grep -q '^dtoverlay=vc4-fkms-v3d' "$CFG" || echo 'dtoverlay=vc4-fkms-v3d' >> "$CFG"
 
 else
+if [ "$KIND" = pi ]; then
 step "config.txt"
 cat >> "$CFG" <<'EOF2'
 
@@ -203,6 +222,7 @@ cat >> "$CFG" <<'EOF2'
 dtparam=i2c_arm=on
 dtparam=spi=on
 EOF2
+fi
 # no Mark II here: its board check, its buttons and its sound card profile go
 rm -rf /lib/firmware/sj201
 rm -f /etc/systemd/system/emkay-board.service /usr/local/sbin/emkay-board \
@@ -224,7 +244,7 @@ step "Emkay's wake word and screen"
 install -D -m 644 $B/hey_emkay_v0.1.onnx /usr/share/emkay/wakewords/hey_emkay_v0.1.onnx
 rm -rf /usr/share/emkay/screen
 cp -a $B/screen /usr/share/emkay/screen
-sed "s|__EMKAY_RELEASE__|Emkay for the $( [ "$KIND" = mark2 ] && echo Mark II || echo Raspberry Pi ) · ${EMKAY_BOOTABLE_VERSION:-dev}|" \
+sed "s|__EMKAY_RELEASE__|Emkay for $(case "$KIND" in mark2) echo the Mark II ;; pi) echo the Raspberry Pi ;; *) echo a PC ;; esac) · ${EMKAY_BOOTABLE_VERSION:-dev}|" \
 	/usr/share/emkay/start/starting.html > /usr/share/emkay/screen/starting.html
 # Emkay Assist's screen is ovos-gui-web's own (mount: the face, speech bubbles),
 # from its library: inside Home Assistant's page (the extension loads only its own files, so it
@@ -347,18 +367,33 @@ systemctl enable ovos-phal-admin.service \
 	emkay-panel-full.service emkay-panel-full.path \
 	emkay-timezone.service emkay-timezone.path emkay-house-ca.service emkay-house-ca.path \
 	emkay-extras.service
-# the data partition and the A/B updates (emkay-data, emkay-update)
-systemctl enable emkay-data.service emkay-update-confirm.service
+# the data partition and the A/B updates (emkay-data, emkay-update) – the
+# Pi's own A/B start; a PC's comes later (#6)
+if [ "$KIND" != pc ]; then systemctl enable emkay-data.service emkay-update-confirm.service; fi
 
 step "A quiet start"
 # Emkay's start screen (emkay-splash) instead of Linux's text: the kernel's
 # messages go to the third console, no logo, no cursor
-CMDLINE=/boot/firmware/cmdline.txt
-sed -i 's/console=tty1/console=tty3/' "$CMDLINE"
-for opt in quiet loglevel=3 logo.nologo vt.global_cursor_default=0 consoleblank=0; do
-	grep -qw "$opt" "$CMDLINE" || sed -i "1s/\$/ $opt/" "$CMDLINE"
-done
-cat "$CMDLINE"
+if [ "$KIND" = pc ]; then
+	# GRUB: no menu to wait at, Linux's messages away from the screen (the
+	# cloud image sends them to the serial console too, for VMs)
+	G=/etc/default/grub.d/90-emkay.cfg
+	mkdir -p /etc/default/grub.d
+	cat > "$G" <<'EOF2'
+# Emkay's quiet start (emkay-voice/emkay-bootable)
+GRUB_TIMEOUT=1
+GRUB_TIMEOUT_STYLE=hidden
+GRUB_CMDLINE_LINUX_DEFAULT="quiet loglevel=3 console=tty3 vt.global_cursor_default=0 consoleblank=0"
+EOF2
+	update-grub
+else
+	CMDLINE=/boot/firmware/cmdline.txt
+	sed -i 's/console=tty1/console=tty3/' "$CMDLINE"
+	for opt in quiet loglevel=3 logo.nologo vt.global_cursor_default=0 consoleblank=0; do
+		grep -qw "$opt" "$CMDLINE" || sed -i "1s/\$/ $opt/" "$CMDLINE"
+	done
+	cat "$CMDLINE"
+fi
 # the screen's console is tty1; logging in is on tty2 (Ctrl+Alt+F2)
 systemctl enable getty@tty2.service 2>/dev/null || true
 

@@ -11,7 +11,9 @@
 # moved aside to emkay-setup.applied.json so it is not laid in again.
 # Run by emkay-setup.service.
 set -u
+# a Pi's boot partition; a PC's is the EFI partition, which any computer reads too
 BOOT=/boot/firmware
+[ -d "$BOOT" ] || BOOT=/boot/efi
 WORK=/var/lib/emkay/setup.json
 mkdir -p /var/lib/emkay
 if [ -f "$BOOT/emkay-setup.json" ]; then
