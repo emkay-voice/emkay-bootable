@@ -38,7 +38,7 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q parted e2fsprogs xz-utils zerofree systemd-container dosfstools fdisk qemu-utils
+          sudo apt-get install -y -q parted e2fsprogs xz-utils zerofree systemd-container dosfstools fdisk qemu-utils gdisk
       - name: Build and start it
         env:
           EMKAY_REF_OVERRIDE: ${{ inputs.emkay_ref }}

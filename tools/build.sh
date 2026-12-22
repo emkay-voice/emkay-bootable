@@ -117,6 +117,8 @@ cp "$HERE/chroot/setup.sh" "$B/"
 
 step "Room in the image ($GROW more)"
 truncate -s "+$GROW" "$img"
+# a GPT (the PC image) keeps its backup header at the end: move it there first
+[ "$KIND" != pc ] || sgdisk -e "$img"
 parted -s "$img" resizepart $ROOTP 100%
 LOOP=$(losetup -fP --show "$img")
 e2fsck -fy "${LOOP}p$ROOTP" || true
