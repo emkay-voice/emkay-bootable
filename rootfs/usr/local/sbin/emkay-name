@@ -4,8 +4,8 @@
 # Two devices both called "emkay" clash: avahi quietly renames one to
 # emkay-2.local, and nobody knows which is which. At the first start, unless
 # a name was chosen in Raspberry Pi Imager, the device becomes emkay-NNNN –
-# four digits from its own serial number, so the same Mark II or Pi gets the
-# same name again when it is written anew (no two-in-one-house surprises
+# four digits from its own serial number (a PC: its network card's address),
+# so the same Mark II, Pi or PC gets the same name again when it is written anew (no two-in-one-house surprises
 # but 1 in 10,000), and the digits can be said aloud.
 #
 # Run once by emkay-name.service, before avahi announces the name.
@@ -24,8 +24,18 @@ elif [ "$current" != emkay ]; then
 else
 	# a Pi's serial number; a PC has none (set -e: each may fail)
 	serial=$({ tr -d '\0' < /proc/device-tree/serial-number; } 2>/dev/null || sed -n 's/^Serial[[:space:]]*: //p' /proc/cpuinfo)
-	# a PC: its board's UUID (DMI), the same after the disk is written again
-	[ -n "$serial" ] || serial=$(cat /sys/class/dmi/id/product_uuid 2>/dev/null || true)
+	# a PC: the hardware address of its own network card (the first with a
+	# device behind it, not a bridge or a virtual one) – the same after the
+	# disk is written again, and different on two PCs of the same model. The
+	# board's UUID (DMI) is not: cheap boards often share a made-up one.
+	if [ -z "$serial" ]; then
+		for n in /sys/class/net/*; do
+			[ -e "$n/device" ] || continue
+			mac=$(cat "$n/address" 2>/dev/null || true)
+			case "$mac" in ""|00:00:00:00:00:00) continue ;; esac
+			serial=$mac; break
+		done
+	fi
 	[ -n "$serial" ] || serial=$(cat /etc/machine-id)
 	digits=$(printf '%s' "$serial" | sha256sum | python3 -c 'import sys; print("%04d" % (int(sys.stdin.read().split()[0], 16) % 10000))')
 	name="emkay-$digits"
