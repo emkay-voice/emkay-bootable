@@ -108,6 +108,14 @@ if [ "$ok" = 1 ]; then
 		*'"mode": "self"'*) log "where Emkay thinks: here (page on 8080)" ;;
 		*) log "the page for where Emkay thinks did not answer as it should: ${where:-nothing}"; ok=0 ;;
 	esac
+	# the same as a described page, for ovos-gui-web's settings shell (#18)
+	page=$(curl -fsS "http://127.0.0.1:8080/panel/api/cp/emkay-where/page?lang=da" 2>/dev/null || true)
+	asked=$(curl -fsS -X POST -H 'Content-Type: application/json' -d '{"ref":"b0"}' http://127.0.0.1:8080/panel/api/cp/emkay-where/query 2>/dev/null || true)
+	shell=$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/gui-web/ovos-gui-web.js 2>/dev/null || true)
+	case "$page|$asked|$shell" in
+		*'"id": "emkay-where"'*'"mode": "self"'*'|200') log "where Emkay thinks as a described page: ok" ;;
+		*) log "the described page did not answer: page ${page:0:80} / query ${asked:0:80} / shell $shell"; ok=0 ;;
+	esac
 fi
 
 log "what failed:"
