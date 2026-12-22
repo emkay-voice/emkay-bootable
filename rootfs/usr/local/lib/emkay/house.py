@@ -553,6 +553,13 @@ def borrow_from_house(li, local, every=300):
         time.sleep(every)
 
 
+def own_site(li):
+    """Where this device stands, to the house: a site of its own, worked out
+    from its access key. Emkay Home works out the same one (its emkays.py) and
+    knows the room, so "turn off the light" is the light in this room."""
+    return li.get("siteId") or "emkay-" + hashlib.sha256(li["key"].encode()).hexdigest()[:16]
+
+
 HYBRID_KEY = "emkay_hybrid"          # marks what hybrid_conf wrote in USER_CONF
 SKILL_INTENT = re.compile(r"^[^.:\s]+\.[^.:\s]+:")    # "ovos-skill-date-time.openvoiceos:what_time_is_it"
 ASK = "emkay.house.ask"              # the house stage's match (emkay-house-pipeline)
@@ -858,7 +865,7 @@ def run_bridge():
             mode_ = sess.get("response_mode")
             if isinstance(mode_, dict) and mode_.get("expires_at", float("inf")) <= time.time():
                 sess.pop("response_mode")
-            sess.update(session_id=hm.session_id, site_id=li.get("siteId") or "emkay",
+            sess.update(session_id=hm.session_id, site_id=own_site(li),
                         lang=m.data.get("lang") or lang)
             ctx["session"] = sess
         try:
@@ -936,7 +943,7 @@ def run_bridge():
     if hyb:
         threading.Thread(target=borrow_from_house, args=(li, local), daemon=True).start()
     try:
-        hm.connect(bus=Down(local), site_id=li.get("siteId"))     # retries until the house answers
+        hm.connect(bus=Down(local), site_id=own_site(li))     # retries until the house answers
     except ConnectionRefusedError as e:
         # the house no longer knows this Emkay (removed on the house page)
         print(f"the house refused this Emkay: {e}", file=sys.stderr)
