@@ -1,0 +1,22 @@
+{
+ "panel.title": "Kontrollpanel",
+ "panel.state": "Kontrollpanelet",
+ "panel.state.on": "Åpent",
+ "panel.state.off": "Lukket",
+ "panel.until": "Lukker seg klokken",
+ "panel.what": "OpenVoiceOS' kontrollpanel har alle innstillingene for denne enheten: skills, stemmer, plugins og resten. Det nås bare gjennom denne siden – åpne det med koden enheten sier, så lukker det seg etter en time.",
+ "panel.ha": "Ikke mens Emkay tenker med Home Assistant: da kjører det ikke noe OpenVoiceOS her.",
+ "panel.open": "Åpne kontrollpanelet",
+ "panel.off": "Lukk kontrollpanelet",
+ "panel.on.title": "Åpne kontrollpanelet",
+ "panel.on": "Åpne",
+ "where.code.title": "Koden",
+ "where.code.say": "Si koden",
+ "where.code.said": "Lytt – enheten sier koden nå.",
+ "where.code.field": "Koden enheten sa",
+ "where.code.hint": "Fire sifre. Ikke nødvendig på enhetens egen skjerm.",
+ "where.err.code": "Be om koden først – enheten sier den høyt.",
+ "where.err.wrong": "Det er ikke koden.",
+ "where.err.three": "Feil kode tre ganger – be om en ny.",
+ "where.err.wait": "Vent litt før du ber om en ny kode."
+}

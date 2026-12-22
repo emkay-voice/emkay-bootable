@@ -1,0 +1,22 @@
+{
+ "panel.title": "Kontrol-panela",
+ "panel.state": "Kontrol-panela",
+ "panel.state.on": "Irekita",
+ "panel.state.off": "Itxita",
+ "panel.until": "Itxiko da ordu honetan",
+ "panel.what": "OpenVoiceOSen kontrol-panelak gailu honen ezarpen guztiak ditu: skillak, ahotsak, pluginak eta gainerakoak. Orri honetatik bakarrik iristen da – ireki gailuak esaten duen kodearekin, eta ordubete igarotakoan ixten da.",
+ "panel.ha": "Ez Emkay Home Assistantekin pentsatzen ari den bitartean: orduan ez dabil OpenVoiceOSik hemen.",
+ "panel.open": "Ireki kontrol-panela",
+ "panel.off": "Itxi kontrol-panela",
+ "panel.on.title": "Ireki kontrol-panela",
+ "panel.on": "Ireki",
+ "where.code.title": "Kodea",
+ "where.code.say": "Esan kodea",
+ "where.code.said": "Entzun – gailuak kodea esaten du orain.",
+ "where.code.field": "Gailuak esandako kodea",
+ "where.code.hint": "Lau digitu. Ez da behar gailuaren beraren pantailan.",
+ "where.err.code": "Eskatu kodea lehenik – gailuak ozen esaten du.",
+ "where.err.wrong": "Hori ez da kodea.",
+ "where.err.three": "Kode okerra hiru aldiz – eskatu berri bat.",
+ "where.err.wait": "Itxaron pixka bat kode berri bat eskatu aurretik."
+}

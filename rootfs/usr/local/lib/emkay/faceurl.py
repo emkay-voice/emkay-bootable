@@ -13,7 +13,10 @@ from pathlib import Path
 USER_CONF = Path.home() / ".config/mycroft/mycroft.conf"
 #: the house's buttons (ovos-skill-home-panel) one tap away – a word can be misheard
 HOME = {"en": "The house's buttons", "da": "Husets knapper", "de": "Die Tasten des Hauses",
-        "sv": "Husets knappar", "nb": "Husets knapper"}
+        "sv": "Husets knappar", "nb": "Husets knapper", "nl": "De knoppen van het huis",
+        "fr": "Les boutons de la maison", "es": "Los botones de la casa", "it": "I pulsanti della casa",
+        "pt": "Os botões da casa", "ca": "Els botons de la casa", "gl": "Os botóns da casa",
+        "eu": "Etxeko botoiak"}
 SYS_CONF = Path("/etc/mycroft/mycroft.conf")
 
 

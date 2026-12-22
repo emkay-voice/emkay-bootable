@@ -1,0 +1,22 @@
+{
+ "panel.title": "Control Panel",
+ "panel.state": "Das Control Panel",
+ "panel.state.on": "Offen",
+ "panel.state.off": "Geschlossen",
+ "panel.until": "Schließt sich um",
+ "panel.what": "Das Control Panel von OpenVoiceOS hat jede Einstellung dieses Geräts: Skills, Stimmen, Plugins und den Rest. Es ist nur über diese Seite erreichbar – öffne es mit dem Code, den das Gerät sagt, und es schließt sich nach einer Stunde.",
+ "panel.ha": "Nicht, solange Emkay mit Home Assistant denkt: dann läuft hier kein OpenVoiceOS.",
+ "panel.open": "Das Control Panel öffnen",
+ "panel.off": "Das Control Panel schließen",
+ "panel.on.title": "Das Control Panel öffnen",
+ "panel.on": "Öffnen",
+ "where.code.title": "Der Code",
+ "where.code.say": "Code sagen",
+ "where.code.said": "Hör zu – das Gerät sagt jetzt den Code.",
+ "where.code.field": "Der Code, den das Gerät gesagt hat",
+ "where.code.hint": "Vier Ziffern. Auf dem eigenen Bildschirm des Geräts nicht nötig.",
+ "where.err.code": "Frag zuerst nach dem Code – das Gerät sagt ihn laut.",
+ "where.err.wrong": "Das ist nicht der Code.",
+ "where.err.three": "Dreimal falscher Code – frag nach einem neuen.",
+ "where.err.wait": "Warte einen Moment, bevor du nach einem neuen Code fragst."
+}

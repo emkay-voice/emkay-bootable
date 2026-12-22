@@ -73,7 +73,8 @@ SAY = {
         "nb": "Jeg når ikke huset akkurat nå.", "nl": "Ik kan het huis nu niet bereiken.",
         "fr": "Je n'arrive pas à joindre la maison pour l'instant.",
         "es": "Ahora mismo no puedo llegar a la casa.", "it": "Ora non riesco a raggiungere la casa.",
-        "pt": "Agora não consigo chegar à casa.",
+        "pt": "Agora não consigo chegar à casa.", "ca": "Ara mateix no puc arribar a la casa.",
+        "gl": "Agora mesmo non podo chegar á casa.", "eu": "Orain ezin dut etxera iritsi.",
     },
     "code": {
         "en": "The code is {0}. Again: {0}.", "da": "Koden er {0}. Igen: {0}.",
@@ -81,6 +82,8 @@ SAY = {
         "nb": "Koden er {0}. Igjen: {0}.", "nl": "De code is {0}. Nog een keer: {0}.",
         "fr": "Le code est {0}. Je répète : {0}.", "es": "El código es {0}. Otra vez: {0}.",
         "it": "Il codice è {0}. Di nuovo: {0}.", "pt": "O código é {0}. Outra vez: {0}.",
+        "ca": "El codi és {0}. Un altre cop: {0}.", "gl": "O código é {0}. Outra vez: {0}.",
+        "eu": "Kodea {0} da. Berriro: {0}.",
     },
 }
 

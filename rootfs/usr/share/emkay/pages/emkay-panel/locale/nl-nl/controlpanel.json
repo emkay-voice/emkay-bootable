@@ -1,0 +1,22 @@
+{
+ "panel.title": "Configuratiescherm",
+ "panel.state": "Het configuratiescherm",
+ "panel.state.on": "Open",
+ "panel.state.off": "Dicht",
+ "panel.until": "Sluit zichzelf om",
+ "panel.what": "Het configuratiescherm van OpenVoiceOS heeft elke instelling van dit apparaat: skills, stemmen, plugins en de rest. Het is alleen via deze pagina te bereiken – open het met de code die het apparaat zegt, en het sluit zichzelf na een uur.",
+ "panel.ha": "Niet terwijl Emkay met Home Assistant denkt: dan draait hier geen OpenVoiceOS.",
+ "panel.open": "Het configuratiescherm openen",
+ "panel.off": "Het configuratiescherm sluiten",
+ "panel.on.title": "Het configuratiescherm openen",
+ "panel.on": "Openen",
+ "where.code.title": "De code",
+ "where.code.say": "Zeg de code",
+ "where.code.said": "Luister – het apparaat zegt nu de code.",
+ "where.code.field": "De code die het apparaat zei",
+ "where.code.hint": "Vier cijfers. Niet nodig op het eigen scherm van het apparaat.",
+ "where.err.code": "Vraag eerst om de code – het apparaat zegt hem hardop.",
+ "where.err.wrong": "Dat is niet de code.",
+ "where.err.three": "Drie keer een verkeerde code – vraag om een nieuwe.",
+ "where.err.wait": "Wacht even voordat je om een nieuwe code vraagt."
+}
