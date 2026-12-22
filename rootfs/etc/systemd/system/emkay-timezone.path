@@ -1,0 +1,11 @@
+# OpenVoiceOS' location changed (set, or found on the network): the clock follows.
+[Unit]
+Description=Emkay – the clock follows OpenVoiceOS' time zone
+
+[Path]
+PathChanged=/home/emkay/.config/mycroft/runtime.conf
+PathChanged=/home/emkay/.config/mycroft/mycroft.conf
+Unit=emkay-timezone.service
+
+[Install]
+WantedBy=multi-user.target

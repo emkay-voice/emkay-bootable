@@ -1,0 +1,50 @@
+#!/usr/bin/python3
+"""The device's clock in the time zone OpenVoiceOS knows (emkay-timezone.path).
+
+Raspberry Pi OS starts on Europe/London, and Imager's time zone is often left
+as it is; OpenVoiceOS knows better – the location you set (mycroft.conf), or
+the one it found itself on the network (runtime.conf, ovos-PHAL-plugin-ipgeo).
+Without this the system's clock – the page's "turns itself off at", the logs –
+is an hour off in Denmark while OpenVoiceOS says the right time.
+
+As root (timedatectl), on Python's standard library.
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = Path("/home/emkay/.config/mycroft")
+#: the location you set wins over the one found on the network
+SOURCES = (HOME / "mycroft.conf", HOME / "runtime.conf")
+
+
+def wanted():
+    for path in SOURCES:
+        try:
+            tz = json.loads(path.read_text()).get("location", {}).get("timezone", {})
+        except (OSError, ValueError, AttributeError):
+            continue
+        code = tz.get("code") if isinstance(tz, dict) else None
+        if isinstance(code, str) and "/" in code and ".." not in code \
+                and Path("/usr/share/zoneinfo", code).is_file():
+            return code
+    return None
+
+
+def main():
+    tz = wanted()
+    if not tz:
+        print("no time zone from OpenVoiceOS yet")
+        return 0
+    now = subprocess.run(["timedatectl", "show", "-p", "Timezone", "--value"],
+                         capture_output=True, text=True).stdout.strip()
+    if now == tz:
+        return 0
+    r = subprocess.run(["timedatectl", "set-timezone", tz])
+    print(f"time zone: {now or '?'} -> {tz}", flush=True)
+    return r.returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

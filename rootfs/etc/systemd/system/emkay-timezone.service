@@ -1,0 +1,13 @@
+# The device's clock in the time zone OpenVoiceOS knows: the location you set,
+# or the one it found on the network (emkay-timezone). At start, and whenever
+# that changes (emkay-timezone.path).
+[Unit]
+Description=Emkay – the clock in OpenVoiceOS' time zone
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/emkay-timezone
+
+[Install]
+WantedBy=multi-user.target
