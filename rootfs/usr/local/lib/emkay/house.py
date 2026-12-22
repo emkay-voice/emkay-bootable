@@ -785,6 +785,83 @@ def run_page(port=8080):
 
     codes = Codes()
     asking = Asking()
+    import devicepanel
+
+    # the device's own pages (devicepanel.py, emkay-bootable#18): the same
+    # work as this page's /api/…, answered for ovos-gui-web's settings shell
+    def as_label(e):
+        """The page's words for the code's errors (devicepanel draws a label in the reader's language)."""
+        text = str(e)
+        for start, key in (("ask for a code first", "where.err.code"), ("wrong code three", "where.err.three"),
+                           ("wrong code", "where.err.wrong"), ("wait a moment", "where.err.wait")):
+            if text.startswith(start):
+                return ValueError(key)
+        return e
+
+    def take(data, here):
+        if not here:
+            try:
+                codes.take(data.get("code"))
+            except ValueError as e:
+                raise as_label(e) from None
+
+    def where_status(_d, _h):
+        st = status()
+        ask = asking.get() or {}
+        return {**st, "house": st.get("house") or "", "link": "on" if st.get("connected") else "off",
+                "can_self": can_self(), "asking": ask.get("state") in ("asking", "waiting"),
+                "in_house": st.get("mode") == "house",
+                "name": socket.gethostname(), "model": model(), "ip": _my_ip()}
+
+    def where_code(_d, _h):
+        try:
+            codes.new()
+        except ValueError as e:
+            raise as_label(e) from None
+        return {"seconds": CODE_SECONDS}
+
+    def where_change(d, here):
+        m = d.get("mode")
+        if m not in ("self", "house", "ha"):
+            raise ValueError("what should I do?")
+        if m == "house" and not HOUSE.exists():
+            raise ValueError("where.err.house")
+        if m == "self" and not can_self():
+            raise ValueError("where.err.small")
+        take(d, here)
+        set_mode(m)
+        return {"ok": True}
+
+    def where_houses(_d, _h):
+        return {"items": [{"host": h["host"], "label": h["host"] + ("" if h.get("ready") else " …")} for h in find()]}
+
+    def where_join(d, here):
+        host = str(d.get("house") or "").strip()
+        if not host:
+            raise ValueError("which house?")
+        take(d, here)
+        asking.start(host, str(d.get("name") or "").strip()[:40] or socket.gethostname())
+        return {"ok": True}
+
+    def where_pair(d, here):
+        checked = check(d.get("link"))
+        take(d, here)
+        pair(checked)
+        return {"ok": True}
+
+    def where_forget(d, here):
+        take(d, here)
+        forget()
+        return {"ok": True}
+
+    B = "ovos.emkay_device.where."
+    devicepanel.HANDLERS.update({
+        B + "status": where_status, B + "code": where_code,
+        B + "change.values": lambda _d, _h: {"mode": mode() if mode() in ("self", "house", "ha") else ""},
+        B + "change": where_change, B + "houses": where_houses,
+        B + "join.values": lambda _d, _h: {"paired": HOUSE.exists()},
+        B + "join": where_join, B + "pair": where_pair, B + "forget": where_forget,
+    })
 
     class Page(BaseHTTPRequestHandler):
         def _send(self, status, body, ctype="application/json"):
@@ -808,9 +885,41 @@ def run_page(port=8080):
             if not self._here():
                 codes.take(digits)
 
+        def _panel(self, method):
+            """The device's pages under /panel/ (devicepanel.py)."""
+            u = urllib.parse.urlsplit(self.path)
+            if u.path == "/panel/static/branding.json":
+                return self._send(200, {"name": "Emkay"})
+            if u.path.startswith("/panel/static/i18n/"):
+                return self._send(200, devicepanel.i18n(u.path.rsplit("/", 1)[-1]))
+            body = {}
+            if method == "POST":
+                try:
+                    body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 65536)) or b"{}")
+                except ValueError:
+                    return self._send(400, {"detail": "not json"})
+            q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+            status_, answer = devicepanel.handle(method, u.path[len("/panel/api/"):], q, body, self._here())
+            return self._send(status_, answer)
+
         def do_GET(self):
-            if self.path in ("/", "/index.html"):
+            if self.path.startswith("/panel/"):
+                return self._panel("GET")
+            path = self.path.split("?")[0]
+            if path in ("/", "/index.html"):
                 return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+            if path in ("/old", "/old/"):          # the page before the shell (emkay-bootable#18), for a while
+                return self._send(200, (PAGE.parent / "old.html").read_bytes(), "text/html; charset=utf-8")
+            if path == "/shell.js":
+                return self._send(200, (PAGE.parent / "shell.js").read_bytes(), "text/javascript")
+            if path.startswith("/gui-web/"):      # ovos-gui-web's library, as the screen has it
+                lib = Path("/usr/share/emkay/screen/lib")
+                f = (lib / path[len("/gui-web/"):]).resolve()
+                if str(f).startswith(str(lib) + "/") and f.is_file():
+                    kind = {".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
+                            ".json": "application/json"}.get(f.suffix, "application/octet-stream")
+                    return self._send(200, f.read_bytes(), kind)
+                return self._send(404, {"error": "not here"})
             if self.path.split("?")[0] == "/screen" and self._here():
                 return self._send(200, (PAGE.parent / "screen.html").read_bytes(), "text/html; charset=utf-8")
             if self.path == "/icon.svg":       # Emkay's icon, as the tab's icon and at the top
@@ -830,6 +939,8 @@ def run_page(port=8080):
             # only this page's own script: a form elsewhere can't send JSON here
             if self.headers.get("Content-Type", "").split(";")[0] != "application/json":
                 return self._send(415, {"error": "json only"})
+            if self.path.startswith("/panel/api/"):
+                return self._panel("POST")
             try:
                 body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 65536)) or b"{}")
                 if self.path == "/api/check":
