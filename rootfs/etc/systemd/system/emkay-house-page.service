@@ -1,9 +1,13 @@
-# Where Emkay thinks: here, or with an Emkay Home (emkay-house page), on
-# http://emkay-NNNN.local:8080. Every change is confirmed with four digits
-# the device says aloud. It switches emkay's user services, so it runs as
-# emkay with emkay's user manager.
+# The device's page: http://emkay-NNNN.local (port 80; :8080 too, for old
+# links and the device's own screen). Its settings as described pages, drawn
+# as Emkay and Emkay Home draw theirs – where Emkay thinks, Emkay Assist,
+# Emkay Dev, the control panel – and OpenVoiceOS' control panel behind it
+# while that is opened (emkay-panel). With Home Assistant, Emkay Assist's own
+# page has port 80 and this one keeps to 8080. Every change is confirmed with
+# four digits the device says aloud. It switches emkay's user services, so it
+# runs as emkay with emkay's user manager.
 [Unit]
-Description=Emkay – the page for where Emkay thinks, on port 8080
+Description=Emkay – the device's page, on http://emkay-NNNN.local
 After=network-online.target user@1000.service
 
 [Service]
@@ -11,7 +15,8 @@ User=emkay
 Group=emkay
 Environment=HOME=/home/emkay XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus PYTHONUNBUFFERED=1
 WorkingDirectory=/home/emkay
-ExecStart=/home/emkay/.venvs/ovos/bin/python /usr/local/lib/emkay/house.py page 8080
+ExecStart=/home/emkay/.venvs/ovos/bin/python /usr/local/lib/emkay/house.py page 8080 80
+AmbientCapabilities=CAP_NET_BIND_SERVICE
 Restart=on-failure
 RestartSec=5s
 

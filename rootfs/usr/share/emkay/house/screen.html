@@ -113,7 +113,7 @@ async function start() {
   document.documentElement.lang = s.lang || "en";
   $("title").textContent = t("title");
   $("lead").textContent = t("lead");
-  const phone = `http://${s.device.ip || s.device.name + ".local"}:8080`;
+  const phone = `http://${s.device.ip || s.device.name + ".local"}`;
   $("qr").src = "/qr.svg?text=" + encodeURIComponent(phone);
   $("qrnote").textContent = t("phone", phone);
   $("choices").replaceChildren(...s.offered.map(k => choice(k, async () => {

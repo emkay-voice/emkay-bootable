@@ -1,19 +1,20 @@
-# OpenVoiceOS' control panel, on port 80: http://emkay-NNNN.local (emkay-name
-# lists the name in mycroft.conf). A system service, as port 80 needs the
-# capability; it reaches OVOS (emkay's user services) over the bus.
+# OpenVoiceOS' control panel, on the device only (127.0.0.1:8088). It is
+# reached through the device's page on port 80 (emkay-house-page): its
+# Control panel page opens it for an hour with the code the device says
+# aloud, so the panel is never open to the whole network. It reaches OVOS
+# (emkay's user services) over the bus.
 [Unit]
-Description=Emkay – the control panel, on http://emkay-NNNN.local
+Description=Emkay – the control panel, on 127.0.0.1:8088 (through the device's page)
 After=network-online.target user@1000.service
 
 [Service]
-# not when Emkay thinks with Home Assistant: Emkay Assist's page has port 80 then
+# not when Emkay thinks with Home Assistant: no OpenVoiceOS runs then
 ExecCondition=/usr/local/bin/emkay-house is-not ha
 User=emkay
 Group=emkay
 Environment=HOME=/home/emkay
 WorkingDirectory=/home/emkay
-ExecStart=/home/emkay/.venvs/ovos/bin/ovos-control-panel --host 0.0.0.0 --port 80
-AmbientCapabilities=CAP_NET_BIND_SERVICE
+ExecStart=/home/emkay/.venvs/ovos/bin/ovos-control-panel --host 127.0.0.1 --port 8088
 Restart=on-failure
 RestartSec=5s
 

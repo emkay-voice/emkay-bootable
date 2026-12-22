@@ -1,0 +1,79 @@
+{
+ "controlpanel": 1,
+ "id": "emkay-panel",
+ "title": "panel.title",
+ "group": "device",
+ "order": 8,
+ "bus": "ovos.emkay_device.",
+ "blocks": [
+  {
+   "type": "status",
+   "query": "ovos.emkay_device.panel.status",
+   "refresh": 15,
+   "rows": [
+    {
+     "label": "panel.state",
+     "value": "{state@panel.state}",
+     "when": "running"
+    },
+    {
+     "label": "panel.until",
+     "value": "{until}",
+     "when": "on"
+    },
+    {
+     "text": "panel.what"
+    },
+    {
+     "text": "panel.ha",
+     "when": "!running"
+    }
+   ],
+   "actions": [
+    {
+     "label": "panel.open",
+     "send": "ovos.emkay_device.panel.open",
+     "host": true,
+     "open": "url",
+     "privileged": false,
+     "when": "can_open"
+    },
+    {
+     "label": "panel.off",
+     "send": "ovos.emkay_device.panel.off",
+     "when": "on"
+    }
+   ]
+  },
+  {
+   "type": "form",
+   "heading": "panel.on.title",
+   "query": "ovos.emkay_device.panel.status",
+   "show": "can_on",
+   "fields": [
+    {
+     "name": "code",
+     "label": "where.code.field",
+     "hint": "where.code.hint",
+     "max_length": 4
+    }
+   ],
+   "save": {
+    "send": "ovos.emkay_device.panel.on",
+    "label": "panel.on"
+   }
+  },
+  {
+   "type": "actions",
+   "heading": "where.code.title",
+   "actions": [
+    {
+     "label": "where.code.say",
+     "send": "ovos.emkay_device.where.code",
+     "privileged": false,
+     "done": "where.code.said"
+    }
+   ]
+  }
+ ]
+}

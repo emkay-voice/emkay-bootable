@@ -1,6 +1,6 @@
 #!/bin/sh
 # Where Emkay thinks changed: the system's services follow – the control
-# panel (OpenVoiceOS' or Emkay Assist's on port 80), the screen, the Mark II's
+# panel (OpenVoiceOS', or Emkay Assist's page on port 80), the screen, the Mark II's
 # board for Assist, OpenVoiceOS' admin PHAL. Each asks emkay-house before it
 # starts (ExecCondition), so a restart starts the right ones and leaves the
 # others stopped. emkay's own services switch themselves (emkay-house).

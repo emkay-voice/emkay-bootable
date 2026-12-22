@@ -154,10 +154,16 @@ and the settings locked if it says so. The file is then renamed
 ## The control panel
 
 On a phone or computer on the same network, open **http://emkay-NNNN.local**
-(its name, above).
-That is OpenVoiceOS' control panel, in Emkay's colours: language, voice,
-skills, the Emkay store, and everything else. The first time, it asks you to
-choose a password (a token) – nobody can change your Emkay without it.
+(its name, above). That is the device's page, built as Emkay and Emkay Home
+build theirs: *Where Emkay thinks*, *Emkay Assist*, *Emkay Dev* and
+*Control panel* under ⚙.
+
+OpenVoiceOS' control panel – language, voice, skills, the Emkay store and
+everything else, in Emkay's colours – is behind that page and not open to
+the network by itself. On *Control panel*, press **Say the code**, type the
+four digits the device says aloud and press **Open**: the control panel is
+open for an hour, from that browser only. On the device's own screen no code
+is needed.
 
 Don't know the digits, or the name isn't found (some Android phones and
 Windows PCs don't know `.local` names)? Ask **"Hey Emkay, what's your IP
@@ -178,7 +184,7 @@ A device offers what it can. One with less than 3 GB – a **Mark II** or a
 think?* – with big buttons and a QR code for your phone. A Pi with the memory
 for it thinks here until you choose otherwise.
 
-On a phone or computer, open **http://emkay-NNNN.local:8080** (*Where Emkay
+On a phone or computer, open **http://emkay-NNNN.local** (*Where Emkay
 thinks*). A touch on the device's own screen counts as being in the room;
 from the phone, every change is confirmed with four digits the device says
 aloud, so only someone in the room can make it listen for someone else.

@@ -116,6 +116,14 @@ if [ "$ok" = 1 ]; then
 		*'"id": "emkay-where"'*'"mode": "self"'*'|200') log "where Emkay thinks as a described page: ok" ;;
 		*) log "the described page did not answer: page ${page:0:80} / query ${asked:0:80} / shell $shell"; ok=0 ;;
 	esac
+	# the page on port 80, the control panel behind it on the device only (127.0.0.1:8088)
+	for _ in $(seq 12); do front=$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1/shell.js 2>/dev/null) && break; sleep 5; done
+	cp=$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/ 2>/dev/null || true)
+	open=$(in_it ss -ltnH 'sport = :8088' 2>/dev/null | awk '{print $4}' | grep -v '^127.0.0.1:' || true)
+	case "$front|$cp|$open" in
+		200\|200\|) log "the page on port 80, the control panel on the device only: ok" ;;
+		*) log "port 80 / the control panel: page $front, panel $cp, open to the network: ${open:-no}"; ok=0 ;;
+	esac
 fi
 
 log "what failed:"

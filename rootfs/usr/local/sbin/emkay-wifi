@@ -9,7 +9,7 @@
 # that does not reach the internet, the page says so and asks again. The
 # setup Wi-Fi is "Emkay setup NNNN" – the digits of the device's name.
 #
-# While it asks, the page has port 80 (the control panel waits) and the
+# While it asks, the page has port 80 (the device's page waits) and the
 # screen shows /screen of it. Run by emkay-wifi.service.
 set -u
 STATUS=/run/emkay-wifi.json
@@ -65,7 +65,7 @@ for line in sys.stdin:
 print(json.dumps(sorted(seen.values(), key=lambda n: -n["signal"])[:20]))'
 }
 
-systemctl stop emkay-panel.service emkay-assist-panel.service
+systemctl stop emkay-house-page.service emkay-assist-panel.service
 python3 /usr/share/emkay/wifi/serve.py &
 SERVER=$!
 echo "http://127.0.0.1/screen" > "$SCREEN_URL"
@@ -119,5 +119,5 @@ done
 rm -f "$CHOICE" "$STATUS" "$SCREEN_URL" /run/emkay-wifi.ssid /etc/NetworkManager/dnsmasq-shared.d/emkay-setup.conf
 kill $SERVER 2>/dev/null
 # the panel that fits where Emkay thinks (each asks emkay-house before it starts)
-systemctl start emkay-panel.service emkay-assist-panel.service
+systemctl start emkay-house-page.service emkay-assist-panel.service
 systemctl try-restart emkay-screen.service
