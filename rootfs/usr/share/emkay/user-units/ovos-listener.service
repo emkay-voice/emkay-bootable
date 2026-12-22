@@ -13,7 +13,9 @@ ConditionVirtualization=!container
 WorkingDirectory=%h/.venvs/ovos
 ExecStart=%h/.venvs/ovos/bin/ovos-dinkum-listener
 ExecReload=/usr/bin/kill -s HUP $MAINPID
-Restart=on-failure
+# always: it can give up with success, as the listener does when its config
+# changes while it starts ("Timed out waiting for reload")
+Restart=always
 RestartSec=5s
 TimeoutStartSec=5min
 
