@@ -583,9 +583,13 @@ def hybrid():
 
 
 def _skill_ids():
+    """The installed skills' ids – the names of their entry points only.
+    OPM's find_skill_plugins() loads them, and loading every skill pulled
+    numpy, scipy, lxml and the rest into the bridge for good (~60 MB)."""
     try:
-        from ovos_plugin_manager.skills import find_skill_plugins
-        return sorted(find_skill_plugins())
+        from importlib.metadata import entry_points
+        return sorted({ep.name for group in ("opm.skill", "ovos.plugin.skill")   # the old name too
+                       for ep in entry_points(group=group)})
     except Exception:  # noqa: BLE001 - without the list, nothing is turned off
         return []
 
