@@ -1156,6 +1156,9 @@ def run_page(port=80):
             u = urllib.parse.urlsplit(self.path)
             if u.path == "/panel/static/branding.json":
                 return self._send(200, {"name": "Emkay"})
+            if u.path.startswith("/panel/static/nav/"):
+                svg = devicepanel.nav_icon(u.path.rsplit("/", 1)[-1])
+                return self._send(200, svg, "image/svg+xml") if svg else self._send(404, {"error": "not here"})
             if u.path.startswith("/panel/static/i18n/"):
                 return self._send(200, devicepanel.i18n(u.path.rsplit("/", 1)[-1]))
             body = {}

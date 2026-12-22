@@ -2,6 +2,7 @@
  "controlpanel": 1,
  "id": "emkay-dev",
  "title": "dev.title",
+ "icon": "controlpanel.svg",
  "group": "device",
  "order": 9,
  "bus": "ovos.emkay_device.",
@@ -11,15 +12,37 @@
    "query": "ovos.emkay_device.dev.status",
    "refresh": 15,
    "rows": [
-    {"label": "dev.state", "value": "{state@dev.state}"},
-    {"label": "dev.until", "value": "{until}", "when": "on"},
-    {"text": "dev.what"},
-    {"text": "dev.no_bus", "when": "!can_terminal"}
+    {
+     "label": "dev.state",
+     "value": "{state@dev.state}"
+    },
+    {
+     "label": "dev.until",
+     "value": "{until}",
+     "when": "on"
+    },
+    {
+     "text": "dev.what"
+    },
+    {
+     "text": "dev.no_bus",
+     "when": "!can_terminal"
+    }
    ],
    "actions": [
-    {"label": "dev.terminal", "send": "ovos.emkay_device.dev.terminal", "host": true, "open": "url",
-     "privileged": false, "when": "can_open"},
-    {"label": "dev.off", "send": "ovos.emkay_device.dev.off", "when": "on"}
+    {
+     "label": "dev.terminal",
+     "send": "ovos.emkay_device.dev.terminal",
+     "host": true,
+     "open": "url",
+     "privileged": false,
+     "when": "can_open"
+    },
+    {
+     "label": "dev.off",
+     "send": "ovos.emkay_device.dev.off",
+     "when": "on"
+    }
    ]
   },
   {
@@ -28,15 +51,28 @@
    "query": "ovos.emkay_device.dev.status",
    "show": "!on",
    "fields": [
-    {"name": "code", "label": "where.code.field", "hint": "where.code.hint", "max_length": 4}
+    {
+     "name": "code",
+     "label": "where.code.field",
+     "hint": "where.code.hint",
+     "max_length": 4
+    }
    ],
-   "save": {"send": "ovos.emkay_device.dev.on", "label": "dev.on"}
+   "save": {
+    "send": "ovos.emkay_device.dev.on",
+    "label": "dev.on"
+   }
   },
   {
    "type": "actions",
    "heading": "where.code.title",
    "actions": [
-    {"label": "where.code.say", "send": "ovos.emkay_device.where.code", "privileged": false, "done": "where.code.said"}
+    {
+     "label": "where.code.say",
+     "send": "ovos.emkay_device.where.code",
+     "privileged": false,
+     "done": "where.code.said"
+    }
    ]
   }
  ]

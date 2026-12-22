@@ -2,6 +2,7 @@
  "controlpanel": 1,
  "id": "emkay-panel",
  "title": "panel.title",
+ "icon": "controlpanel.svg",
  "group": "device",
  "order": 8,
  "bus": "ovos.emkay_device.",

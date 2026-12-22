@@ -2,6 +2,7 @@
  "controlpanel": 1,
  "id": "emkay-where",
  "title": "where.title",
+ "icon": "controlpanel.svg",
  "group": "device",
  "order": 1,
  "bus": "ovos.emkay_device.",
@@ -11,19 +12,44 @@
    "query": "ovos.emkay_device.where.status",
    "refresh": 5,
    "rows": [
-    {"label": "where.thinks", "value": "{mode@where.mode}"},
-    {"label": "where.house", "value": "{house}", "empty": "where.house.none"},
-    {"label": "where.link", "value": "{link@where.link}", "when": "in_house"},
-    {"label": "where.device", "value": "{name} · {model} · {ip}"},
-    {"text": "where.asking.text", "when": "asking"},
-    {"text": "where.small", "when": "!can_self"}
+    {
+     "label": "where.thinks",
+     "value": "{mode@where.mode}"
+    },
+    {
+     "label": "where.house",
+     "value": "{house}",
+     "empty": "where.house.none"
+    },
+    {
+     "label": "where.link",
+     "value": "{link@where.link}",
+     "when": "in_house"
+    },
+    {
+     "label": "where.device",
+     "value": "{name} · {model} · {ip}"
+    },
+    {
+     "text": "where.asking.text",
+     "when": "asking"
+    },
+    {
+     "text": "where.small",
+     "when": "!can_self"
+    }
    ]
   },
   {
    "type": "actions",
    "heading": "where.code.title",
    "actions": [
-    {"label": "where.code.say", "send": "ovos.emkay_device.where.code", "privileged": false, "done": "where.code.said"}
+    {
+     "label": "where.code.say",
+     "send": "ovos.emkay_device.where.code",
+     "privileged": false,
+     "done": "where.code.said"
+    }
    ]
   },
   {
@@ -31,12 +57,37 @@
    "heading": "where.change.title",
    "query": "ovos.emkay_device.where.change.values",
    "fields": [
-    {"name": "mode", "label": "where.change.mode", "type": "select", "required": true,
-     "options": [{"value": "self", "label": "where.mode.self"}, {"value": "house", "label": "where.mode.house"},
-                 {"value": "ha", "label": "where.mode.ha"}]},
-    {"name": "code", "label": "where.code.field", "hint": "where.code.hint", "max_length": 4}
+    {
+     "name": "mode",
+     "label": "where.change.mode",
+     "type": "select",
+     "required": true,
+     "options": [
+      {
+       "value": "self",
+       "label": "where.mode.self"
+      },
+      {
+       "value": "house",
+       "label": "where.mode.house"
+      },
+      {
+       "value": "ha",
+       "label": "where.mode.ha"
+      }
+     ]
+    },
+    {
+     "name": "code",
+     "label": "where.code.field",
+     "hint": "where.code.hint",
+     "max_length": 4
+    }
    ],
-   "save": {"send": "ovos.emkay_device.where.change", "label": "where.change.go"}
+   "save": {
+    "send": "ovos.emkay_device.where.change",
+    "label": "where.change.go"
+   }
   },
   {
    "type": "form",
@@ -44,22 +95,59 @@
    "query": "ovos.emkay_device.where.join.values",
    "show": "!paired",
    "fields": [
-    {"name": "house", "label": "where.join.house", "type": "select", "required": true,
-     "options_from": {"query": "ovos.emkay_device.where.houses", "items": "items", "value": "host", "label": "label"}},
-    {"name": "name", "label": "where.join.name", "hint": "where.join.name.hint", "max_length": 40},
-    {"name": "code", "label": "where.code.field", "hint": "where.code.hint", "max_length": 4}
+    {
+     "name": "house",
+     "label": "where.join.house",
+     "type": "select",
+     "required": true,
+     "options_from": {
+      "query": "ovos.emkay_device.where.houses",
+      "items": "items",
+      "value": "host",
+      "label": "label"
+     }
+    },
+    {
+     "name": "name",
+     "label": "where.join.name",
+     "hint": "where.join.name.hint",
+     "max_length": 40
+    },
+    {
+     "name": "code",
+     "label": "where.code.field",
+     "hint": "where.code.hint",
+     "max_length": 4
+    }
    ],
-   "save": {"send": "ovos.emkay_device.where.join", "label": "where.join.go"}
+   "save": {
+    "send": "ovos.emkay_device.where.join",
+    "label": "where.join.go"
+   }
   },
   {
    "type": "form",
    "heading": "where.link.title",
    "advanced": true,
    "fields": [
-    {"name": "link", "label": "where.link.field", "type": "url", "required": true, "hint": "where.link.hint"},
-    {"name": "code", "label": "where.code.field", "hint": "where.code.hint", "max_length": 4}
+    {
+     "name": "link",
+     "label": "where.link.field",
+     "type": "url",
+     "required": true,
+     "hint": "where.link.hint"
+    },
+    {
+     "name": "code",
+     "label": "where.code.field",
+     "hint": "where.code.hint",
+     "max_length": 4
+    }
    ],
-   "save": {"send": "ovos.emkay_device.where.pair", "label": "where.link.go"}
+   "save": {
+    "send": "ovos.emkay_device.where.pair",
+    "label": "where.link.go"
+   }
   },
   {
    "type": "form",
@@ -68,9 +156,17 @@
    "query": "ovos.emkay_device.where.join.values",
    "show": "paired",
    "fields": [
-    {"name": "code", "label": "where.code.field", "hint": "where.code.hint", "max_length": 4}
+    {
+     "name": "code",
+     "label": "where.code.field",
+     "hint": "where.code.hint",
+     "max_length": 4
+    }
    ],
-   "save": {"send": "ovos.emkay_device.where.forget", "label": "where.forget.go"}
+   "save": {
+    "send": "ovos.emkay_device.where.forget",
+    "label": "where.forget.go"
+   }
   }
  ]
 }

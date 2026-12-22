@@ -48,12 +48,13 @@ class Page:
         self.page, self.refs = d.check(self.raw, "emkay-bootable")
         self.strings = d.strings(root)
         self.page["en"] = d.english(self.raw, self.strings)
+        self.icon = d.icon(root, self.raw.get("icon"))      # the tile's picture, as the panel's menu has it
 
     def nav(self):
         en = self.page["en"]
         title = self.raw.get("title")
         return {"id": self.id, "path": "/" + self.id, "key": title, "label": en.get(title, title),
-                "group": self.raw.get("group", "device"), "icon": None, "described": True,
+                "group": self.raw.get("group", "device"), "icon": self.icon, "described": True,
                 "order": self.raw.get("order", 100)}
 
 
@@ -164,6 +165,16 @@ def handle(method, path, query, body, here, host=""):
     except Refused as e:
         return e.status, {"detail": e.detail}
     return 404, {"detail": "not here"}
+
+
+def nav_icon(name):
+    """One of the control panel's own menu icons (static/nav/…): the stand-in for a page
+    without its own, and All settings' – the bytes, or None."""
+    from ovos_webui import __file__ as webui
+    if not name.endswith(".svg") or "/" in name or name.startswith("."):
+        return None
+    f = Path(webui).parent / "static" / "nav" / name
+    return f.read_bytes() if f.is_file() else None
 
 
 def i18n(lang):
