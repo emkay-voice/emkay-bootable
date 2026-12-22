@@ -506,6 +506,7 @@ def house_speech(li):
 HYBRID_KEY = "emkay_hybrid"          # marks what hybrid_conf wrote in USER_CONF
 SKILL_INTENT = re.compile(r"^[^.:\s]+\.[^.:\s]+:")    # "ovos-skill-date-time.openvoiceos:what_time_is_it"
 ASK = "emkay.house.ask"              # the house stage's match (emkay-house-pipeline)
+FROM_HOUSE = "emkay_from_house"     # context mark on what the bridge puts on this bus from the house
 #: stop · the house when it waits for an answer · converse · the device skills · the house
 HYBRID_PIPELINE = ["ovos-stop-pipeline-plugin-high", "emkay-house-pipeline-high", "ovos-converse-pipeline-plugin",
                    "ovos-padatious-pipeline-plugin-high", "ovos-adapt-pipeline-plugin-high", "emkay-house-pipeline-low"]
@@ -724,6 +725,7 @@ def run_bridge():
             sess = (message.context or {}).get("session")
             if isinstance(sess, dict):
                 message.context["session"] = {**sess, "session_id": "default"}
+            message.context[FROM_HOUSE] = True      # not to be sent up again (stopped)
             return self._bus.emit(message, *args, **kwargs)
 
     # the face and the listener wait for the skills to be ready; here they
@@ -812,6 +814,8 @@ def run_bridge():
     def stopped(m):
         """A stop the device took (its stop stage) goes up too, so the house stops
         what it plays and says for this device – stop goes both ways."""
+        if (m.context or {}).get(FROM_HOUSE):
+            return      # the house's own stop, come down: it is stopping already
         if (m.data or {}).get("intent_name") in ("stop", "global_stop") and m.data.get("utterance"):
             up(Message("recognizer_loop:utterance", {"utterances": [m.data["utterance"]],
                                                      "lang": m.data.get("lang") or lang}, m.context))
@@ -890,13 +894,34 @@ def qr_svg(text):
 
 
 def speak(text, lang):
-    from ovos_bus_client import Message, MessageBusClient
-    bus = MessageBusClient()
-    bus.run_in_thread()
-    if bus.connected_event.wait(10):
-        bus.emit(Message("speak", {"utterance": text, "lang": lang}))
-        time.sleep(0.5)
-    bus.close()
+    """Say it on the device: through OpenVoiceOS' voice when it runs, else – with
+    Home Assistant, when no OpenVoiceOS runs – with Piper here, straight to the
+    speaker, so the code is said in every mode."""
+    if mode() != "ha":
+        from ovos_bus_client import Message, MessageBusClient
+        bus = MessageBusClient()
+        bus.run_in_thread()
+        if bus.connected_event.wait(5):
+            bus.emit(Message("speak", {"utterance": text, "lang": lang}))
+            time.sleep(0.5)
+            bus.close()
+            return
+        bus.close()
+    speak_here(text, lang)
+
+
+def speak_here(text, lang):
+    import tempfile
+    from ovos_plugin_manager.tts import OVOSTTSFactory
+    from voice import voice_for
+    try:
+        tts = OVOSTTSFactory.create({"module": "ovos-tts-plugin-piper", "lang": lang,
+                                     "ovos-tts-plugin-piper": {"voice": voice_for(lang) or voice_for("en")}})
+        with tempfile.NamedTemporaryFile(suffix=".wav") as wav:
+            tts.get_tts(text, wav.name, lang=lang)
+            subprocess.run(["pw-play", wav.name], check=False, timeout=60)
+    except Exception as e:  # noqa: BLE001 - the page says to ask again; the journal says why
+        print(f"could not say it here: {e!r}", file=sys.stderr, flush=True)
 
 
 PANEL_PORT = 8088          # OpenVoiceOS' control panel, on the device only (emkay-panel.service)
