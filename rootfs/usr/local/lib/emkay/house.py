@@ -448,6 +448,17 @@ class Asking:
 from voice import voice_for  # noqa: E402 - beside this file in /usr/local/lib/emkay
 
 
+def formats_for(lang):
+    """The clock and the date as the language has them: 24 hours and day-month-year,
+    but 12 hours and month-day in American English, year first in Swedish and Basque."""
+    code = (lang or "").lower().replace("_", "-")
+    if code == "en-us":
+        return {"time_format": "half", "date_format": "MDY"}
+    if code.split("-")[0] in ("sv", "eu"):
+        return {"time_format": "full", "date_format": "YMD"}
+    return {"time_format": "full", "date_format": "DMY"}
+
+
 def set_lang(lang, voice=None):
     """The house's language, so this device hears and speaks it too – with
     the house's own voice for it when the house names one."""
@@ -457,15 +468,18 @@ def set_lang(lang, voice=None):
         return
     piper = conf.setdefault("tts", {}).setdefault("ovos-tts-plugin-piper", {})
     voice = voice_for(lang, voice)
-    if conf.get("lang") != lang or (voice and piper.get("voice") != voice):
+    formats = formats_for(lang)
+    if conf.get("lang") != lang or (voice and piper.get("voice") != voice) \
+            or any(conf.get(k) != v for k, v in formats.items()):
         conf["lang"] = lang
+        conf.update(formats)
         if voice:
             conf["tts"].setdefault("module", "ovos-tts-plugin-piper")
             piper["voice"] = voice
         USER_CONF.parent.mkdir(parents=True, exist_ok=True)
         USER_CONF.write_text(json.dumps(conf, indent=2))
         subprocess.run(["systemctl", "--user", "--no-block", "restart",
-                        "ovos-listener.service", "ovos-audio.service"], check=False)
+                        "ovos-listener.service", "ovos-audio.service", "ovos-core.service"], check=False)
 
 
 def bus_emit(msg_type, data, wait=5):
