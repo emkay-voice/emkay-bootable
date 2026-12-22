@@ -86,6 +86,7 @@ fetch "$LVA_REPO" "$LVA_REF" "$B/lva"
 rm -rf "$B/lva/.git"
 fetch "$GUI_TUI_REPO" "$GUI_TUI_REF" "$B/gui-tui"
 rm -rf "$B/gui-tui/.git"
+cp -a --no-preserve=ownership "$HERE/pkgs/emkay-house-pipeline" "$B/emkay-house-pipeline"
 fetch "$GUI_WEB_REPO" "$GUI_WEB_REF" "$WORK/gui-web.src"
 (cd "$WORK/gui-web.src" && npm ci --no-audit --no-fund && npm run build)
 cp -a "$WORK/gui-web.src/dist" "$B/screen"

@@ -1,6 +1,6 @@
 # Hybrid: an Emkay with the house that keeps a few skills of its own
 
-*Plan, December 2026. Nothing here is built yet. Issue: [emkay-voice/emkay-bootable#15](https://github.com/emkay-voice/emkay-bootable/issues/15).*
+*Plan, December 2026. Phase 1 is built (22 Dec); the rest is a plan. Issue: [emkay-voice/emkay-bootable#15](https://github.com/emkay-voice/emkay-bootable/issues/15).*
 
 Today the image can be an Emkay in three ways ([#10](https://github.com/emkay-voice/emkay-bootable/issues/10)): **here** (everything on the device),
 **with the house** (all thinking in Emkay Home, no ovos-core on the device) and **with Home
@@ -61,6 +61,17 @@ The quickest step, built on what is there:
   it is chosen as the screensaver or swiped to.
 - **To check first:** that ovos-core with an empty pipeline stays silent on a sentence (no
   "I don't understand", no error sound). If it doesn't, the bridge has to keep the sentence from it.
+
+**Built (22 Dec), and why it is a stage after all.** An empty pipeline is not silent: ovos-core
+plays its error sound and says `ovos.intent.unmatched` when nothing matches. So the device's pipeline
+is one stage, `emkay-house-pipeline` (`pkgs/emkay-house-pipeline`): it matches every sentence as
+`emkay.house.ask`, and the bridge sends that sentence up over HiveMind and tells ovos-core the handler
+is done – no sound, no "I don't understand". With the house, `emkay-house runs-core` lets ovos-core
+start (`~/.config/emkay/hybrid` saying `off` gives the thin satellite), and the bridge writes the
+pipeline and a blacklist of every installed skill but the device skills (hygge, home-panel, the
+clock) in emkay's `mycroft.conf`, marked `emkay_hybrid`, and takes them away when Emkay thinks
+somewhere else. On the Mark II: "hvad er klokken" answered by the house in 0.7 s; ovos-core with the
+three device skills uses ~180 MB, and ~620 MB stays free with the house hearing and speaking.
 
 ### Phase 2 – the house as the last stage of the device's pipeline
 

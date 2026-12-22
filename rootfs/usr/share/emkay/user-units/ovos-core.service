@@ -5,8 +5,9 @@ Requires=ovos.service ovos-messagebus.service ovos-phal.service ovos-audio.servi
 After=ovos.service ovos-messagebus.service ovos-phal.service ovos-audio.service
 
 [Service]
-# not when Emkay thinks with the house (emkay-house.service runs instead)
-ExecCondition=/usr/local/bin/emkay-house is self
+# here; with the house only as a hybrid, with the device's own skills
+# (emkay-house runs-core, docs/hybrid.md)
+ExecCondition=/usr/local/bin/emkay-house runs-core
 WorkingDirectory=%h/.venvs/ovos
 ExecStart=%h/.venvs/ovos/bin/ovos-core
 ExecReload=/usr/bin/kill -s HUP $MAINPID

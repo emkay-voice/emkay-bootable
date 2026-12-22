@@ -33,5 +33,13 @@ case "${1:-}" in
 	is) [ "$(mode)" = "${2:-}" ]; exit $? ;;
 	is-not) [ "$(mode)" != "${2:-}" ]; exit $? ;;
 	can-self) self_ok; exit $? ;;
+	# ovos-core runs here, and with the house as a hybrid (the device's own
+	# skills, docs/hybrid.md) unless ~/.config/emkay/hybrid says off
+	runs-core)
+		case "$(mode)" in
+			self) exit 0 ;;
+			house) [ "$(cat "$CONF/hybrid" 2>/dev/null)" != "off" ]; exit $? ;;
+		esac
+		exit 1 ;;
 esac
 exec /home/emkay/.venvs/ovos/bin/python /usr/local/lib/emkay/house.py "$@"

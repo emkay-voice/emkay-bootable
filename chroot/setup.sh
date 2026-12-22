@@ -260,7 +260,8 @@ echo "LVA: $(grep -c . $HOME_DIR/.config/emkay-assist/lva-packages.txt) packages
 step "OpenVoiceOS with Emkay's skills"
 cp $B/main.txt $B/nodeps.txt /tmp/
 cp -a $B/gui-tui /tmp/gui-tui
-chown -R $USER_NAME: /tmp/main.txt /tmp/nodeps.txt /tmp/gui-tui
+cp -a $B/emkay-house-pipeline /tmp/emkay-house-pipeline
+chown -R $USER_NAME: /tmp/main.txt /tmp/nodeps.txt /tmp/gui-tui /tmp/emkay-house-pipeline
 mkdir -p $HOME_DIR/.config/mycroft $HOME_DIR/.venvs $HOME_DIR/Music
 chown -R $USER_NAME: $HOME_DIR
 runuser -u $USER_NAME -- bash -euo pipefail <<EOF
@@ -274,6 +275,8 @@ $VENV/bin/pip install --pre --progress-bar off -r /tmp/main.txt
 $VENV/bin/pip install --pre --progress-bar off --no-deps -r /tmp/nodeps.txt
 # Emkay's face in a terminal (emkay-face): only websockets, which is there
 $VENV/bin/pip install --progress-bar off --no-deps /tmp/gui-tui
+# the house as the last stage of a hybrid's pipeline (docs/hybrid.md)
+$VENV/bin/pip install --progress-bar off --no-deps /tmp/emkay-house-pipeline
 $VENV/bin/python -c "import websockets, ovos_gui_tui.legacy"
 $VENV/bin/pip freeze > $HOME_DIR/.venvs/ovos-packages.txt
 EOF

@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "emkay-house-pipeline"
+version = "0.1.0"
+description = "The house as the last stage of a hybrid Emkay's pipeline: what the device's own skills don't take goes to the Emkay Home"
+license = "Apache-2.0"
+requires-python = ">=3.9"
+
+[project.entry-points."opm.pipeline"]
+emkay-house-pipeline = "emkay_house_pipeline:HousePipeline"

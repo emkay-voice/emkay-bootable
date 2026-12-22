@@ -31,6 +31,9 @@ hivemind-bus-client==1.3.1a1
 # "what's your IP address?" – one way to find the device on the network (left
 # out of Emkay in a browser, where it has none of its own)
 ovos-skill-ip
+# the house's buttons: a device skill of a hybrid (docs/hybrid.md), with the
+# home borrowed from the house; also the screensaver of a device that thinks here
+ovos-skill-home-panel>=0.1.0a4
 
 # what the plugins in device-nodeps.txt need
 SpeechRecognition>=3.8.1          # microphone (sounddevice)

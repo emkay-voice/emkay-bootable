@@ -170,6 +170,7 @@ def switch(old=None, new=None):
         return
     if new != "house":
         speech_in_house(False)
+        hybrid_conf(False)
     on = {"self": ["ovos-core"], "house": ["emkay-house"], "setup": []}[new]
     off = [u for u in ("ovos-core", "emkay-house") if u not in on]
     _user("stop", *off)
@@ -498,6 +499,60 @@ def house_speech(li):
     return {"stt": sp["stt"], "tts": sp["tts"].rstrip("/"), "ctx": ctx, "key": li["key"]}
 
 
+# --- hybrid: a few skills of the device's own (docs/hybrid.md, #15) ---------
+
+HYBRID_KEY = "emkay_hybrid"          # marks what hybrid_conf wrote in USER_CONF
+ASK = "emkay.house.ask"              # the house stage's match (emkay-house-pipeline)
+#: the device's own skills: they show something without being asked, or are
+#: about this device and this room; every other skill is the house's
+DEVICE_SKILLS = ("ovos-skill-hygge", "ovos-skill-home-panel", "ovos-skill-date-time")
+
+
+def hybrid():
+    """With the house, the device keeps its own skills in a small ovos-core –
+    unless turned off (~/.config/emkay/hybrid: off), the thin satellite."""
+    try:
+        off = (CONF / "hybrid").read_text().strip() == "off"
+    except OSError:
+        off = False
+    return mode() == "house" and not off
+
+
+def _skill_ids():
+    try:
+        from ovos_plugin_manager.skills import find_skill_plugins
+        return sorted(find_skill_plugins())
+    except Exception:  # noqa: BLE001 - without the list, nothing is turned off
+        return []
+
+
+def hybrid_conf(on):
+    """ovos-core with only the device's own skills, and the house as its last
+    (and, for now, only) stage: every other installed skill blacklisted. Only
+    the keys written here are taken away again."""
+    try:
+        conf = json.loads(USER_CONF.read_text()) if USER_CONF.exists() else {}
+    except ValueError:
+        return False
+    before = json.dumps(conf, sort_keys=True)
+    if on:
+        others = [s for s in _skill_ids() if not s.split(".")[0] in DEVICE_SKILLS]
+        conf.setdefault("intents", {})["pipeline"] = ["emkay-house-pipeline"]
+        conf.setdefault("skills", {})["blacklisted_skills"] = others
+        conf[HYBRID_KEY] = True
+    elif conf.pop(HYBRID_KEY, False):
+        conf.get("intents", {}).pop("pipeline", None)
+        conf.get("skills", {}).pop("blacklisted_skills", None)
+        for k in ("intents", "skills"):
+            if conf.get(k) == {}:
+                conf.pop(k)
+    if json.dumps(conf, sort_keys=True) == before:
+        return False
+    USER_CONF.parent.mkdir(parents=True, exist_ok=True)
+    USER_CONF.write_text(json.dumps(conf, indent=2))
+    return True
+
+
 def speech_in_house(on):
     """Point this device's speech at the proxy (on) or back at its own (off).
     Only the keys it wrote itself are taken away again; the listener and the
@@ -657,6 +712,15 @@ def run_bridge():
                self_signed=False, identity=NodeIdentity(app_name="emkay", shared_fallback=False))
     _write_state(connected=False, host=li["host"])
 
+    # hybrid: the device's own skills in a small ovos-core, the rest asked in
+    # the house through its last stage (emkay-house-pipeline); else the thin satellite
+    hyb = hybrid()
+    if hybrid_conf(hyb):
+        # its skills and pipeline changed: ovos-core starts again with them (or stops, its unit asks)
+        subprocess.run(["systemctl", "--user", "--no-block", "restart" if hyb else "stop", "ovos-core.service"],
+                       check=False)
+    print("hybrid: the device's own skills here, the rest in the house" if hyb else "a thin satellite", flush=True)
+
     # hear and speak in the house when this device hasn't the memory to think
     if not can_self():
         where = house_speech(li)
@@ -679,6 +743,13 @@ def run_bridge():
                 local.emit(Message("speak", {"utterance": say("unreachable", lang), "lang": lang}))
             return
         ctx = {}
+        if m.msg_type == ASK:
+            # the house stage matched: the handler is done here (no "I don't
+            # understand"), and the sentence goes up as the house hears one
+            local.emit(m.forward("mycroft.skill.handler.start", {"name": "emkay-house"}))
+            local.emit(m.forward("mycroft.skill.handler.complete", {"name": "emkay-house"}))
+            m = Message("recognizer_loop:utterance", {"utterances": m.data.get("utterances") or [],
+                                                      "lang": m.data.get("lang") or lang}, m.context)
         if m.msg_type == "recognizer_loop:utterance":
             # the session the house last gave back (active skills, a skill
             # waiting for an answer), with this device's site and the
@@ -698,7 +769,8 @@ def run_bridge():
             if m.msg_type == "recognizer_loop:utterance":
                 local.emit(Message("speak", {"utterance": say("unreachable", lang), "lang": lang}))
 
-    for t in UP:
+    # with the device's own ovos-core, the sentences go up from its last stage
+    for t in ([ASK] + [u for u in UP if u != "recognizer_loop:utterance"]) if hyb else UP:
         local.on(t, up)
 
     def watch():
