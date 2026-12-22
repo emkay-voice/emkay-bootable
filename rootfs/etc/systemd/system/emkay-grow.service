@@ -1,0 +1,15 @@
+# A PC: the root takes the whole stick or disk at the first start (emkay-grow)
+[Unit]
+Description=Emkay – the whole disk, at the first start
+DefaultDependencies=no
+After=local-fs.target
+Before=sysinit.target
+ConditionPathExists=!/var/lib/emkay/grown
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/emkay-grow
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

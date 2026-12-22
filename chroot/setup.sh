@@ -52,9 +52,12 @@ if [ "$KIND" = pc ]; then
 	apt-get update -q
 	apt-get install -y -q --no-install-recommends network-manager wpasupplicant \
 		firmware-linux-free firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros \
-		firmware-sof-signed intel-microcode amd64-microcode
+		firmware-sof-signed intel-microcode amd64-microcode \
+		cloud-guest-utils gdisk
+	systemctl enable emkay-grow.service
 else
 	apt-get install -y -q --no-install-recommends rpi-eeprom
+	rm -f /usr/local/sbin/emkay-grow /etc/systemd/system/emkay-grow.service
 fi
 # Emkay Assist (Emkay thinking with Home Assistant): Linux Voice Assistant
 # plays through mpv (libmpv); the board's buttons and Assist's page speak to

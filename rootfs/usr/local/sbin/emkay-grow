@@ -1,0 +1,18 @@
+#!/bin/bash
+# A PC's Emkay takes the whole stick or disk at its first start (Debian's
+# cloud image doesn't grow by itself): the root partition is grown to the
+# end, and its file system with it. Once (emkay-grow.service). The Pi's
+# own layout is emkay-data's.
+set -eu
+STATE=/var/lib/emkay/grown
+[ -e "$STATE" ] && exit 0
+root=$(findmnt -no SOURCE /)
+disk=/dev/$(lsblk -no PKNAME "$root")
+part=$(cat "/sys/class/block/$(basename "$root")/partition")
+# the GPT's backup header to the new end first, then the partition
+sgdisk -e "$disk" >/dev/null 2>&1 || true
+growpart "$disk" "$part" || echo "nothing to grow"
+resize2fs "$root"
+mkdir -p "$(dirname "$STATE")"
+touch "$STATE"
+echo "the system has the whole of $disk"

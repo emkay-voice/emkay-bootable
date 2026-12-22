@@ -12,6 +12,9 @@
 #                 over it (the extension); until the device is logged in,
 #                 the face and a QR code for the phone (Assist's panel)
 #   setup         the start guide: where should Emkay think? (emkay-house)
+# a screen without a GPU of its own (a PC's simple graphics, a VM): wlroots
+# draws in software instead of giving up (cage's screen stayed white)
+export WLR_RENDERER_ALLOW_SOFTWARE=1
 COMMON=(--ozone-platform=wayland --noerrdialogs --disable-infobars --no-first-run
 	--password-store=basic --user-data-dir=/home/emkay/.config/emkay-screen)
 KIOSK=(--disable-session-crashed-bubble --disable-features=Translate,TranslateUI,MediaRouter
