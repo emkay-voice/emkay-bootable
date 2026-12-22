@@ -34,5 +34,6 @@
  "full.key.new": "Choisir le code des réglages",
  "full.key.new.hint": "Au moins 8 caractères. Le panneau le demande désormais – aussi derrière cette page.",
  "full.err.key": "Ce n'est pas le code des réglages.",
- "full.err.short": "Le code doit faire au moins 8 caractères."
+ "full.err.short": "Le code doit faire au moins 8 caractères.",
+ "dev.on.text": "Des outils pour celles et ceux qui construisent sur Emkay."
 }

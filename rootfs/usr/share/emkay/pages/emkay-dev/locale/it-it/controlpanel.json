@@ -34,5 +34,6 @@
  "full.key.new": "Scegli il codice delle impostazioni",
  "full.key.new.hint": "Almeno 8 caratteri. Il pannello lo chiede da ora in poi – anche dietro questa pagina.",
  "full.err.key": "Non è il codice delle impostazioni.",
- "full.err.short": "Il codice deve avere almeno 8 caratteri."
+ "full.err.short": "Il codice deve avere almeno 8 caratteri.",
+ "dev.on.text": "Strumenti per chi costruisce su Emkay."
 }

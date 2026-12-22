@@ -37,5 +37,6 @@
  "where.err.three": "Code faux trois fois – demandes-en un nouveau.",
  "where.err.wait": "Attends un instant avant de demander un nouveau code.",
  "where.err.house": "Rejoins d'abord une maison.",
- "where.err.small": "Cet appareil n'a pas la mémoire pour réfléchir seul."
+ "where.err.small": "Cet appareil n'a pas la mémoire pour réfléchir seul.",
+ "where.forget.text": "L'appareil quitte la maison et oublie sa clé."
 }

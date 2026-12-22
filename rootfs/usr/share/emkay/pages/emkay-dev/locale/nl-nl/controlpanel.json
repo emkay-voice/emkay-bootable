@@ -34,5 +34,6 @@
  "full.key.new": "Kies de instellingencode",
  "full.key.new.hint": "Minstens 8 tekens. Het configuratiescherm vraagt er vanaf nu om – ook achter deze pagina.",
  "full.err.key": "Dat is niet de instellingencode.",
- "full.err.short": "De code moet minstens 8 tekens hebben."
+ "full.err.short": "De code moet minstens 8 tekens hebben.",
+ "dev.on.text": "Gereedschap voor wie op Emkay bouwt."
 }

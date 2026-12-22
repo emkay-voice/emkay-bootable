@@ -37,5 +37,6 @@
  "where.err.three": "Codi incorrecte tres vegades – demana'n un de nou.",
  "where.err.wait": "Espera un moment abans de demanar un codi nou.",
  "where.err.house": "Uneix-te primer a una casa.",
- "where.err.small": "Aquest dispositiu no té memòria per pensar sol."
+ "where.err.small": "Aquest dispositiu no té memòria per pensar sol.",
+ "where.forget.text": "El dispositiu surt de la casa i oblida la seva clau."
 }

@@ -34,5 +34,6 @@
  "full.key.new": "Elegir el código de los ajustes",
  "full.key.new.hint": "Al menos 8 caracteres. El panel lo pide desde ahora, también detrás de esta página.",
  "full.err.key": "Ese no es el código de los ajustes.",
- "full.err.short": "El código debe tener al menos 8 caracteres."
+ "full.err.short": "El código debe tener al menos 8 caracteres.",
+ "dev.on.text": "Herramientas para quienes construyen sobre Emkay."
 }

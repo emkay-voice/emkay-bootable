@@ -18,5 +18,6 @@
  "where.err.code": "Be om koden först – enheten säger den högt.",
  "where.err.wrong": "Det är inte koden.",
  "where.err.three": "Fel kod tre gånger – be om en ny.",
- "where.err.wait": "Vänta en stund innan du ber om en ny kod."
+ "where.err.wait": "Vänta en stund innan du ber om en ny kod.",
+ "panel.on.text": "Kontrollpanelen öppnas en stund på den här enheten."
 }
