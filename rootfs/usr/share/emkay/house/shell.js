@@ -81,17 +81,19 @@ function front() {
     const r = await api("front");
     if (!r.ok || stopped) return;
     const f = r.data;
-    const [where, dev, pnl] = await Promise.all(["emkay-where", "emkay-dev", "emkay-panel"].map(pageWords));
+    const [where, dev, pnl, upd] = await Promise.all(["emkay-where", "emkay-dev", "emkay-panel", "emkay-update"].map(pageWords));
     state.classList.toggle("device-bad", f.mode === "house" && !f.connected);
     state.textContent = [f.name, f.model, f.ip].filter(Boolean).join(" · ");
     const lines = {
       "emkay-where": (where[`where.mode.${f.mode}`] || "") + (f.mode === "house" && f.house ? ` · ${f.house}` : ""),
       "emkay-dev": dev[`dev.state.${f.dev}`] || "",
       "emkay-panel": pnl[`panel.state.${f.panel}`] || "",
+      "emkay-update": f.update ? upd[`update.state.${f.update}`] || "" : "",
     };
     for (const tile of document.querySelectorAll("#pages .cp-tile")) {
       const line = lines[tile.dataset.page ?? ""];
       if (!line) continue;
+      tile.classList.toggle("device-news", tile.dataset.page === "emkay-update" && f.update === "new");
       let hint = tile.querySelector(".cp-from");
       if (!hint) tile.append(hint = el("span", "cp-from"));
       hint.textContent = line;

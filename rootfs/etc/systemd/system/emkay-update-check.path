@@ -1,0 +1,9 @@
+# The device's page asks (house.py, as emkay): a file in /run/emkay-update-ask.
+[Unit]
+Description=Emkay – the page asks for a newer image
+
+[Path]
+PathExists=/run/emkay-update-ask/check
+
+[Install]
+WantedBy=multi-user.target

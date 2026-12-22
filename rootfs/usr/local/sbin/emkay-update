@@ -10,6 +10,15 @@
                              keep this side if Emkay comes up, else go back
     emkay-update extras      (emkay-extras.service) the skills you had added,
                              installed again after an update
+    emkay-update resume      (emkay-update-resume.service) an update started
+                             from the page that had to update the bootloader
+                             first and start again: on with it
+
+The device's page (Update, house.py) asks for `check` and `apply` by putting
+a file in /run/emkay-update-ask (emkay-update-check.path, -apply.path): the
+page never runs anything as root itself. How far it is, for the page:
+/run/emkay-update/state.json; what the last check found:
+/var/lib/emkay/update-check.json; the last update: /var/lib/emkay/update-last.json.
 
 The stick (see emkay-data): p1 boot-a with autoboot.txt, p2 boot-b, p3
 root-a, p5 root-b, p6 data. autoboot.txt names the side that starts and the
@@ -42,6 +51,10 @@ DATA = "/data/emkay"
 WORK = f"{DATA}/update"
 LOG = f"{DATA}/update.log"
 NEW = "/run/emkay-update/new"
+STATE = "/run/emkay-update/state.json"
+CHECKED = "/var/lib/emkay/update-check.json"
+LAST = "/var/lib/emkay/update-last.json"
+RESUME = "/var/lib/emkay/update-resume"
 AUTOBOOT_MNT = "/run/emkay-update/autoboot"
 
 # what is yours in /etc and /var, taken to the new side
@@ -63,6 +76,24 @@ def say(*a):
             f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
     except OSError:
         pass
+
+
+def write_json(path, data):
+    """For the page (it reads these as emkay): whole, and readable."""
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".new", "w") as f:
+            json.dump(data, f)
+        os.chmod(path + ".new", 0o644)
+        os.replace(path + ".new", path)
+    except OSError:
+        pass
+
+
+def state(step, **kw):
+    """How far an update is: checking, downloading (progress 0-100), writing,
+    restarting, bootloader – or failed, with what went wrong."""
+    write_json(STATE, {"step": step, "at": time.time(), **kw})
 
 
 def run(*cmd, check=True, **kw):
@@ -140,9 +171,21 @@ def download(url, path, sha256, size=None):
     if os.path.exists(path) and sha_of(path) == sha256:
         return path
     tmp = path + ".part"
+    state("downloading", progress=0)
     say(f"downloading {os.path.basename(path)}" + (f" ({size // 1048576} MB)" if size else ""))
     with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:
-        shutil.copyfileobj(r, f, 1 << 20)
+        total = size or int(r.headers.get("Content-Length") or 0)
+        got, told = 0, 0
+        while True:
+            b = r.read(1 << 20)
+            if not b:
+                break
+            f.write(b)
+            got += len(b)
+            if total and time.time() - told > 2:
+                told = time.time()
+                state("downloading", progress=min(99, got * 100 // total),
+                      mb=got // 1048576, of=total // 1048576)
     if sha_of(tmp) != sha256:
         os.unlink(tmp)
         raise SystemExit(f"{os.path.basename(path)}: the checksum is wrong – nothing was changed")
@@ -210,14 +253,20 @@ def status():
 
 
 def check(quiet=False):
-    m = manifest()
-    if not m:
-        say("no update for this kind of image yet")
-        return None
-    if m.get("build") == RELEASE.get("EMKAY_BUILD"):
-        if not quiet:
+    try:
+        m = manifest()
+    except Exception as e:  # noqa: BLE001 - offline, GitHub down: said, and tried again later
+        write_json(CHECKED, {"at": time.time(), "error": str(e)[:200], "new": None})
+        raise SystemExit(f"could not ask for a newer image: {e}")
+    if not m or m.get("build") == RELEASE.get("EMKAY_BUILD"):
+        write_json(CHECKED, {"at": time.time(), "new": None})
+        if not m:
+            say("no update for this kind of image yet")
+        elif not quiet:
             say(f"up to date ({m.get('version')}, build {m.get('build')})")
         return None
+    write_json(CHECKED, {"at": time.time(), "new": m.get("build"), "version": m.get("version"),
+                         "mb": (m["root"].get("bytes") or 0) // 1048576})
     say(f"new: {m.get('version')}, build {m.get('build')} (this is {RELEASE.get('EMKAY_BUILD')})")
     return m
 
@@ -229,10 +278,19 @@ def apply(yes=False):
         raise SystemExit("this stick has no second side: write the new image with Raspberry Pi Imager")
     if not bootloader_ok():
         say("the Pi's bootloader is too old for A/B updates: updating it first")
+        state("bootloader")
         run("rpi-eeprom-update", "-a", check=False)
+        if yes:   # from the page: start again, and go on by itself (resume)
+            open(RESUME, "w").close()
+            say("starting again to update the bootloader; the update goes on by itself after it")
+            run("sync")
+            run("reboot")
+            return
         raise SystemExit("start Emkay again (the bootloader is updated then), and run emkay-update apply again")
+    state("checking")
     m = check()
     if not m:
+        state("idle")
         return
     if not yes and sys.stdin.isatty() and input("Write it to the other side and start it? [y/N] ").lower() not in ("y", "yes"):
         return
@@ -247,6 +305,7 @@ def apply(yes=False):
         raise SystemExit("the new image is bigger than a side of this stick: write it with Raspberry Pi Imager")
     save_extras()
 
+    state("writing")
     say(f"writing the new image to side {new.upper()} ({root_dev})")
     xz = subprocess.Popen(["xz", "-dc", "-T0", root_xz], stdout=subprocess.PIPE)
     run("dd", f"of={root_dev}", "bs=4M", "conv=fsync", "status=none", stdin=xz.stdout)
@@ -283,6 +342,7 @@ def apply(yes=False):
     write_autoboot(PARTS[now]["boot"], PARTS[new]["boot"])
     open(f"{DATA}/update.pending", "w").write(json.dumps({"from": now, "to": new, "build": m.get("build"), "at": time.time()}))
     say(f"starting side {new.upper()} on trial")
+    state("restarting")
     run("sync")
     run("reboot", "0 tryboot")
 
@@ -373,6 +433,7 @@ def confirm():
             p = json.load(open(pending))
             if side() == p.get("from"):
                 say(f"the update did not start: back on side {side().upper()}, which was not changed")
+                write_json(LAST, {"at": time.time(), "ok": False, "build": p.get("build")})
                 os.unlink(pending)
         return
     say(f"started side {side().upper()} on trial: waiting for Emkay")
@@ -382,6 +443,7 @@ def confirm():
     if ok:
         write_autoboot(PARTS[side()]["boot"], PARTS[other(side())]["boot"])
         say(f"Emkay came up: side {side().upper()} is the one now ({RELEASE.get('EMKAY_BUILD')})")
+        write_json(LAST, {"at": time.time(), "ok": True, "build": RELEASE.get("EMKAY_BUILD")})
         if os.path.exists(pending):
             os.unlink(pending)
     else:
@@ -430,14 +492,38 @@ def extras():
             os.unlink(pending)
 
 
+def main_apply():
+    try:
+        apply(yes=True)
+    except SystemExit as e:
+        if e.code not in (None, 0):
+            state("failed", error=str(e.code)[:300])
+        raise
+    except Exception as e:  # noqa: BLE001
+        state("failed", error=str(e)[:300])
+        raise
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
     if cmd == "status":
         status()
     elif cmd == "check":
-        check()
+        check(quiet="--quiet" in sys.argv)
     elif cmd == "apply":
-        apply(yes="--yes" in sys.argv)
+        try:
+            apply(yes="--yes" in sys.argv)
+        except SystemExit as e:
+            if e.code not in (None, 0):
+                state("failed", error=str(e.code)[:300])
+            raise
+        except Exception as e:  # noqa: BLE001 - the page says it, and nothing more happens
+            state("failed", error=str(e)[:300])
+            raise
+    elif cmd == "resume":
+        if os.path.exists(RESUME):
+            os.unlink(RESUME)
+            main_apply()
     elif cmd == "confirm":
         confirm()
     elif cmd == "extras":

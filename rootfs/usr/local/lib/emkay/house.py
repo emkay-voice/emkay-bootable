@@ -1384,6 +1384,86 @@ def run_page(port=80):
         "ovos.emkay_device.full.off": full_switch_off,
     })
 
+    # --- Update (the Update page): emkay-update runs as root in its own units; this only asks
+    #     (a file in /run/emkay-update-ask) and reads how far it is
+    def _read(path):
+        try:
+            return json.loads(Path(path).read_text())
+        except (OSError, ValueError):
+            return {}
+
+    def _release():
+        try:
+            return dict(l.split("=", 1) for l in Path("/etc/emkay-release").read_text().splitlines() if "=" in l)
+        except OSError:
+            return {}
+
+    def _ask(what):
+        ask = Path("/run/emkay-update-ask")
+        if not ask.is_dir():
+            raise ValueError("update.err.none")
+        (ask / what).touch()
+
+    def _short(build):
+        # 202612221600-f881d5b -> 22.12 16:00 (f881d5b)
+        b = str(build or "")
+        m = re.match(r"^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})-(\w+)$", b)
+        return f"{m[3]}.{m[2]}.{m[1]} {m[4]}:{m[5]} ({m[6]})" if m else b
+
+    def update_info():
+        rel = _release()
+        build = rel.get("EMKAY_BUILD", "")
+        checked = _read("/var/lib/emkay/update-check.json")
+        st = _read("/run/emkay-update/state.json")
+        last = _read("/var/lib/emkay/update-last.json")
+        new = checked.get("new") if checked.get("new") and checked.get("new") != build else None
+        step = st.get("step", "idle")
+        # a step left behind by a run that died (no unit runs now) is no step
+        busy = step in ("checking", "downloading", "writing", "restarting", "bootloader")
+        if busy and time.time() - st.get("at", 0) > 600 and step != "writing":
+            busy, step = False, "idle"
+        return {"ab": Path("/etc/emkay-layout").exists() and not Path("/var/lib/emkay/no-second-side").exists(),
+                "build": _short(build), "channel": rel.get("EMKAY_BOOTABLE_VERSION", ""),
+                "new": bool(new), "new_build": _short(new), "mb": checked.get("mb") or 0,
+                "checked": time.strftime("%d.%m %H:%M", time.localtime(checked["at"])) if checked.get("at") else "",
+                "check_failed": bool(checked.get("error")),
+                "busy": busy, "step": step, "progress": st.get("progress"), "error": st.get("error", ""),
+                "last_ok": bool(last.get("ok")) and last.get("build") == build
+                and time.time() - last.get("at", 0) < 86400,
+                "last_failed": last.get("ok") is False and time.time() - last.get("at", 0) < 86400}
+
+    def update_status(_d, _h):
+        i = update_info()
+        i["state"] = "busy" if i["busy"] else "new" if i["new"] else "ok"
+        i["can_apply"] = i["ab"] and i["new"] and not i["busy"]
+        i["can_check"] = i["ab"] and not i["busy"]
+        return i
+
+    def update_job(_d, _h):
+        i = update_info()
+        if i["busy"]:
+            return {"state": "running", "text": f"update.job.{i['step']}", "progress": i["progress"],
+                    "mb": i.get("mb", 0)}
+        if i["step"] == "failed":
+            return {"state": "failed", "text": "update.job.failed", "error": i["error"]}
+        return {"state": "idle"}
+
+    def update_check(_d, _h):
+        _ask("check")
+        return {"ok": True}
+
+    def update_apply(d, here):
+        take(d, here)
+        if not update_info()["new"]:
+            raise ValueError("update.err.nothing")
+        _ask("apply")
+        return {"ok": True}
+
+    devicepanel.HANDLERS.update({
+        "ovos.emkay_device.update.status": update_status, "ovos.emkay_device.update.job": update_job,
+        "ovos.emkay_device.update.check": update_check, "ovos.emkay_device.update.apply": update_apply,
+    })
+
     devicepanel.HANDLERS.update({
         "ovos.emkay_device.panel.status": panel_status, "ovos.emkay_device.panel.on": panel_on,
         "ovos.emkay_device.panel.off": panel_off, "ovos.emkay_device.panel.open": panel_open,
@@ -1498,7 +1578,8 @@ def run_page(port=80):
                                         "mode": st.get("mode"), "house": st.get("house") or "",
                                         "connected": bool(st.get("connected")),
                                         "dev": dev_status({}, False)["state"],
-                                        "panel": panel_status({}, False)["state"]})
+                                        "panel": panel_status({}, False)["state"],
+                                        "update": update_status({}, False)["state"]})
             q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
             status_, answer = devicepanel.handle(method, u.path[len("/panel/api/"):], q, body, self._unlocked(),
                                                  self.headers.get("Host") or "")

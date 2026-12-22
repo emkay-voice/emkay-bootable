@@ -1,0 +1,12 @@
+# Update: started by the device's page (Opdater), behind its one unlock
+# (house.py puts /run/emkay-update-ask/apply there). The page never gets root.
+[Unit]
+Description=Emkay – write the newer image to the other side and start it
+After=network-online.target emkay-data.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/rm -f /run/emkay-update-ask/apply
+ExecStart=/usr/local/sbin/emkay-update apply --yes
+TimeoutStartSec=3h

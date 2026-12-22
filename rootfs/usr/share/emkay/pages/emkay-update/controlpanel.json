@@ -1,0 +1,74 @@
+{
+ "controlpanel": 1,
+ "id": "emkay-update",
+ "title": "update.title",
+ "icon": "controlpanel.svg",
+ "group": "device",
+ "order": 7,
+ "bus": "ovos.emkay_device.",
+ "blocks": [
+  {
+   "type": "status",
+   "query": "ovos.emkay_device.update.status",
+   "refresh": 10,
+   "rows": [
+    {
+     "label": "update.this",
+     "value": "{build}"
+    },
+    {
+     "label": "update.new",
+     "value": "{new_build}",
+     "when": "new"
+    },
+    {
+     "text": "update.uptodate",
+     "when": "!new"
+    },
+    {
+     "text": "update.done",
+     "when": "last_ok"
+    },
+    {
+     "text": "update.wentback",
+     "when": "last_failed"
+    },
+    {
+     "text": "update.checkfailed",
+     "when": "check_failed"
+    },
+    {
+     "label": "update.checked",
+     "value": "{checked}"
+    },
+    {
+     "text": "update.noab",
+     "when": "!ab"
+    }
+   ],
+   "actions": [
+    {
+     "label": "update.go",
+     "send": "ovos.emkay_device.update.apply",
+     "when": "can_apply",
+     "confirm": "update.sure"
+    },
+    {
+     "label": "update.check",
+     "send": "ovos.emkay_device.update.check",
+     "privileged": false,
+     "when": "can_check",
+     "done": "update.checking"
+    }
+   ]
+  },
+  {
+   "type": "job",
+   "query": "ovos.emkay_device.update.job"
+  },
+  {
+   "type": "text",
+   "text": "update.how"
+  }
+ ]
+}

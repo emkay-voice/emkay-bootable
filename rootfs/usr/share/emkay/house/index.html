@@ -19,6 +19,9 @@
   .device-state { margin: 0; min-height: 1.4em; color: var(--muted, #a3aebd); }
   .device-state:not(:empty)::before { content: "●"; margin-inline-end: 8px; color: #3ddc84; }
   .device-state.device-bad:not(:empty)::before { color: #ff6b6b; }
+  /* a new version ready: its tile says so, as Emkay's ⚙ does */
+  #pages .cp-tile.device-news { border-color: #22a7f0; }
+  #pages .cp-tile.device-news .cp-from { color: #22a7f0; }
   .device-foot { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; margin-top: 8px; }
   #pages .cp-pinned .cp-tiles { gap: 14px; }
   #pages .cp-pinned button.cp-tile { align-items: flex-start; justify-content: flex-start; text-align: start; gap: 4px; padding: 20px; min-height: 132px; }

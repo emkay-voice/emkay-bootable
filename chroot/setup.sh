@@ -358,7 +358,8 @@ systemctl enable ovos-phal-admin.service \
 	emkay-timezone.service emkay-timezone.path emkay-house-ca.service emkay-house-ca.path \
 	emkay-extras.service
 # the data partition and the A/B updates (emkay-data, emkay-update)
-systemctl enable emkay-data.service emkay-update-confirm.service
+systemctl enable emkay-data.service emkay-update-confirm.service \
+	emkay-update-check.timer emkay-update-check.path emkay-update-apply.path emkay-update-resume.service
 
 step "A quiet start"
 # Emkay's start screen (emkay-splash) instead of Linux's text: the kernel's
