@@ -1,6 +1,6 @@
 """
 What the face (ovos-gui-web) is told about this device, in its address: the
-language, Emkay's corner chips (listening, "what happened?") and where it
+language, Emkay's corners (listening, "what happened?", the house's buttons) and where it
 hears, thinks and speaks – so the chips say "in the house" when the house
 does it. The screen (screen_server.py, /face) and the face on the network
 (face_web.py) ask here.
@@ -11,6 +11,9 @@ import urllib.parse
 from pathlib import Path
 
 USER_CONF = Path.home() / ".config/mycroft/mycroft.conf"
+#: the house's buttons (ovos-skill-home-panel) one tap away – a word can be misheard
+HOME = {"en": "The house's buttons", "da": "Husets knapper", "de": "Die Tasten des Hauses",
+        "sv": "Husets knappar", "nb": "Husets knapper"}
 SYS_CONF = Path("/etc/mycroft/mycroft.conf")
 
 
@@ -32,11 +35,23 @@ def _mode():
         return "self"
 
 
+def corners(conf, mode):
+    """Listening and "what happened?", and – where home-panel runs on the device (here,
+    or with the house as a hybrid) – a button for the house's buttons."""
+    items = [{"name": "listen"}, {"name": "activity"}]
+    if mode == "self" or mode == "house" and conf.get("emkay_hybrid"):
+        lang = str(conf.get("lang") or "en").lower().split("-")[0]
+        items.append({"name": "home", "slot": "bottom-left", "icon": "⌂",
+                      "label": HOME.get(lang, HOME["en"]), "open": "send:ovos.homepanel.show"})
+    return json.dumps(items, ensure_ascii=False, separators=(",", ":"))
+
+
 def params():
     conf = _conf()
+    mode = _mode()
     q = {"face": "emkay", "speech": "always", "captions": "0",
-         "corners": "listen,activity", "lang": conf.get("lang") or "en-US"}
-    if _mode() == "house":
+         "corners": corners(conf, mode), "lang": conf.get("lang") or "en-US"}
+    if mode == "house":
         q["think"] = "house"
         if conf.get("emkay_house_speech"):     # house.speech_in_house: the house hears and speaks
             q["hear"] = q["voice"] = "house"
