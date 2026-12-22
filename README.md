@@ -357,6 +357,12 @@ Raspberry Pi OS Lite (64-bit), with:
 - **Mark II only** – the SJ201 board below, its screen (the firmware KMS
   driver and the backlight, as ovos-installer sets a Mark II) and its
   buttons. The Pi image keeps the Pi's own screen driver and sound.
+- **The sound card, found by itself** – as raspOVOS does it, with its
+  scripts: on a Pi, a sound HAT on the I2C bus is found and set up at the
+  start (a ReSpeaker 2-mic or another WM8960 board, Adafruit's amplifier,
+  the AIY Voice Bonnet – `ovos-i2csound`), and Emkay speaks through it, or
+  else a USB speaker or another card, with the screen's HDMI and the Pi's jack
+  last (`soundcard-autoconfigure`).
 - **Emkay's face** – [ovos-gui-web](https://github.com/emkay-voice/ovos-gui-web),
   built from source, full screen in Chromium under
   [cage](https://github.com/cage-kiosk/cage).
@@ -424,5 +430,6 @@ Ask, share an idea or show what you made in [Emkay Help](https://github.com/orgs
 ## License
 
 Apache-2.0. Raspberry Pi OS, OpenVoiceOS and the other parts come under their own licenses; the XVF3510 firmware is XMOS' (see above).
+`ovos-i2csound` and `soundcard-autoconfigure` come from [raspOVOS](https://github.com/OpenVoiceOS/raspOVOS) (Apache-2.0), with the Mark 1 and the SJ201 left out.
 
 Made by [emkay-voice](https://github.com/emkay-voice).

@@ -337,6 +337,16 @@ EOF
 
 step "Services"
 if [ "$KIND" = mark2 ]; then systemctl enable emkay-board.service emkay-assist-board.service; fi
+# a sound HAT found on the Pi's I2C (started by udev), and which card Emkay
+# speaks through (raspOVOS' ovos-i2csound and soundcard-autoconfigure); the
+# Mark II knows its own (emkay-board, the SJ201 profile)
+if [ "$KIND" = mark2 ]; then
+	rm -f /usr/libexec/ovos-i2csound /usr/libexec/soundcard-autoconfigure /usr/lib/udev/rules.d/99-i2c.rules \
+		/etc/systemd/system/i2csound.service /etc/systemd/system/autoconfigure_soundcard.service
+else
+	[ "$KIND" = pi ] || rm -f /usr/libexec/ovos-i2csound /usr/lib/udev/rules.d/99-i2c.rules /etc/systemd/system/i2csound.service
+	systemctl enable autoconfigure_soundcard.service
+fi
 # OVOS itself is emkay's user services (above); these are the system's: the
 # admin PHAL, and Emkay's own parts
 systemctl enable ovos-phal-admin.service \

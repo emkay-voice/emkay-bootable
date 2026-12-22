@@ -1,0 +1,18 @@
+# Which sound card Emkay speaks through (soundcard-autoconfigure, from
+# raspOVOS): a HAT that ovos-i2csound found, else a USB one, else another
+# card – the screen's HDMI and the Pi's jack last. On the Pi and PC images.
+[Unit]
+Description=Sound card autoconfiguration service
+Requires=systemd-modules-load.service
+After=systemd-modules-load.service i2csound.service user@1000.service
+
+[Service]
+Type=oneshot
+User=1000
+ExecStart=/usr/libexec/soundcard-autoconfigure
+RemainAfterExit=yes
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=sound.target

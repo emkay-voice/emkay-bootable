@@ -1,0 +1,13 @@
+# A sound HAT on the Pi's I2C (ReSpeaker 2-mic and other WM8960 boards,
+# Adafruit's amplifier, the AIY Voice Bonnet): found and set up at the start
+# (ovos-i2csound, from raspOVOS). Only on the Raspberry Pi image.
+[Unit]
+Description=I2C Sound configuration service
+Requires=dev-i2c\x2d1.device
+After=dev-i2c\x2d1.device
+Requires=systemd-modules-load.service
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/ovos-i2csound
