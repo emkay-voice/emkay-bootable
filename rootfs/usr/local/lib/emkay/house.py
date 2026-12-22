@@ -854,6 +854,68 @@ def run_page(port=8080):
         forget()
         return {"ok": True}
 
+    # Emkay Assist's page (emkay-assist): its settings live with Emkay Assist's own page server
+    # (assist/panel.py on port 80, running with Home Assistant only), so they are asked there
+    def assist(path, body=None, host=None):
+        import http.client
+        conn = http.client.HTTPConnection("127.0.0.1", 80, timeout=10)
+        headers = {"Content-Type": "application/json"}
+        if host:
+            headers["Host"] = host
+        try:
+            conn.request("POST" if body is not None else "GET", path,
+                         json.dumps(body).encode() if body is not None else None, headers)
+            r = conn.getresponse()
+            data = json.loads(r.read() or b"{}")
+        except (OSError, ValueError):
+            return None
+        if r.status >= 400:
+            raise ValueError(str(data.get("error") or r.status))
+        return data
+
+    def assist_status(_d, _h):
+        st = assist("/status") if mode() == "ha" else None
+        if not st:
+            return {"running": False}
+        return {"running": True, "ha": st.get("ha", ""), "logged_in": st.get("logged_in", False),
+                "logged": "yes" if st.get("logged_in") else "no", "dashboard": st.get("dashboard", ""),
+                "screen": st.get("screen", "face"), "can_login": bool(st.get("ha")),
+                "ssh": bool(st.get("ssh")), "ssh_off": not st.get("ssh")}
+
+    def assist_values(_d, _h):
+        st = assist_status(None, None)
+        found = (assist("/status") or {}).get("discovered") or [] if st.get("running") and not st.get("ha") else []
+        # Home Assistant found on the network (mDNS) fills the address the first time
+        return {k: st.get(k) for k in ("running", "dashboard", "screen")} | {"url": st.get("ha") or (found[0] if found else "")}
+
+    def assist_save(d, _h):
+        st = assist("/status")
+        if st is None:
+            raise ValueError("assist.off")
+        url = str(d.get("url") or "").strip()
+        if url and url != st.get("ha"):
+            assist("/ha", {"url": url})      # remembers the address; the login is its own button
+        assist("/dashboard", {"path": str(d.get("dashboard") or "")})
+        if d.get("screen") in ("face", "dashboard"):
+            assist("/screen", {"screen": d["screen"]})
+        return {"ok": True}
+
+    def assist_authorize(d, _h):
+        st = assist("/status")
+        if not st or not st.get("ha"):
+            raise ValueError("assist.ha.none")
+        host = str(d.get("host") or "").strip() or socket.gethostname() + ".local"
+        got = assist("/ha", {"url": st["ha"]}, host=host)
+        return {"authorize": (got or {}).get("authorize", "")}
+
+    A = "ovos.emkay_device.assist."
+    devicepanel.HANDLERS.update({
+        A + "status": assist_status, A + "values": assist_values, A + "save": assist_save,
+        A + "authorize": assist_authorize,
+        A + "logout": lambda _d, _h: assist("/logout", {}) or {},
+        A + "ssh": lambda d, _h: assist("/ssh", {"on": bool(d.get("on"))}) or {},
+    })
+
     B = "ovos.emkay_device.where."
     devicepanel.HANDLERS.update({
         B + "status": where_status, B + "code": where_code,

@@ -1,0 +1,44 @@
+{
+ "controlpanel": 1,
+ "id": "emkay-assist",
+ "title": "assist.title",
+ "group": "device",
+ "order": 2,
+ "bus": "ovos.emkay_device.",
+ "blocks": [
+  {
+   "type": "status",
+   "query": "ovos.emkay_device.assist.status",
+   "refresh": 10,
+   "rows": [
+    {"text": "assist.off", "when": "!running"},
+    {"label": "assist.ha", "value": "{ha}", "empty": "assist.ha.none", "when": "running"},
+    {"label": "assist.login", "value": "{logged@assist.logged}", "when": "running"},
+    {"label": "assist.dashboard", "value": "{dashboard}", "empty": "assist.dashboard.default", "when": "running"},
+    {"label": "assist.screen", "value": "{screen@assist.screen}", "when": "running"},
+    {"text": "assist.actions", "when": "running"}
+   ],
+   "actions": [
+    {"label": "assist.login.go", "send": "ovos.emkay_device.assist.authorize", "host": true, "open": "authorize",
+     "when": "can_login"},
+    {"label": "assist.logout", "send": "ovos.emkay_device.assist.logout", "confirm": "assist.logout.confirm",
+     "when": "logged_in"},
+    {"label": "assist.ssh.on", "send": "ovos.emkay_device.assist.ssh", "data": {"on": true}, "when": "ssh_off"},
+    {"label": "assist.ssh.off", "send": "ovos.emkay_device.assist.ssh", "data": {"on": false}, "when": "ssh"}
+   ]
+  },
+  {
+   "type": "form",
+   "heading": "assist.settings.title",
+   "query": "ovos.emkay_device.assist.values",
+   "show": "running",
+   "fields": [
+    {"name": "url", "label": "assist.ha.field", "type": "url", "hint": "assist.ha.hint"},
+    {"name": "dashboard", "label": "assist.dashboard.field", "hint": "assist.dashboard.hint", "max_length": 200},
+    {"name": "screen", "label": "assist.screen.field", "type": "select",
+     "options": [{"value": "face", "label": "assist.screen.face"}, {"value": "dashboard", "label": "assist.screen.dashboard"}]}
+   ],
+   "save": {"send": "ovos.emkay_device.assist.save"}
+  }
+ ]
+}
