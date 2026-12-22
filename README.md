@@ -165,6 +165,16 @@ four digits the device says aloud and press **Open**: the control panel is
 open for an hour, from that browser only. On the device's own screen no code
 is needed.
 
+Know OpenVoiceOS and want its panel as it is? *Emkay Dev* has **The whole
+control panel**: OpenVoiceOS' own panel on the network at
+**http://emkay-NNNN.local:8500**, the port of OVOS' guide and of Emkay Home.
+It is off after a flash. Turning it on takes the code the device says and the
+settings' code – the panel's own token, as in Emkay: the first time you
+choose it (at least 8 characters), and from then on the panel asks for it,
+also behind the device's page. It stays on until you turn it off there, also
+after a restart, and never runs without the token. *Emkay Dev*'s terminal is
+the one that turns itself off after an hour.
+
 Don't know the digits, or the name isn't found (some Android phones and
 Windows PCs don't know `.local` names)? Ask **"Hey Emkay, what's your IP
 address?"** and open that address instead – or look it up in your router.

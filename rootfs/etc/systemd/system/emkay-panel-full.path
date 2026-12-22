@@ -1,0 +1,11 @@
+# The whole control panel turned on or off in Emkay Dev (the device's page,
+# as emkay, writes ~emkay/.config/emkay/panel-full): it follows.
+[Unit]
+Description=Emkay – the whole control panel follows Emkay Dev
+
+[Path]
+PathChanged=/home/emkay/.config/emkay/panel-full
+Unit=emkay-panel-full-switch.service
+
+[Install]
+WantedBy=multi-user.target

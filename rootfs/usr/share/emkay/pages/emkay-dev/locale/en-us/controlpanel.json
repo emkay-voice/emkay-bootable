@@ -18,5 +18,21 @@
  "where.err.code": "Ask for the code first – the device says it aloud.",
  "where.err.wrong": "That isn't the code.",
  "where.err.three": "Wrong code three times – ask for a new one.",
- "where.err.wait": "Wait a moment before asking for a new code."
+ "where.err.wait": "Wait a moment before asking for a new code.",
+ "full.title": "The whole control panel (for those who know OVOS)",
+ "full.state": "On port 8500",
+ "full.state.on": "On",
+ "full.state.off": "Off",
+ "full.url": "Its address",
+ "full.what": "OpenVoiceOS' own control panel on the network, on port 8500 as in OVOS' guide – every setting, as OVOS has it. It asks for the settings' code, and stays on until you turn it off here.",
+ "full.open": "Open the whole control panel",
+ "full.off": "Turn it off",
+ "full.on.title": "Turn the whole control panel on",
+ "full.on": "Turn on",
+ "full.key": "The settings' code",
+ "full.key.hint": "The control panel's code – the same one it asks for.",
+ "full.key.new": "Choose the settings' code",
+ "full.key.new.hint": "At least 8 characters. The control panel asks for it from now on – also behind this page.",
+ "full.err.key": "That isn't the settings' code.",
+ "full.err.short": "The code must be at least 8 characters."
 }

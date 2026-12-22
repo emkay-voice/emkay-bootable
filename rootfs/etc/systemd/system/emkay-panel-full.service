@@ -1,0 +1,23 @@
+# The whole control panel, for those who know OpenVoiceOS: OpenVoiceOS' own
+# panel on the network, port 8500 – as in OVOS' guide and on Emkay Home.
+# Off until turned on in Emkay Dev on the device's page, with the settings'
+# code (the panel's own token, webui.access_token, as in Emkay); then on
+# until turned off there, also after a restart. Never without the token: the
+# condition asks that it is set. Emkay's colours come with it from
+# mycroft.conf; nothing else of Emkay's.
+[Unit]
+Description=Emkay – the whole control panel, on port 8500 (Emkay Dev)
+After=network-online.target user@1000.service
+
+[Service]
+User=emkay
+Group=emkay
+Environment=HOME=/home/emkay
+WorkingDirectory=/home/emkay
+ExecCondition=/usr/local/bin/emkay-house panel-full
+ExecStart=/home/emkay/.venvs/ovos/bin/ovos-control-panel --host 0.0.0.0 --port 8500
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

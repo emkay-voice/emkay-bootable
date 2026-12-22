@@ -1,0 +1,8 @@
+[Unit]
+Description=Emkay – the whole control panel on or off, as Emkay Dev says
+
+[Service]
+Type=oneshot
+# its condition decides: started when turned on (and the token is set), else stopped
+ExecStart=/bin/sh -c 'if /usr/local/bin/emkay-house panel-full; then systemctl restart emkay-panel-full.service; else systemctl stop emkay-panel-full.service; fi'
+Environment=HOME=/home/emkay

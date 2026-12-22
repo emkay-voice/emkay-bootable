@@ -18,5 +18,21 @@
  "where.err.code": "Bed om koden først – enheden siger den højt.",
  "where.err.wrong": "Det er ikke koden.",
  "where.err.three": "Forkert kode tre gange – bed om en ny.",
- "where.err.wait": "Vent et øjeblik, før du beder om en ny kode."
+ "where.err.wait": "Vent et øjeblik, før du beder om en ny kode.",
+ "full.title": "Hele kontrolpanelet (for OVOS-kendte)",
+ "full.state": "På port 8500",
+ "full.state.on": "Til",
+ "full.state.off": "Fra",
+ "full.url": "Adressen",
+ "full.what": "OpenVoiceOS' eget kontrolpanel på netværket, på port 8500 som i OVOS' vejledning – alle indstillinger, som OVOS har dem. Det beder om indstillingernes kode og er tændt, til du slår det fra her.",
+ "full.open": "Åbn hele kontrolpanelet",
+ "full.off": "Slå det fra",
+ "full.on.title": "Slå hele kontrolpanelet til",
+ "full.on": "Slå til",
+ "full.key": "Indstillingernes kode",
+ "full.key.hint": "Kontrolpanelets kode – den samme, det beder om.",
+ "full.key.new": "Vælg indstillingernes kode",
+ "full.key.new.hint": "Mindst 8 tegn. Kontrolpanelet beder om den fra nu af – også bag denne side.",
+ "full.err.key": "Det er ikke indstillingernes kode.",
+ "full.err.short": "Koden skal være mindst 8 tegn."
 }

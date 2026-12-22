@@ -64,6 +64,94 @@
    }
   },
   {
+   "type": "status",
+   "heading": "full.title",
+   "query": "ovos.emkay_device.full.status",
+   "refresh": 15,
+   "rows": [
+    {
+     "label": "full.state",
+     "value": "{state@full.state}",
+     "when": "can"
+    },
+    {
+     "label": "full.url",
+     "value": "{url}",
+     "when": "on"
+    },
+    {
+     "text": "full.what"
+    },
+    {
+     "text": "dev.no_bus",
+     "when": "!can"
+    }
+   ],
+   "actions": [
+    {
+     "label": "full.open",
+     "send": "ovos.emkay_device.full.status",
+     "host": true,
+     "open": "url",
+     "privileged": false,
+     "when": "on"
+    },
+    {
+     "label": "full.off",
+     "send": "ovos.emkay_device.full.off",
+     "when": "on"
+    }
+   ]
+  },
+  {
+   "type": "form",
+   "heading": "full.on.title",
+   "query": "ovos.emkay_device.full.status",
+   "show": "show_set",
+   "fields": [
+    {
+     "name": "code",
+     "label": "where.code.field",
+     "hint": "where.code.hint",
+     "max_length": 4
+    },
+    {
+     "name": "key",
+     "type": "password",
+     "label": "full.key.new",
+     "hint": "full.key.new.hint"
+    }
+   ],
+   "save": {
+    "send": "ovos.emkay_device.full.on",
+    "label": "full.on"
+   }
+  },
+  {
+   "type": "form",
+   "heading": "full.on.title",
+   "query": "ovos.emkay_device.full.status",
+   "show": "show_on",
+   "fields": [
+    {
+     "name": "code",
+     "label": "where.code.field",
+     "hint": "where.code.hint",
+     "max_length": 4
+    },
+    {
+     "name": "key",
+     "type": "password",
+     "label": "full.key",
+     "hint": "full.key.hint"
+    }
+   ],
+   "save": {
+    "send": "ovos.emkay_device.full.on",
+    "label": "full.on"
+   }
+  },
+  {
    "type": "actions",
    "heading": "where.code.title",
    "actions": [

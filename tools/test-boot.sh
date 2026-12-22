@@ -119,7 +119,7 @@ if [ "$ok" = 1 ]; then
 	# the control panel behind the page, on the device only (127.0.0.1:8088)
 	front=$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1/shell.js 2>/dev/null || true)
 	cp=$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/ 2>/dev/null || true)
-	open=$(in_it ss -ltnH 'sport = :8088' 2>/dev/null | awk '{print $4}' | grep -v '^127.0.0.1:' || true)
+	open=$(in_it ss -ltnH 'sport = :8088 or sport = :8500' 2>/dev/null | awk '{print $4}' | grep -v '^127.0.0.1:' || true)
 	case "$front|$cp|$open" in
 		200\|200\|) log "the page on port 80, the control panel on the device only: ok" ;;
 		*) log "port 80 / the control panel: page $front, panel $cp, open to the network: ${open:-no}"; ok=0 ;;

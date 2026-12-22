@@ -886,6 +886,36 @@ HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", 
        "transfer-encoding", "upgrade", "content-length", "date", "server"}
 
 
+FULL_PORT = 8500           # the whole control panel, on the network (emkay-panel-full.service)
+FULL_FLAG = CONF / "panel-full"     # "on" or "off" – emkay-panel-full.path follows it
+MIN_KEY = 8                # the control panel's own shortest token (ovos_webui.auth)
+
+
+def panel_token():
+    """The control panel's token (webui.access_token) – the settings' code, as in Emkay."""
+    try:
+        return str(json.loads(USER_CONF.read_text()).get("webui", {}).get("access_token") or "")
+    except (OSError, ValueError):
+        return ""
+
+
+def set_panel_token(key):
+    try:
+        conf = json.loads(USER_CONF.read_text())
+    except (OSError, ValueError):
+        conf = {}
+    conf.setdefault("webui", {})["access_token"] = key
+    USER_CONF.parent.mkdir(parents=True, exist_ok=True)
+    USER_CONF.write_text(json.dumps(conf, indent=2, ensure_ascii=False))
+
+
+def full_on():
+    try:
+        return FULL_FLAG.read_text().strip() == "on"
+    except OSError:
+        return False
+
+
 def bare_host(host):
     """The name in a Host header, without its port – the page is on port 80."""
     host = str(host or "").strip() or socket.gethostname() + ".local"
@@ -1101,6 +1131,44 @@ def run_page(port=80):
         token = secrets.token_urlsafe(24)
         panel["tokens"][token] = time.time() + 60      # once, within a minute
         return {"url": f"http://{bare_host(d.get('host'))}/settings/?t={token}"}
+
+    # the whole control panel (Emkay Dev, for those who know OpenVoiceOS): OpenVoiceOS' own panel
+    # on port 8500, as in OVOS' guide and on Emkay Home (emkay-panel-full.service). Only with
+    # the settings' code – the control panel's own token, as in Emkay – and on until turned off
+    def full_status(d, _h):
+        on = full_on() and mode() != "ha"
+        has = bool(panel_token())
+        return {"can": mode() != "ha", "on": on, "state": "on" if on else "off", "has_code": has,
+                "show_set": mode() != "ha" and not on and not has,
+                "show_on": mode() != "ha" and not on and has,
+                "url": f"http://{bare_host(d.get('host') if isinstance(d, dict) else None)}:{FULL_PORT}/"}
+
+    def full_switch_on(d, here):
+        if mode() == "ha":
+            raise ValueError("dev.no_bus")
+        key = str(d.get("key") or "")
+        token = panel_token()
+        if token:
+            if not secrets.compare_digest(key.encode(), token.encode()):
+                raise ValueError("full.err.key")
+        elif len(key) < MIN_KEY:
+            raise ValueError("full.err.short")
+        take(d, here)
+        if not token:
+            set_panel_token(key)
+        CONF.mkdir(parents=True, exist_ok=True)
+        FULL_FLAG.write_text("on\n")       # emkay-panel-full.path starts it, and it stays on
+        return {"ok": True}
+
+    def full_switch_off(_d, _h):
+        CONF.mkdir(parents=True, exist_ok=True)
+        FULL_FLAG.write_text("off\n")
+        return {"ok": True}
+
+    devicepanel.HANDLERS.update({
+        "ovos.emkay_device.full.status": full_status, "ovos.emkay_device.full.on": full_switch_on,
+        "ovos.emkay_device.full.off": full_switch_off,
+    })
 
     devicepanel.HANDLERS.update({
         "ovos.emkay_device.panel.status": panel_status, "ovos.emkay_device.panel.on": panel_on,
@@ -1368,6 +1436,10 @@ def main(argv):
     if cmd == "mode":
         print(mode())
         return 0
+    if cmd == "panel-full":
+        # for emkay-panel-full.service's ExecCondition: turned on, OpenVoiceOS running, and the
+        # control panel has its token – never open on the network without one
+        return 0 if full_on() and mode() != "ha" and len(panel_token()) >= MIN_KEY else 1
     if cmd == "status":
         print(json.dumps(status(), indent=1))
         return 0

@@ -344,6 +344,7 @@ systemctl enable ovos-phal-admin.service \
 	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service emkay-ssh.service emkay-memory.service \
 	emkay-house-page.service emkay-face-web.service \
 	emkay-assist-panel.service emkay-assist-ssh.path emkay-mode.path \
+	emkay-panel-full.service emkay-panel-full.path \
 	emkay-extras.service
 # the data partition and the A/B updates (emkay-data, emkay-update)
 systemctl enable emkay-data.service emkay-update-confirm.service
