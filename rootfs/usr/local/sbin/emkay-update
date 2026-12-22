@@ -184,11 +184,16 @@ def write_autoboot(boot_now, boot_trial):
 def bootloader_ok():
     """tryboot with tryboot_a_b needs a bootloader from 2023 or later."""
     try:
-        first = out("vcgencmd", "bootloader_version").splitlines()[0]
-        t = time.strptime(" ".join(first.split()[:3]), "%b %d %Y")
-        return t.tm_year >= 2023
+        said = out("vcgencmd", "bootloader_version")
     except Exception:
         return False
+    # "timestamp 1794947999" in every version; the first line's date is "Nov 17 2026"
+    # in older ones and "2026/11/17 20:39:59" in newer ones
+    m = re.search(r"^timestamp (\d+)", said, re.M)
+    if m:
+        return time.gmtime(int(m.group(1))).tm_year >= 2023
+    m = re.search(r"\b(20\d\d)\b", said.splitlines()[0] if said else "")
+    return bool(m) and int(m.group(1)) >= 2023
 
 
 # ------------------------------------------------------------------ commands
