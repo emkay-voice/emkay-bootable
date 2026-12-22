@@ -39,6 +39,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import secrets
 import socket
 import ssl
@@ -502,6 +503,7 @@ def house_speech(li):
 # --- hybrid: a few skills of the device's own (docs/hybrid.md, #15) ---------
 
 HYBRID_KEY = "emkay_hybrid"          # marks what hybrid_conf wrote in USER_CONF
+SKILL_INTENT = re.compile(r"^[^.:\s]+\.[^.:\s]+:")    # "ovos-skill-date-time.openvoiceos:what_time_is_it"
 ASK = "emkay.house.ask"              # the house stage's match (emkay-house-pipeline)
 #: the device's own skills: they show something without being asked, or are
 #: about this device and this room; every other skill is the house's
@@ -688,11 +690,26 @@ def run_bridge():
         the device's own session ("default"), so it is put on that one."""
         def __init__(self, bus):
             self._bus = bus
+            # the house sends many messages under both their names (speak and
+            # ovos.utterance.speak); this bus hears both as one, so the copy
+            # would be said – or done – twice. Only the first goes on.
+            try:
+                from ovos_bus_names import Mirror
+                self._mirror = Mirror()
+            except ImportError:
+                self._mirror = None
 
         def __getattr__(self, name):
             return getattr(self._bus, name)
 
         def emit(self, message, *args, **kwargs):
+            if self._mirror and self._mirror.is_copy_of(message):
+                return
+            # a skill's intent in the house ("<skill_id>:<intent>") is the
+            # house's to handle: a hybrid has the same skill here (date and
+            # time), which would answer it once more
+            if SKILL_INTENT.match(message.msg_type or ""):
+                return
             sess = (message.context or {}).get("session")
             if isinstance(sess, dict):
                 message.context["session"] = {**sess, "session_id": "default"}
