@@ -1,0 +1,22 @@
+{
+ "dev.title": "Emkay Dev",
+ "dev.state": "Emkay Dev",
+ "dev.state.on": "On",
+ "dev.state.off": "Off",
+ "dev.until": "Turns itself off at",
+ "dev.what": "Emkay Dev opens Emkay Terminal – a terminal into this device's OpenVoiceOS, as in Emkay and Emkay Home: files, logs, pip and the bus. It turns itself off after an hour.",
+ "dev.no_bus": "Not while Emkay thinks with Home Assistant: then no OpenVoiceOS runs here. Use SSH.",
+ "dev.terminal": "Open Emkay Terminal",
+ "dev.off": "Turn Emkay Dev off",
+ "dev.on.title": "Turn Emkay Dev on",
+ "dev.on": "Turn on",
+ "where.code.title": "The code",
+ "where.code.say": "Say the code",
+ "where.code.said": "Listen – the device says the code now.",
+ "where.code.field": "The code the device said",
+ "where.code.hint": "Four digits. Not needed on the device's own screen.",
+ "where.err.code": "Ask for the code first – the device says it aloud.",
+ "where.err.wrong": "That isn't the code.",
+ "where.err.three": "Wrong code three times – ask for a new one.",
+ "where.err.wait": "Wait a moment before asking for a new code."
+}

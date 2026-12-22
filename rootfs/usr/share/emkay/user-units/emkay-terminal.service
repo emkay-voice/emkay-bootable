@@ -1,0 +1,16 @@
+# Emkay Terminal on the device (Emkay Dev, the page emkay-dev on :8080): the
+# terminal over OVOS' bus and its window on port 8091 (emkay_terminal.serve
+# and .web, the same as in Emkay Home). Started when Emkay Dev is turned on;
+# both end by themselves when its hour is up (--until).
+[Unit]
+Description=Emkay – Emkay Terminal (Emkay Dev)
+PartOf=ovos.service
+Requires=ovos-messagebus.service
+After=ovos-messagebus.service
+
+[Service]
+ExecCondition=/usr/local/bin/emkay-house is-not ha
+ExecStartPre=/bin/sh -c 'test -s %h/.config/emkay/emkay-dev.until'
+ExecStart=/bin/sh -c '%h/.venvs/ovos/bin/python -m emkay_terminal.serve --until %h/.config/emkay/emkay-dev.until --name "$(hostname)" & exec %h/.venvs/ovos/bin/python -m emkay_terminal.web --port 8091 --tokens %h/.config/emkay/terminal.tokens --until %h/.config/emkay/emkay-dev.until'
+KillMode=control-group
+Restart=no

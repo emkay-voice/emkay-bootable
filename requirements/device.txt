@@ -22,8 +22,8 @@ ovos-phal-plugin-sj201-leds>=0.3.0a1
 # a terminal to type to Emkay in, over ssh when it is turned on
 ovos-tui-client
 # Emkay's terminal (`emkay`): the same as in a browser and on Emkay Home –
-# ologs, xray, skills, the bus
-emkay-terminal[xray]
+# ologs, xray, skills, the bus; and its window on :8091 with Emkay Dev (web)
+emkay-terminal[xray,web]>=0.1.0a44
 # Emkay with the house (emkay-house): this device hears and speaks, an Emkay
 # Home thinks – the same HiveMind client as hivemind-voice-sat (Noise, as
 # the house's hivemind-core 5)

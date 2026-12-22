@@ -99,7 +99,7 @@ def nav():
             "pages": [p.nav() for p in ps], "pinned": [p.id for p in ps]}
 
 
-def handle(method, path, query, body, here):
+def handle(method, path, query, body, here, host=""):
     """(status, answer) for a request under /panel/api/ (path without that prefix)."""
     d = _described()
     if method == "GET" and path == "nav":
@@ -134,6 +134,11 @@ def handle(method, path, query, body, here):
             msg, data, decl = d.message_for(page.refs, str(body.get("ref", "")), body)
             if decl["kind"] == "query" or decl.get("download"):
                 return 400, {"detail": "that part is not an action"}
+            if decl.get("host"):
+                # only a plain name or address, as the panel does (framing._hostname)
+                h = (host or "").strip()
+                name = h[:h.find("]") + 1] if h.startswith("[") else h.split(":")[0]
+                data["host"] = name if name and all(c.isalnum() or c in ".-[]:" for c in name) else ""
             return 200, _ask(msg, data, here)
         if method == "GET" and what == "form":
             decl = page.refs.get(query.get("ref", ""))

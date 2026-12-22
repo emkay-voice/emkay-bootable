@@ -980,6 +980,57 @@ def run_page(port=8080):
         got = assist("/ha", {"url": st["ha"]}, host=host)
         return {"authorize": (got or {}).get("authorize", "")}
 
+    # Emkay Dev (emkay-dev): Emkay Terminal, as in Emkay and Emkay Home – emkay_terminal.serve and
+    # its window (.web) on port 8091, for an hour from when it is turned on (emkay-terminal.service)
+    DEV_UNTIL = CONF / "emkay-dev.until"
+    TOKENS = CONF / "terminal.tokens"
+    DEV_SECONDS = 3600
+
+    def dev_until():
+        try:
+            t = float(DEV_UNTIL.read_text().strip())
+        except (OSError, ValueError):
+            return 0
+        return t if t > time.time() else 0
+
+    def dev_status(_d, _h):
+        until = dev_until()
+        bus = mode() != "ha"
+        return {"on": bool(until), "state": "on" if until else "off", "can_terminal": bus,
+                "can_open": bool(until) and bus,
+                "until": time.strftime("%H:%M", time.localtime(until)) if until else ""}
+
+    def dev_on(d, here):
+        take(d, here)
+        CONF.mkdir(parents=True, exist_ok=True)
+        DEV_UNTIL.write_text(f"{time.time() + DEV_SECONDS:.0f}\n")
+        subprocess.run(["systemctl", "--user", "--no-block", "restart", "emkay-terminal.service"], check=False)
+        return {"ok": True}
+
+    def dev_off(_d, _h):
+        DEV_UNTIL.unlink(missing_ok=True)
+        TOKENS.unlink(missing_ok=True)
+        subprocess.run(["systemctl", "--user", "--no-block", "stop", "emkay-terminal.service"], check=False)
+        return {"ok": True}
+
+    def dev_terminal(d, _h):
+        if not dev_until():
+            raise ValueError("dev.state.off")
+        if mode() == "ha":
+            raise ValueError("dev.no_bus")
+        token = secrets.token_urlsafe(24)
+        with open(TOKENS, "a") as f:
+            f.write(token + "\n")
+        os.chmod(TOKENS, 0o600)
+        host = str(d.get("host") or "").strip() or socket.gethostname() + ".local"
+        back = urllib.parse.quote(f"http://{host}:8080/", safe="")
+        return {"url": f"http://{host}:8091/?t={token}&lang={device_lang()}&back={back}"}
+
+    devicepanel.HANDLERS.update({
+        "ovos.emkay_device.dev.status": dev_status, "ovos.emkay_device.dev.on": dev_on,
+        "ovos.emkay_device.dev.off": dev_off, "ovos.emkay_device.dev.terminal": dev_terminal,
+    })
+
     A = "ovos.emkay_device.assist."
     devicepanel.HANDLERS.update({
         A + "status": assist_status, A + "values": assist_values, A + "save": assist_save,
@@ -1033,7 +1084,8 @@ def run_page(port=8080):
                 except ValueError:
                     return self._send(400, {"detail": "not json"})
             q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
-            status_, answer = devicepanel.handle(method, u.path[len("/panel/api/"):], q, body, self._here())
+            status_, answer = devicepanel.handle(method, u.path[len("/panel/api/"):], q, body, self._here(),
+                                                 self.headers.get("Host") or "")
             return self._send(status_, answer)
 
         def do_GET(self):

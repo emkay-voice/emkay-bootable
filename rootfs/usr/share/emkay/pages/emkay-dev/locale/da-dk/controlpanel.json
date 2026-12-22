@@ -1,0 +1,22 @@
+{
+ "dev.title": "Emkay Dev",
+ "dev.state": "Emkay Dev",
+ "dev.state.on": "Til",
+ "dev.state.off": "Fra",
+ "dev.until": "Slår sig selv fra kl.",
+ "dev.what": "Emkay Dev åbner Emkay Terminal – en terminal ind i enhedens OpenVoiceOS, som i Emkay og Emkay Home: filer, logs, pip og bussen. Den slår sig selv fra efter en time.",
+ "dev.no_bus": "Ikke mens Emkay tænker med Home Assistant: så kører der ingen OpenVoiceOS her. Brug SSH.",
+ "dev.terminal": "Åbn Emkay Terminal",
+ "dev.off": "Slå Emkay Dev fra",
+ "dev.on.title": "Slå Emkay Dev til",
+ "dev.on": "Slå til",
+ "where.code.title": "Koden",
+ "where.code.say": "Sig koden",
+ "where.code.said": "Lyt – enheden siger koden nu.",
+ "where.code.field": "Koden, enheden sagde",
+ "where.code.hint": "Fire cifre. Ikke nødvendig på enhedens egen skærm.",
+ "where.err.code": "Bed om koden først – enheden siger den højt.",
+ "where.err.wrong": "Det er ikke koden.",
+ "where.err.three": "Forkert kode tre gange – bed om en ny.",
+ "where.err.wait": "Vent et øjeblik, før du beder om en ny kode."
+}
