@@ -507,6 +507,8 @@ HYBRID_KEY = "emkay_hybrid"          # marks what hybrid_conf wrote in USER_CONF
 SKILL_INTENT = re.compile(r"^[^.:\s]+\.[^.:\s]+:")    # "ovos-skill-date-time.openvoiceos:what_time_is_it"
 ASK = "emkay.house.ask"              # the house stage's match (emkay-house-pipeline)
 FROM_HOUSE = "emkay_from_house"
+#: the device's answers to the house's questions about it (emkay-home hive.py ALLOWED)
+REPLIES = ("ovos.common_play.SEI.get.response", "mycroft.volume.get.response", "mycroft.mic.get_status.response")
 TAP = "gui.interaction"              # GUI-1 §7: a tap, up to the house (#16, emkay-home#106)
 NAMESPACE = re.compile(r"^[\w-]+\.[\w-]+$")     # a skill's id: ovos-skill-weather.openvoiceos
 EVENT = re.compile(r"^[\w.-]{1,80}$")     # context mark on what the bridge puts on this bus from the house
@@ -775,7 +777,7 @@ def run_bridge():
         proto = getattr(hm, "protocol", None)
         dest = m.context.get("destination")
         dest = dest if isinstance(dest, list) else [dest]
-        if proto is not None and getattr(proto, "node_id", None) in dest:
+        if m.msg_type not in REPLIES and proto is not None and getattr(proto, "node_id", None) in dest:
             return      # a reply to the house: its protocol sends it already
         if not hm.connected_event.is_set() or not hm.handshake_event.is_set():
             if m.msg_type == "recognizer_loop:utterance":
@@ -789,7 +791,7 @@ def run_bridge():
             local.emit(m.forward("mycroft.skill.handler.complete", {"name": "emkay-house"}))
             m = Message("recognizer_loop:utterance", {"utterances": m.data.get("utterances") or [],
                                                       "lang": m.data.get("lang") or lang}, m.context)
-        if m.msg_type in ("recognizer_loop:utterance", TAP):
+        if m.msg_type in ("recognizer_loop:utterance", TAP) or m.msg_type in REPLIES:
             if m.msg_type != TAP:
                 house_waits["until"] = 0.0      # answered, or asked anew
             # the session the house last gave back (active skills, a skill
@@ -849,6 +851,17 @@ def run_bridge():
                 return
 
     local.on("message", tapped)
+
+    def replied(m):
+        """The device's answer to a question the house asked it – which player it has (OCP's
+        SEI), the volume, the microphone – goes up in this device's session in the house, at
+        once: the house's OCP waits a second for the player, and its session must be this
+        device's, not "default" (what the house's messages are put on here)."""
+        if (m.context or {}).get(FROM_HOUSE):
+            up(m)
+
+    for t in REPLIES:
+        local.on(t, replied)
     if hyb:
         local.on("emkay.house.waiting", waiting)
         local.on("ovos.intent.matched", stopped)
