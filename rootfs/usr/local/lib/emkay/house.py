@@ -506,6 +506,9 @@ def house_speech(li):
 HYBRID_KEY = "emkay_hybrid"          # marks what hybrid_conf wrote in USER_CONF
 SKILL_INTENT = re.compile(r"^[^.:\s]+\.[^.:\s]+:")    # "ovos-skill-date-time.openvoiceos:what_time_is_it"
 ASK = "emkay.house.ask"              # the house stage's match (emkay-house-pipeline)
+#: stop · the house when it waits for an answer · converse · the device skills · the house
+HYBRID_PIPELINE = ["ovos-stop-pipeline-plugin-high", "emkay-house-pipeline-high", "ovos-converse-pipeline-plugin",
+                   "ovos-padatious-pipeline-plugin-high", "ovos-adapt-pipeline-plugin-high", "emkay-house-pipeline-low"]
 #: the device's own skills: they show something without being asked, or are
 #: about this device and this room; every other skill is the house's
 DEVICE_SKILLS = ("ovos-skill-hygge", "ovos-skill-home-panel", "ovos-skill-date-time")
@@ -531,7 +534,7 @@ def _skill_ids():
 
 def hybrid_conf(on):
     """ovos-core with only the device's own skills, and the house as its last
-    (and, for now, only) stage: every other installed skill blacklisted. Only
+    stage (HYBRID_PIPELINE): every other installed skill blacklisted. Only
     the keys written here are taken away again."""
     try:
         conf = json.loads(USER_CONF.read_text()) if USER_CONF.exists() else {}
@@ -540,7 +543,7 @@ def hybrid_conf(on):
     before = json.dumps(conf, sort_keys=True)
     if on:
         others = [s for s in _skill_ids() if not s.split(".")[0] in DEVICE_SKILLS]
-        conf.setdefault("intents", {})["pipeline"] = ["emkay-house-pipeline"]
+        conf.setdefault("intents", {})["pipeline"] = HYBRID_PIPELINE
         conf.setdefault("skills", {})["blacklisted_skills"] = others
         conf[HYBRID_KEY] = True
     elif conf.pop(HYBRID_KEY, False):
@@ -684,6 +687,11 @@ def run_bridge():
     local.connected_event.wait()
     lang = li.get("lang") or device_lang()
 
+    # the house asked something ("is it 3?") and waits for the answer: then the
+    # device's pipeline sends the next sentence up before its own skills
+    # (emkay-house-pipeline-high asks here, emkay.house.waiting)
+    house_waits = {"until": 0.0}
+
     class Down:
         """This device's bus, as the house's protocol sees it. What the
         house sends down comes in the house's session for this device, but
@@ -711,6 +719,8 @@ def run_bridge():
             # time), which would answer it once more
             if SKILL_INTENT.match(message.msg_type or ""):
                 return
+            if message.msg_type in ("speak", "ovos.utterance.speak") and (message.data or {}).get("expect_response"):
+                house_waits["until"] = time.time() + 20
             sess = (message.context or {}).get("session")
             if isinstance(sess, dict):
                 message.context["session"] = {**sess, "session_id": "default"}
@@ -769,6 +779,7 @@ def run_bridge():
             m = Message("recognizer_loop:utterance", {"utterances": m.data.get("utterances") or [],
                                                       "lang": m.data.get("lang") or lang}, m.context)
         if m.msg_type == "recognizer_loop:utterance":
+            house_waits["until"] = 0.0          # answered, or asked anew
             # the session the house last gave back (active skills, a skill
             # waiting for an answer), with this device's site and the
             # language it heard – as Emkay in a browser sends it
@@ -790,6 +801,24 @@ def run_bridge():
     # with the device's own ovos-core, the sentences go up from its last stage
     for t in ([ASK] + [u for u in UP if u != "recognizer_loop:utterance"]) if hyb else UP:
         local.on(t, up)
+
+    def waiting(m):
+        """emkay-house-pipeline-high: does the house wait for an answer?"""
+        sess = getattr(hm, "hub_session", None) or {}
+        mode_ = sess.get("response_mode") if isinstance(sess, dict) else None
+        asked = isinstance(mode_, dict) and mode_.get("expires_at", 0) > time.time()
+        local.emit(m.response({"waiting": asked or house_waits["until"] > time.time()}))
+
+    def stopped(m):
+        """A stop the device took (its stop stage) goes up too, so the house stops
+        what it plays and says for this device – stop goes both ways."""
+        if (m.data or {}).get("intent_name") in ("stop", "global_stop") and m.data.get("utterance"):
+            up(Message("recognizer_loop:utterance", {"utterances": [m.data["utterance"]],
+                                                     "lang": m.data.get("lang") or lang}, m.context))
+
+    if hyb:
+        local.on("emkay.house.waiting", waiting)
+        local.on("ovos.intent.matched", stopped)
 
     def watch():
         was = None

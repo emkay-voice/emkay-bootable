@@ -1,6 +1,6 @@
 # Hybrid: an Emkay with the house that keeps a few skills of its own
 
-*Plan, December 2026. Phase 1 is built (22 Dec); the rest is a plan. Issue: [emkay-voice/emkay-bootable#15](https://github.com/emkay-voice/emkay-bootable/issues/15).*
+*Plan, December 2026. Phases 1 and 2 are built (22 Dec); the rest is a plan. Issue: [emkay-voice/emkay-bootable#15](https://github.com/emkay-voice/emkay-bootable/issues/15).*
 
 Today the image can be an Emkay in three ways ([#10](https://github.com/emkay-voice/emkay-bootable/issues/10)): **here** (everything on the device),
 **with the house** (all thinking in Emkay Home, no ovos-core on the device) and **with Home
@@ -74,6 +74,31 @@ somewhere else. On the Mark II: "hvad er klokken" answered by the house in 0.7 s
 three device skills uses ~180 MB, and ~620 MB stays free with the house hearing and speaking.
 
 ### Phase 2 – the house as the last stage of the device's pipeline
+
+**Built (22 Dec), as our own stage.** The device's pipeline is
+
+```
+ovos-stop-pipeline-plugin-high · emkay-house-pipeline-high · ovos-converse-pipeline-plugin ·
+ovos-padatious-pipeline-plugin-high · ovos-adapt-pipeline-plugin-high · emkay-house-pipeline-low
+```
+
+- `emkay-house-pipeline` is a confidence matcher now. **-high** matches only while the house waits
+  for an answer to its own question – it asks the bridge (`emkay.house.waiting`), which knows from
+  the house's session (`response_mode`) and from a `speak` with `expect_response` – so an answer
+  never lands in a device skill. **-low** takes everything the device skills didn't.
+- The device skills answer their own sentences: "vis husets knapper" (home-panel) and "hvad er
+  klokken" (the clock) on the device, everything else in the house.
+- **Stop goes both ways:** the device's stop stage stops hygge and the device's own sound, and the
+  bridge sends the same sentence up (`ovos.intent.matched` with a stop), so the house stops what it
+  plays and says for this device.
+- The bridge leaves a house skill's intent message (`<skill_id>:<intent>`) in the house, and passes
+  on one name of a message the house sends under both – else the device's own date and time
+  answered the house's "hvad er klokken" too.
+- Why not JarbasHiveMind's plugin (below) after all: the connection is the bridge's already (the
+  house's CA, the path, the speech in the house), and the answer to a house question needed the
+  bridge's knowledge. The plugin stays the upstream idea.
+
+The plan as it was:
 
 The real hybrid. The device's pipeline is:
 
