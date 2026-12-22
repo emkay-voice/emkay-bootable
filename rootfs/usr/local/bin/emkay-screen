@@ -39,8 +39,8 @@ case "$(/usr/local/bin/emkay-house mode)" in
 			--load-extension="$EXT" --disable-extensions-except="$EXT" \
 			"${COMMON[@]}" "${KIOSK[@]}" ;;
 	setup)
-		wait_for 8080
-		exec /usr/bin/cage -s -- /usr/bin/chromium --kiosk --app="http://127.0.0.1:8080/screen" \
+		wait_for 80
+		exec /usr/bin/cage -s -- /usr/bin/chromium --kiosk --app="http://127.0.0.1/screen" \
 			"${COMMON[@]}" "${KIOSK[@]}" ;;
 	*)
 		wait_for 8099

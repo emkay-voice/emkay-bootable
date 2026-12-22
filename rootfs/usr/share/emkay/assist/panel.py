@@ -1,9 +1,10 @@
-"""Emkay Assist's own page, on port 80: http://emkay-NNNN.local.
+"""Emkay Assist's page server, on the device only (127.0.0.1:8089).
 
-There is no OpenVoiceOS on Emkay Assist, so no control panel; this small page
-does what Emkay Assist needs, from a phone on the same network:
+There is no OpenVoiceOS on Emkay Assist, so no control panel; this small
+server does what Emkay Assist needs. The device's page (house.py, port 80)
+draws its settings (the Emkay Assist page) and has it behind it: the login
+coming back from Home Assistant, and the device's own screen.
 
-  /                 the phone's page: Home Assistant, ssh, the dashboard
   /status           how things are (JSON)
   POST /ha          {"url"}: Home Assistant's address -> {"authorize": url}
   /auth/callback    Home Assistant's login comes back here (?code, ?state)
@@ -257,12 +258,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         u = urllib.parse.urlsplit(self.path)
         q = urllib.parse.parse_qs(u.query)
         path = u.path
-        if path in ("/", "/index.html"):
-            return self.file(HERE / "panel" / "index.html")
         if path == "/screen":
             return self.file(HERE / "panel" / "screen.html")
-        if path.startswith("/panel/"):
-            return self.file(HERE / "panel" / Path(path).name)
         if path == "/assist-face.js":
             # the extension's face, for the screen page too
             return self.file(HERE / "extension" / "face.js")
@@ -287,7 +284,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                    "tokens": d.get("tokens")})
         if path == "/auth/callback":
             return self.callback(q)
-        return self.file(HERE / "panel" / "index.html")
+        return self.send(404, {"error": "not here"})
 
     def callback(self, q):
         state = (q.get("state") or [""])[0]
@@ -361,15 +358,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 class Server(http.server.ThreadingHTTPServer):
-    address_family = socket.AF_INET6
     daemon_threads = True
-
-    def server_bind(self):
-        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
-        super().server_bind()
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", "80"))
-    print(f"Emkay Assist's page on port {port}", flush=True)
-    Server(("::", port), Handler).serve_forever()
+    port = int(os.environ.get("PORT", "8089"))
+    print(f"Emkay Assist's page server on 127.0.0.1:{port}", flush=True)
+    Server(("127.0.0.1", port), Handler).serve_forever()

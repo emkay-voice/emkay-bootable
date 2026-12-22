@@ -5,7 +5,7 @@
 #   - ovos-core says its skills are loaded (mycroft.skills.is_ready)
 #   - the control panel answers (80)
 #   - the screen's files are served (8099)
-#   - the page for where Emkay thinks answers (8080), and Emkay thinks here
+#   - the device's page answers (port 80), and Emkay thinks here
 #   - with Home Assistant (emkay-house ha): Linux Voice Assistant (6053, 6055)
 #     and Emkay Assist's page come up and OpenVoiceOS stands aside – and back
 # The hardware services (listener, screen, board, start screen) do not start
@@ -103,21 +103,21 @@ if [ "$ok" = 1 ]; then
 	fi
 	in_it /home/emkay/.venvs/ovos/bin/ovos-gui-tui --version | grep -q ovos-gui-tui && log "emkay-face (ovos-gui-tui): ok" || { log "ovos-gui-tui missing"; ok=0; }
 	# where Emkay thinks (emkay-house, #10): here, with ovos-core, until it is paired
-	for _ in $(seq 12); do where=$(curl -fsS http://127.0.0.1:8080/api/status 2>/dev/null) && break; sleep 5; done
+	for _ in $(seq 12); do where=$(curl -fsS http://127.0.0.1/think/api/status 2>/dev/null) && break; sleep 5; done
 	case "$where" in
-		*'"mode": "self"'*) log "where Emkay thinks: here (page on 8080)" ;;
+		*'"mode": "self"'*) log "where Emkay thinks: here (the device's page)" ;;
 		*) log "the page for where Emkay thinks did not answer as it should: ${where:-nothing}"; ok=0 ;;
 	esac
 	# the same as a described page, for ovos-gui-web's settings shell (#18)
-	page=$(curl -fsS "http://127.0.0.1:8080/panel/api/cp/emkay-where/page?lang=da" 2>/dev/null || true)
-	asked=$(curl -fsS -X POST -H 'Content-Type: application/json' -d '{"ref":"b0"}' http://127.0.0.1:8080/panel/api/cp/emkay-where/query 2>/dev/null || true)
-	shell=$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/gui-web/ovos-gui-web.js 2>/dev/null || true)
+	page=$(curl -fsS "http://127.0.0.1/panel/api/cp/emkay-where/page?lang=da" 2>/dev/null || true)
+	asked=$(curl -fsS -X POST -H 'Content-Type: application/json' -d '{"ref":"b0"}' http://127.0.0.1/panel/api/cp/emkay-where/query 2>/dev/null || true)
+	shell=$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1/gui-web/ovos-gui-web.js 2>/dev/null || true)
 	case "$page|$asked|$shell" in
 		*'"id": "emkay-where"'*'"mode": "self"'*'|200') log "where Emkay thinks as a described page: ok" ;;
 		*) log "the described page did not answer: page ${page:0:80} / query ${asked:0:80} / shell $shell"; ok=0 ;;
 	esac
-	# the page on port 80, the control panel behind it on the device only (127.0.0.1:8088)
-	for _ in $(seq 12); do front=$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1/shell.js 2>/dev/null) && break; sleep 5; done
+	# the control panel behind the page, on the device only (127.0.0.1:8088)
+	front=$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1/shell.js 2>/dev/null || true)
 	cp=$(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/ 2>/dev/null || true)
 	open=$(in_it ss -ltnH 'sport = :8088' 2>/dev/null | awk '{print $4}' | grep -v '^127.0.0.1:' || true)
 	case "$front|$cp|$open" in

@@ -1,22 +1,23 @@
-# Emkay Assist's own page, on port 80 when Emkay thinks with Home Assistant:
-# http://emkay-NNNN.local – Home Assistant's login from a phone, the
-# dashboard, ssh (panel.py). OpenVoiceOS doesn't run then, nor its control
+# Emkay Assist's page server, on the device only (127.0.0.1:8089) when Emkay
+# thinks with Home Assistant: Home Assistant's login, the dashboard, ssh
+# (panel.py). The device's page (emkay-house-page, port 80) has it behind
+# it: its Emkay Assist page, the login coming back from Home Assistant and
+# the device's own screen. OpenVoiceOS doesn't run then, nor its control
 # panel (emkay-panel).
 [Unit]
-Description=Emkay Assist – its page, on http://emkay-NNNN.local
+Description=Emkay Assist – its page server, behind the device's page
 After=network-online.target emkay-name.service
 
 [Service]
 ExecCondition=/usr/local/bin/emkay-house is ha
 User=emkay
 Group=emkay
-Environment=HOME=/home/emkay
+Environment=HOME=/home/emkay PORT=8089
 WorkingDirectory=/home/emkay
 # ssh on or off: the panel asks here, emkay-assist-ssh.path does it (root)
 RuntimeDirectory=emkay-assist
 RuntimeDirectoryPreserve=yes
 ExecStart=/usr/bin/python3 /usr/share/emkay/assist/panel.py
-AmbientCapabilities=CAP_NET_BIND_SERVICE
 Restart=on-failure
 RestartSec=5s
 

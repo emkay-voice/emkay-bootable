@@ -99,16 +99,16 @@ function choice(key, go) {
 
 async function withHouse(name) {
   msg(t("finding"));
-  const { houses } = await api("/api/find");
+  const { houses } = await api("/think/api/find");
   const ready = houses.filter(h => h.ready);
   if (!ready.length) { busy(false); return msg(t("none"), "err"); }
   if (ready.length > 1) { busy(false); return msg(t("many"), "err"); }
-  await api("/api/ask", { host: ready[0].host, name });
+  await api("/think/api/ask", { host: ready[0].host, name });
 }
 
 let last = null;
 async function start() {
-  const s = await api("/api/status");
+  const s = await api("/think/api/status");
   L = T[(s.lang || "en").slice(0, 2).toLowerCase()] || T.en;
   document.documentElement.lang = s.lang || "en";
   $("title").textContent = t("title");
@@ -120,7 +120,7 @@ async function start() {
     busy(true);
     try {
       if (k === "house") await withHouse(s.device.name);
-      else { await api("/api/do", { action: k }); msg(t("starting")); }
+      else { await api("/think/api/do", { action: k }); msg(t("starting")); }
     } catch (e) { msg(e.message, "err"); busy(false); }
   })));
   if (s.asking && (s.asking.state === "asking" || s.asking.state === "waiting")) busy(true);
@@ -129,7 +129,7 @@ async function start() {
 
 async function watch() {
   let s;
-  try { s = await api("/api/status"); } catch { return; }
+  try { s = await api("/think/api/status"); } catch { return; }
   const a = s.asking;
   if (a && a.state === "waiting") msg(t("waiting", `https://${a.host}`));
   if (a && last !== a.state) {

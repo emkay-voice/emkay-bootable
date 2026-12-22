@@ -4,8 +4,8 @@ Emkay, Emkay Home and a device look alike (emkay-voice/design, guide/one-look.md
 every setting is a page described in a controlpanel.json and drawn by
 ovos-gui-web's settings shell. A device's own pages – where Emkay thinks,
 Emkay Assist – must work in every mode, also with Home Assistant, when no
-OpenVoiceOS and no control panel run. So the page server on :8080
-(house.py page) answers them itself, with the control panel's own HTTP API
+OpenVoiceOS and no control panel run. So the device's page (port 80,
+house.py page) answers them itself, with the control panel's own HTTP API
 under /panel/ (docs/for-other-uis.md in ovos-control-panel), and the
 control panel's own code checks the files and maps each request to its
 message (ovos_webui.described) – only the answers come from here, not the bus.

@@ -388,7 +388,7 @@ def ready(seconds=600):
     """Emkay is up, wherever it thinks (emkay-house mode): OVOS' skills are
     loaded – here, or the house's bridge answering for them – or, with Home
     Assistant, Linux Voice Assistant runs; not chosen yet, the page that asks
-    (8080) answers."""
+    (the device's page) answers."""
     mode = subprocess.run(["/usr/local/bin/emkay-house", "mode"], capture_output=True,
                           text=True).stdout.strip() or "self"
     if mode in ("self", "house"):
@@ -401,7 +401,7 @@ def ready(seconds=600):
                                  "systemctl", "--user", "is-active", "-q", "lva.service"]).returncode == 0
         else:
             try:
-                urllib.request.urlopen("http://127.0.0.1:8080/api/status", timeout=5).read()
+                urllib.request.urlopen("http://127.0.0.1/think/api/status", timeout=5).read()
                 ok = True
             except Exception:  # noqa: BLE001 - not up yet
                 ok = False

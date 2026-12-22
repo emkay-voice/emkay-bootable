@@ -1,4 +1,4 @@
-# Emkay Terminal on the device (Emkay Dev, the page emkay-dev on :8080): the
+# Emkay Terminal on the device (Emkay Dev, the page emkay-dev on the device's page): the
 # terminal over OVOS' bus and its window on port 8091 (emkay_terminal.serve
 # and .web, the same as in Emkay Home). Started when Emkay Dev is turned on;
 # both end by themselves when its hour is up (--until).

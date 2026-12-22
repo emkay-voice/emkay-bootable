@@ -13,7 +13,8 @@ an Emkay Home thinks.
     emkay-house mode                where it thinks now (self, house, ha, setup)
     emkay-house forget              forget the house and think here
     emkay-house run                 the bridge (emkay-house.service)
-    emkay-house page [PORT]         the page to do it from, on port 8080
+    emkay-house page [PORT]         the device's page, on port 80:
+                                    http://emkay-NNNN.local
                                     (emkay-house-page.service)
 
 As emkay, on emkay's virtualenv (/usr/local/bin/emkay-house).
@@ -870,11 +871,17 @@ def speak(text, lang):
 
 
 PANEL_PORT = 8088          # OpenVoiceOS' control panel, on the device only (emkay-panel.service)
+ASSIST_PORT = 8089         # Emkay Assist's page, on the device only (emkay-assist-panel.service)
 PANEL_SECONDS = 3600
 PANEL_COOKIE = "emkay_panel"
-#: this page's own paths on port 80; the rest is the control panel's, when it is open
+#: this page's own paths; the rest is the control panel's, when it is open
 OWN = ("/", "/index.html", "/shell.js", "/icon.svg", "/favicon.ico", "/screen")
-OWN_PREFIX = ("/panel/", "/gui-web/", "/qr.svg")
+OWN_PREFIX = ("/panel/", "/gui-web/", "/qr.svg", "/think/")
+#: with Home Assistant, Emkay Assist's: its login coming back from Home Assistant …
+ASSIST_PUBLIC = ("/auth/callback",)
+#: … and, for the device's own screen only, the screen and the login it puts in the dashboard
+ASSIST_HERE = ("/screen", "/session", "/status", "/assist-face.js")
+ASSIST_HERE_PREFIX = ("/face/",)
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer",
        "transfer-encoding", "upgrade", "content-length", "date", "server"}
 
@@ -885,9 +892,10 @@ def bare_host(host):
     return re.sub(r":\d+$", "", host) if not host.endswith("]") else host
 
 
-def run_page(port=8080, front=None):
-    """The page on `port`, and on `front` (80) too while Emkay doesn't think with
-    Home Assistant – Emkay Assist's own page has port 80 then."""
+def run_page(port=80):
+    """The device's page: its settings as described pages, drawn as Emkay and Emkay
+    Home draw theirs, with OpenVoiceOS' control panel – or, with Home Assistant,
+    Emkay Assist's page – behind it, on the device only."""
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
     codes = Codes()
@@ -962,10 +970,10 @@ def run_page(port=8080, front=None):
         return {"ok": True}
 
     # Emkay Assist's page (emkay-assist): its settings live with Emkay Assist's own page server
-    # (assist/panel.py on port 80, running with Home Assistant only), so they are asked there
+    # (assist/panel.py on 127.0.0.1:8089, running with Home Assistant only), so they are asked there
     def assist(path, body=None, host=None):
         import http.client
-        conn = http.client.HTTPConnection("127.0.0.1", 80, timeout=10)
+        conn = http.client.HTTPConnection("127.0.0.1", ASSIST_PORT, timeout=10)
         headers = {"Content-Type": "application/json"}
         if host:
             headers["Host"] = host
@@ -1161,12 +1169,15 @@ def run_page(port=8080, front=None):
                                                  self.headers.get("Host") or "")
             return self._send(status_, answer)
 
-        # --- port 80: this page in front, the control panel behind it -------------
-        def _front(self):
-            return front is not None and self.server.server_address[1] == front
-
+        # --- behind the page: the control panel, or with Home Assistant Emkay Assist's page ---
         def _own(self, path):
             return path in OWN or path.startswith(OWN_PREFIX)
+
+        def _assist(self, path):
+            """Emkay Assist's page has this path (with Home Assistant only)."""
+            if mode() != "ha":
+                return False
+            return path in ASSIST_PUBLIC or self._here() and (path in ASSIST_HERE or path.startswith(ASSIST_HERE_PREFIX))
 
         def _redirect(self, where, cookie=None):
             self.send_response(302)
@@ -1191,10 +1202,13 @@ def run_page(port=8080, front=None):
             sid = c[PANEL_COOKIE].value if PANEL_COOKIE in c else ""
             return bool(panel_until()) and sid in panel["sessions"]
 
-        def _proxy(self, method):
-            """OpenVoiceOS' control panel, through this page: only while it is open."""
-            import http.client
+        def _behind(self, method):
+            """What isn't this page's own: the control panel while it is open, or Emkay Assist's."""
             u = urllib.parse.urlsplit(self.path)
+            if self._assist(u.path):
+                return self._forward(method, ASSIST_PORT, self.path)
+            if mode() == "ha":                      # no OpenVoiceOS, so no control panel
+                return self._send(404, {"error": "not here"})
             upstream = self.path
             if u.path in ("/settings", "/settings/"):
                 t = urllib.parse.parse_qs(u.query).get("t", [""])[0]
@@ -1210,15 +1224,19 @@ def run_page(port=8080, front=None):
                 if method == "GET" and "text/html" in (self.headers.get("Accept") or ""):
                     return self._redirect("/")      # this page: Control panel opens it with the code
                 return self._send(401, {"detail": "open the control panel on the device's page first"})
+            return self._forward(method, PANEL_PORT, upstream)
+
+        def _forward(self, method, to, upstream):
+            import http.client
             n = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(n) if n else None
             headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP}
-            conn = http.client.HTTPConnection("127.0.0.1", PANEL_PORT, timeout=None)
+            conn = http.client.HTTPConnection("127.0.0.1", to, timeout=None)
             try:
                 conn.request(method, upstream, body, headers)
                 r = conn.getresponse()
             except OSError:
-                return self._send(502, {"detail": "the control panel isn't running"})
+                return self._send(502, {"detail": "nothing answers behind the page"})
             self.send_response(r.status)
             for k, v in r.getheaders():
                 if k.lower() not in HOP:
@@ -1236,31 +1254,22 @@ def run_page(port=8080, front=None):
                 conn.close()
 
         def do_PUT(self):
-            return self._proxy("PUT") if self._front() else self._send(405, {"error": "no"})
+            return self._behind("PUT")
 
         def do_DELETE(self):
-            return self._proxy("DELETE") if self._front() else self._send(405, {"error": "no"})
+            return self._behind("DELETE")
 
         def do_PATCH(self):
-            return self._proxy("PATCH") if self._front() else self._send(405, {"error": "no"})
+            return self._behind("PATCH")
 
         def do_GET(self):
             path = self.path.split("?")[0]
-            if self._front() and not self._own(path):
-                if path in ("/old", "/old/"):
-                    return self._redirect(f"http://{bare_host(self.headers.get('Host'))}:{port}/old/")
-                return self._proxy("GET")
-            if (not self._front() and front and path in ("/", "/index.html") and not self._here()
-                    and mode() != "ha"):
-                # the page is on port 80 now (http://emkay-NNNN.local); :8080 for old links
-                q = self.path[len(path):]
-                return self._redirect(f"http://{bare_host(self.headers.get('Host'))}/{q}")
+            if self._assist(path) or not self._own(path):
+                return self._behind("GET")
             if self.path.startswith("/panel/"):
                 return self._panel("GET")
             if path in ("/", "/index.html"):
                 return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
-            if path in ("/old", "/old/"):          # the page before the shell (emkay-bootable#18), for a while
-                return self._send(200, (PAGE.parent / "old.html").read_bytes(), "text/html; charset=utf-8")
             if path == "/shell.js":
                 return self._send(200, (PAGE.parent / "shell.js").read_bytes(), "text/javascript")
             if path.startswith("/gui-web/"):      # ovos-gui-web's library, as the screen has it
@@ -1278,17 +1287,18 @@ def run_page(port=8080, front=None):
             if self.path.startswith("/qr.svg?"):
                 return self._send(200, qr_svg(urllib.parse.parse_qs(self.path.split("?", 1)[1]).get("text", [""])[0]),
                                   "image/svg+xml")
-            if self.path == "/api/status":
+            if self.path == "/think/api/status":
                 return self._send(200, {**status(), "asking": asking.get(), "lang": device_lang(),
                                         "device": {"name": socket.gethostname(), "model": model(),
                                                    "ip": _my_ip()}})
-            if self.path == "/api/find":
+            if self.path == "/think/api/find":
                 return self._send(200, {"houses": find()})
             self._send(404, {"error": "not here"})
 
         def do_POST(self):
-            if self._front() and not self._own(self.path.split("?")[0]):
-                return self._proxy("POST")
+            path = self.path.split("?")[0]
+            if self._assist(path) or not self._own(path):
+                return self._behind("POST")
             # only this page's own script: a form elsewhere can't send JSON here
             if self.headers.get("Content-Type", "").split(";")[0] != "application/json":
                 return self._send(415, {"error": "json only"})
@@ -1296,13 +1306,13 @@ def run_page(port=8080, front=None):
                 return self._panel("POST")
             try:
                 body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 65536)) or b"{}")
-                if self.path == "/api/check":
+                if self.path == "/think/api/check":
                     c = check(body.get("link"))
                     return self._send(200, {"host": c["host"], "fingerprint": c["fingerprint"]})
-                if self.path == "/api/code":
+                if self.path == "/think/api/code":
                     codes.new()
                     return self._send(200, {"ok": True, "seconds": CODE_SECONDS})
-                if self.path == "/api/ask":
+                if self.path == "/think/api/ask":
                     host = str(body.get("host") or "").strip()
                     name = str(body.get("name") or "").strip()[:40] or socket.gethostname()
                     if not host:
@@ -1311,7 +1321,7 @@ def run_page(port=8080, front=None):
                     asking.start(host, name)
                     print(f"asked the house at {host} to let {name} in", flush=True)
                     return self._send(200, {"ok": True})
-                if self.path == "/api/do":
+                if self.path == "/think/api/do":
                     action = body.get("action")
                     if action not in ("pair", "self", "house", "ha", "forget"):
                         return self._send(400, {"error": "what should I do?"})
@@ -1343,30 +1353,8 @@ def run_page(port=8080, front=None):
         daemon_threads = True
         allow_reuse_address = True
 
-    def watch_front():
-        """Port 80 while Emkay doesn't think with Home Assistant; Emkay Assist's page has it then."""
-        srv = None
-        while True:
-            want = mode() != "ha"
-            if want and srv is None:
-                try:
-                    srv = Server(("0.0.0.0", front), Page)
-                    threading.Thread(target=srv.serve_forever, daemon=True).start()
-                    print(f"the page on port {front} too", flush=True)
-                except OSError as e:
-                    srv = None
-                    print(f"port {front} not yet: {e}", file=sys.stderr, flush=True)
-            elif not want and srv is not None:
-                srv.shutdown()
-                srv.server_close()
-                srv = None
-                print(f"port {front} left to Emkay Assist", flush=True)
-            time.sleep(5)
-
-    if front:
-        threading.Thread(target=watch_front, daemon=True).start()
     server = Server(("0.0.0.0", port), Page)
-    print(f"the house page on port {port}", flush=True)
+    print(f"the device's page on port {port}", flush=True)
     server.serve_forever()
 
 
@@ -1406,7 +1394,7 @@ def main(argv):
     if cmd == "run":
         return run_bridge()
     if cmd == "page":
-        run_page(int(argv[2]) if len(argv) > 2 else 8080, int(argv[3]) if len(argv) > 3 else None)
+        run_page(int(argv[2]) if len(argv) > 2 else 80)
         return 0
     print(__doc__, file=sys.stderr)
     return 1

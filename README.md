@@ -151,7 +151,7 @@ are laid in, the skills it adds installed, the teachers given their learner,
 and the settings locked if it says so. The file is then renamed
 `emkay-setup.applied.json`, so it is laid in once.
 
-## The control panel
+## The device's page and the control panel
 
 On a phone or computer on the same network, open **http://emkay-NNNN.local**
 (its name, above). That is the device's page, built as Emkay and Emkay Home
@@ -222,9 +222,9 @@ then Home Assistant shows a repair and never sends its voice pipeline to the
 device. The wake word (*Hey Emkay* to start with, Home Assistant's own to choose from), the pipeline and the volume are set there. A Mark II
 that was in Home Assistant before (mark2-assist, a Voice PE image) has the same
 MAC address, so Home Assistant gives it its old entity ids back; rename them in
-the device's page if you like. Emkay Assist's page on
-**http://emkay-NNNN.local** logs the screen in to Home Assistant from your
-phone (Home Assistant's own login) and picks the dashboard, and what the screen
+the device's page if you like. The *Emkay Assist* page on
+**http://emkay-NNNN.local** (the same device's page as in every mode) logs
+the screen in to Home Assistant from your phone (Home Assistant's own login) and picks the dashboard, and what the screen
 shows when nobody talks: **Emkay's face** (the default, as with the house – the
 ▦ corner or a swipe up shows the dashboard, and the face comes back when you
 speak or after two minutes without a touch) or **the dashboard** (the face comes

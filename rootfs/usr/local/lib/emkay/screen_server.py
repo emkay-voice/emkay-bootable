@@ -5,9 +5,9 @@
     /emkay/               Emkay itself, with the device brain (emkay#384),
                           when the image has it (/usr/share/emkay/web)
     /emkay-device.json    what this device is and where it can think
-    /think/…              where Emkay thinks: the page and API on :8080
-                          (emkay-house page), on this origin
-    /panel/…              OpenVoiceOS' control panel on :80, on this origin,
+    /think/…              where Emkay thinks: the device's page's /think/api/
+                          (emkay-house page, port 80), on this origin
+    /panel/…              OpenVoiceOS' control panel (127.0.0.1:8088), on this origin,
                           so Emkay's page and the panel share it and Emkay
                           never needs the panel's port
 
@@ -28,7 +28,8 @@ import faceurl
 
 SCREEN = Path("/usr/share/emkay/screen")
 WEB = Path("/usr/share/emkay/web")
-PROXIES = {"/think/": 8080, "/panel/": 80}
+#: prefix -> (port, the path there in its place)
+PROXIES = {"/think/": (80, "/think/"), "/panel/": (8088, "/")}
 #: emkay-house's ways to think, by the name of Emkay's brain for each
 BRAINS = {"self": "device", "house": "hivemind", "ha": "homeassistant"}
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te",
@@ -72,7 +73,7 @@ class Screen(http.server.SimpleHTTPRequestHandler):
         return super().translate_path(path)
 
     def _proxy(self):
-        for prefix, port in PROXIES.items():
+        for prefix, (port, there) in PROXIES.items():
             if self.path.startswith(prefix):
                 break
         else:
@@ -82,7 +83,7 @@ class Screen(http.server.SimpleHTTPRequestHandler):
         headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP}
         try:
             conn = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
-            conn.request(self.command, "/" + self.path[len(prefix):], body=body, headers=headers)
+            conn.request(self.command, there + self.path[len(prefix):], body=body, headers=headers)
             r = conn.getresponse()
             data = r.read()
         except OSError as e:

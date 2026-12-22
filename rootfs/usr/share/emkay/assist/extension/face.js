@@ -21,7 +21,7 @@
 // A tap on the face talks (listening_start), or stops a ringing timer. The
 // corners are the same as with the house (ovos-gui-web's corners): where it
 // listens – Home Assistant hears, thinks and speaks – and "What happened?",
-// with the dashboard (▦) and "Where Emkay thinks" (:8080, to change it) as
+// with the dashboard (▦) and "Where Emkay thinks" (the device's page, to change it) as
 // buttons beside them; no control panel. The display sits in a shadow root,
 // so Home Assistant's page and it keep their styles to themselves.
 const LVA = "ws://127.0.0.1:6055";
@@ -103,7 +103,7 @@ export async function assistFace(parent, { dashboard = false, screen = "face", l
   const w = WORDS[lang.slice(0, 2).toLowerCase()] || WORDS.en;
   const think = () => {
     // the device's own page – a touch here is being in the room, so no code
-    location.href = "http://127.0.0.1:8080/?back=" + encodeURIComponent(location.href);
+    location.href = "http://127.0.0.1/?back=" + encodeURIComponent(location.href);
   };
   const corners = [{ name: "listen" }, { name: "activity" },
     { name: "think", slot: "bottom-right", icon: "⇄", label: w.think, open: think }];
