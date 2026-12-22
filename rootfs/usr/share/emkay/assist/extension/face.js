@@ -19,8 +19,11 @@
 //               when LVA wakes up, a timer rings or Home Assistant announces
 //               something, and goes again a few seconds after
 // A tap on the face talks (listening_start), or stops a ringing timer. The
-// display sits in a shadow root, so Home Assistant's page and it keep their
-// styles to themselves.
+// corners are the same as with the house (ovos-gui-web's corners): where it
+// listens – Home Assistant hears, thinks and speaks – and "What happened?",
+// with the dashboard (▦) and "Where Emkay thinks" (:8080, to change it) as
+// buttons beside them; no control panel. The display sits in a shadow root,
+// so Home Assistant's page and it keep their styles to themselves.
 const LVA = "ws://127.0.0.1:6055";
 const BACK_MS = 120000;   // face: the dashboard untouched this long, the face again
 const GONE_MS = 4000;     // dashboard: the face goes this long after LVA is done
@@ -34,12 +37,19 @@ const CSS = `
   opacity: 0; transition: opacity .25s; }
 .heard.on { opacity: 1; }
 .heard::before { content: "“"; } .heard::after { content: "”"; }
-.board { position: absolute; z-index: 6; right: 2vh; top: 2vh; width: 7vh; height: 7vh; border: 0; border-radius: 1.6vh;
-  background: #141b24; color: #c8d2e0; font: 3.6vh/1 system-ui, sans-serif; cursor: pointer; }
-.muted { position: absolute; z-index: 6; left: 2vh; top: 2vh; padding: .4vh 1.2vh; border-radius: 99px;
+.muted { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); top: 2vh; padding: .4vh 1.2vh; border-radius: 99px;
   background: #c0392bdd; color: #fff; font: 600 1.8vh system-ui, sans-serif; display: none; }
 .muted.on { display: block; }
 `;
+
+/** The corner buttons' words: Home Assistant's language, else the browser's. */
+const WORDS = {
+  en: { board: "Dashboard", think: "Where Emkay thinks" },
+  da: { board: "Dashboard", think: "Hvor Emkay tænker" },
+  de: { board: "Dashboard", think: "Wo Emkay denkt" },
+  sv: { board: "Instrumentpanel", think: "Var Emkay tänker" },
+  nb: { board: "Dashbord", think: "Hvor Emkay tenker" },
+};
 
 /** A Channel (ovos-gui-web's gui1/legacy.ts) that only we talk on. */
 function channel() {
@@ -66,11 +76,11 @@ export async function assistFace(parent, { dashboard = false, screen = "face", l
   let ringing = false;
   const send = (command) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ command })); };
 
-  const { mount, LegacyBridge } = await import(new URL(lib, import.meta.url).href);
+  const { mount, LegacyBridge, mountCorners } = await import(new URL(lib, import.meta.url).href);
   const core = channel();
   const bridge = new LegacyBridge(channel(), core, { settleMs: 0 });
-  mount(root, { transport: () => bridge, face, speech: "always", captions: false,
-                onTalk: () => send(ringing ? "timer_stop" : "listening_start") });
+  const display = mount(root, { transport: () => bridge, face, speech: "always", captions: false,
+                                onTalk: () => send(ringing ? "timer_stop" : "listening_start") });
   const bus = (type, data = {}) => core.onMessage(JSON.stringify({ type, data, context: {} }));
 
   // the dashboard (away) or the face
@@ -88,11 +98,23 @@ export async function assistFace(parent, { dashboard = false, screen = "face", l
   }
   if (onDashboard) away(true);
 
+  // the corners, as with the house
+  const lang = document.documentElement.lang || navigator.language || "en";
+  const w = WORDS[lang.slice(0, 2).toLowerCase()] || WORDS.en;
+  const think = () => {
+    // the device's own page – a touch here is being in the room, so no code
+    location.href = "http://127.0.0.1:8080/?back=" + encodeURIComponent(location.href);
+  };
+  const corners = [{ name: "listen" }, { name: "activity" },
+    { name: "think", slot: "bottom-right", icon: "⇄", label: w.think, open: think }];
+  if (dashboard) corners.push({ name: "board", slot: "top-right", icon: "▦", label: w.board, open: () => away(true) });
+  try {
+    mountCorners(display, corners, { lang, options: { hear: "ha", voice: "ha", think: "ha" } });
+  } catch (e) {
+    console.warn("Emkay Assist: the corners", e);
+  }
+
   if (dashboard) {
-    const board = Object.assign(document.createElement("button"), { className: "board", textContent: "▦" });
-    board.setAttribute("aria-label", "Dashboard");
-    board.addEventListener("click", () => away(true));
-    shadow.append(board);
     if (!onDashboard) {
       // touching the dashboard keeps it a while longer
       for (const ev of ["pointerdown", "keydown", "wheel"]) {
@@ -188,7 +210,10 @@ export async function assistFace(parent, { dashboard = false, screen = "face", l
       let msg;
       try { msg = JSON.parse(m.data); } catch (e) { return; }
       const d = msg.data || {};
-      if (msg.event === "stt_text") showHeard(d.text);
+      if (msg.event === "stt_text") {
+        showHeard(d.text);
+        if (d.text) bus("ovos.utterance.handle", { utterances: [d.text] });
+      }
       else if (msg.event === "tts_text" && d.text) {
         // v1 and v2 are two sockets: if the speech already started, start it again with its words
         bus("ovos.utterance.speak", { utterance: d.text });

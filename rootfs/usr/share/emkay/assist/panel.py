@@ -273,6 +273,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.file(HERE / "face" / rel)
         if path == "/status":
             return self.send(200, status())
+        if path == "/icon.svg":
+            return self.file(Path("/usr/share/emkay/logo.svg"))
         if path == "/qr.svg":
             return self.send(200, qr_svg((q.get("text") or [""])[0]), "image/svg+xml")
         if path == "/session":

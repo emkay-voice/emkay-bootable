@@ -813,6 +813,8 @@ def run_page(port=8080):
                 return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             if self.path.split("?")[0] == "/screen" and self._here():
                 return self._send(200, (PAGE.parent / "screen.html").read_bytes(), "text/html; charset=utf-8")
+            if self.path == "/icon.svg":       # Emkay's icon, as the tab's icon and at the top
+                return self._send(200, Path("/usr/share/emkay/logo.svg").read_bytes(), "image/svg+xml")
             if self.path.startswith("/qr.svg?"):
                 return self._send(200, qr_svg(urllib.parse.parse_qs(self.path.split("?", 1)[1]).get("text", [""])[0]),
                                   "image/svg+xml")
