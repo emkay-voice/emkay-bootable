@@ -462,10 +462,29 @@ def set_lang(lang, voice=None):
                         "ovos-listener.service", "ovos-audio.service"], check=False)
 
 
+def bus_emit(msg_type, data, wait=5):
+    """One message on this device's OpenVoiceOS bus; False if it isn't running."""
+    from ovos_bus_client import Message, MessageBusClient
+    bus = MessageBusClient()
+    bus.run_in_thread()
+    try:
+        if not bus.connected_event.wait(wait):
+            return False
+        bus.emit(Message(msg_type, data))
+        time.sleep(0.5)
+        return True
+    finally:
+        bus.close()
+
+
 def forget():
     """Forget the house: the device thinks here, or asks again where."""
     HOUSE.unlink(missing_ok=True)
-    CA.unlink(missing_ok=True)
+    CA.unlink(missing_ok=True)      # and away from the system's store (emkay-house-ca)
+    try:    # no longer borrowing from it either (borrow_from_house)
+        bus_emit("ovos.peers.house.leave", {})
+    except Exception:  # noqa: BLE001 - OVOS isn't running: peers leaves nothing behind to use
+        pass
     set_mode(None)
 
 
@@ -503,6 +522,34 @@ def house_speech(li):
 
 # --- hybrid: a few skills of the device's own (docs/hybrid.md, #15) ---------
 
+def borrow_from_house(li, local, every=300):
+    """As a hybrid the device plays music itself, like an Emkay that thinks for
+    itself: its own OCP (HYBRID_PIPELINE) searches the house's music through
+    ovos-media-provider-peer – the music folder, radio, YouTube – and its own
+    ovos-media plays it. For that, ovos-PHAL-plugin-peers here joins the house
+    with the house's code (/api/peers-code, for a paired Emkay's key). Asked
+    again now and then, until the device is in the house."""
+    from ovos_bus_client import Message
+    port = int(li.get("port") or 443)
+    url = f"https://{li['host']}" + ("" if port == 443 else f":{port}") + "/api/peers-code"
+    ctx = ssl.create_default_context(cafile=str(CA)) if CA.exists() else ssl.create_default_context()
+    while True:
+        r = local.wait_for_response(Message("ovos.peers.get", {}), "ovos.peers.get.response", 5)
+        if r and r.data.get("house"):
+            return
+        if r:
+            try:
+                req = urllib.request.Request(url, headers={"Authorization": f"Bearer {li['key']}"})
+                with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
+                    code = json.loads(resp.read()).get("code")
+                if code:
+                    local.emit(Message("ovos.peers.house.join", {"code": code}))
+                    print("joining the house to borrow its music", flush=True)
+            except (OSError, ValueError) as e:
+                print(f"could not borrow from the house yet: {e}", flush=True)
+        time.sleep(every)
+
+
 HYBRID_KEY = "emkay_hybrid"          # marks what hybrid_conf wrote in USER_CONF
 SKILL_INTENT = re.compile(r"^[^.:\s]+\.[^.:\s]+:")    # "ovos-skill-date-time.openvoiceos:what_time_is_it"
 ASK = "emkay.house.ask"              # the house stage's match (emkay-house-pipeline)
@@ -512,9 +559,11 @@ REPLIES = ("ovos.common_play.SEI.get.response", "mycroft.volume.get.response", "
 TAP = "gui.interaction"              # GUI-1 §7: a tap, up to the house (#16, emkay-home#106)
 NAMESPACE = re.compile(r"^[\w-]+\.[\w-]+$")     # a skill's id: ovos-skill-weather.openvoiceos
 EVENT = re.compile(r"^[\w.-]{1,80}$")     # context mark on what the bridge puts on this bus from the house
-#: stop · the house when it waits for an answer · converse · the device skills · the house
+#: stop · the house when it waits for an answer · converse · the device skills · music · the house
 HYBRID_PIPELINE = ["ovos-stop-pipeline-plugin-high", "emkay-house-pipeline-high", "ovos-converse-pipeline-plugin",
-                   "ovos-padatious-pipeline-plugin-high", "ovos-adapt-pipeline-plugin-high", "emkay-house-pipeline-low"]
+                   "ovos-padatious-pipeline-plugin-high", "ovos-adapt-pipeline-plugin-high",
+                   # music is found and played here, the house's borrowed (borrow_from_house)
+                   "ovos-ocp-pipeline-plugin-high", "emkay-house-pipeline-low"]
 #: the device's own skills: they show something without being asked, or are
 #: about this device and this room; every other skill is the house's
 DEVICE_SKILLS = ("ovos-skill-hygge", "ovos-skill-home-panel", "ovos-skill-date-time")
@@ -877,6 +926,8 @@ def run_bridge():
             time.sleep(2)
 
     threading.Thread(target=watch, daemon=True).start()
+    if hyb:
+        threading.Thread(target=borrow_from_house, args=(li, local), daemon=True).start()
     try:
         hm.connect(bus=Down(local), site_id=li.get("siteId"))     # retries until the house answers
     except ConnectionRefusedError as e:

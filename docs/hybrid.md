@@ -191,8 +191,13 @@ the data as `SYSTEM_page` ([emkay-voice/ovos-skill-home-panel#5](https://github.
 ## Sound, music, stop, timers – to check
 
 - [ ] `speak` from the house – works today (Mark II, 19 Dec).
-- [ ] Music: OCP in the house, played on the device's ovos-media – the play messages must carry the
-      device as `destination`, and the stream must be reachable from the device.
+- [x] Music (22 Dec): not the house's OCP – the device's own, as an Emkay that thinks for itself.
+      `ovos-ocp-pipeline-plugin-high` is a stage of the device's pipeline before the house; its
+      ovos-media-provider-peer searches the house's music (the music folder, radio, YouTube …) and
+      the device's ovos-media plays it. For that the device also joins the house with peers
+      (`/api/peers-code` for its HiveMind key, `borrow_from_house`), over WebRTC (aiortc), and
+      trusts the house's certificates system-wide for mpv and peers (`emkay-house-ca`). The house's
+      OCP asked the device for its player and timed out (emkay-voice/emkay-home#89) – gone this way.
 - [ ] "Stop": the house's stop must reach the device's audio and media, and the device's stop stage
       must stop the device skills (phase 2).
 - [ ] Timers and alarms: one set in the kitchen rings in the kitchen (if the alerts skill keeps the

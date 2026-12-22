@@ -1,0 +1,10 @@
+# Paired with a house, or forgot it: the system's store follows.
+[Unit]
+Description=Emkay – the house's certificates follow the pairing
+
+[Path]
+PathChanged=/home/emkay/.config/emkay/house-ca.crt
+Unit=emkay-house-ca.service
+
+[Install]
+WantedBy=multi-user.target

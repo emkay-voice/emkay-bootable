@@ -1,0 +1,48 @@
+#!/usr/bin/python3
+"""The paired house's certificate authority, trusted by the whole device
+(emkay-house-ca.path).
+
+Emkay Home makes its own certificates. house.py keeps the house's authority
+when it pairs (~/.config/emkay/house-ca.crt) and uses it for what it asks
+itself; but the house's music is played by mpv, and the house is the meeting
+place of ovos-PHAL-plugin-peers – they trust only the system's store. So the
+authority goes there too, and away again when the house is forgotten.
+(Python's requests in OpenVoiceOS reads the system store as well:
+REQUESTS_CA_BUNDLE, /etc/systemd/user.conf.d/emkay-ca.conf.)
+
+As root (update-ca-certificates), on Python's standard library.
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+HOUSE_CA = Path("/home/emkay/.config/emkay/house-ca.crt")
+TRUSTED = Path("/usr/local/share/ca-certificates/emkay-house.crt")
+BEGIN = "-----BEGIN CERTIFICATE-----"
+
+
+def main():
+    try:
+        pem = HOUSE_CA.read_text()
+    except OSError:
+        pem = ""
+    if pem and BEGIN not in pem:
+        print("the house's authority isn't a certificate – left out")
+        pem = ""
+    try:
+        now = TRUSTED.read_text()
+    except OSError:
+        now = ""
+    if pem == now:
+        return 0
+    if pem:
+        TRUSTED.write_text(pem)
+        print("the house's certificate authority is trusted", flush=True)
+    else:
+        TRUSTED.unlink(missing_ok=True)
+        print("the house's certificate authority is no longer trusted", flush=True)
+    return subprocess.run(["update-ca-certificates", "--fresh"], stdout=subprocess.DEVNULL).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,12 @@
+# The paired house's certificate authority in the system's store (emkay-house-ca):
+# mpv plays the house's music, peers meets in the house. At start, and whenever
+# the device pairs with a house or forgets it (emkay-house-ca.path).
+[Unit]
+Description=Emkay – trust the paired house's certificates
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/emkay-house-ca
+
+[Install]
+WantedBy=multi-user.target
