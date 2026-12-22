@@ -6,6 +6,9 @@
 name: pc
 
 on:
+  # while it is being made: every push to its branch
+  push:
+    branches: [pc-image]
   workflow_dispatch:
     inputs:
       routing:
@@ -39,7 +42,7 @@ jobs:
       - name: Build and start it
         env:
           EMKAY_REF_OVERRIDE: ${{ inputs.emkay_ref }}
-          ROUTING_LANGS: ${{ inputs.routing == 'skip' && 'none' || '' }}
+          ROUTING_LANGS: ${{ (github.event_name == 'push' || inputs.routing == 'skip') && 'none' || '' }}
         run: sudo -E env "PATH=$PATH" TEST=1 tools/build.sh pc dev
       - uses: actions/upload-artifact@v4
         with:
