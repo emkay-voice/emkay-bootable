@@ -96,8 +96,8 @@ more – the device is the same.
 2. When Imager asks about **OS customisation**, set your **Wi-Fi** and your
    **time zone**. Leave the hostname empty – Emkay names itself (below) – or
    give it a name of your own. Leave the user as **emkay**.
-   Turn on **SSH** there only if you want to log in from another machine –
-   with your public key, and you log in without a password.
+   You don't need SSH: a terminal is on the device's page (below). If you
+   want it anyway, turn it on there with your public key.
 3. **Raspberry Pi**: plug in the screen, the microphone and the speaker
    first, then the power.
    **Mark II**: put the stick in the USB port at the back and turn it on.
@@ -275,19 +275,25 @@ side. `emkay-update status` shows which side runs, and the last update.
 The Pi's bootloader must be from 2023 or later for this; `emkay-update`
 updates it first if it isn't.
 
-## Logging in
+## A terminal
 
-The user is **emkay**, and its password is **emkay** until the first login,
-which asks you to choose a new one. Log in on the device itself (a keyboard,
-Ctrl+Alt+F2) or – once SSH is turned on, in the control panel or in Imager –
-over the network: `ssh emkay@emkay-NNNN.local`.
+The easy way: on the device's page, open **Emkay Dev**, say the code and
+press **Open Emkay Terminal**. A terminal opens in your browser – the same
+Emkay Terminal as in Emkay and on Emkay Home, as the user emkay, with
+nothing to set up and no password. Emkay Dev turns itself off after an hour.
+(With Home Assistant no OpenVoiceOS runs, so there is no Emkay Terminal
+then – use SSH.)
 
-SSH is off until you turn it on – in the control panel, or before the first
-start from the computer that wrote the stick: Imager's *Enable SSH* (its
-public key becomes emkay's), an empty file named `ssh` on the boot
-partition, as on any Raspberry Pi OS, or a file named **`authorized_keys`**
-there with your public key(s) – then you log in with the key, no password, also
-after writing a new image (`emkay-ssh` turns SSH on and removes the file).
+**SSH, for those who want it.** The user is **emkay**, and its password is
+**emkay** until the first login, which asks you to choose a new one. SSH is
+off until you turn it on – in the control panel, or before the first start
+from the computer that wrote the stick: Imager's *Enable SSH* (its public
+key becomes emkay's), an empty file named `ssh` on the boot partition, as on
+any Raspberry Pi OS, or a file named **`authorized_keys`** there with your
+public key(s) – then you log in with the key, no password, also after
+writing a new image (`emkay-ssh` turns SSH on and removes the file). Then:
+`ssh emkay@emkay-NNNN.local`. A keyboard on the device works too
+(Ctrl+Alt+F2).
 
 Inside, it is **OpenVoiceOS the way ovos-installer and raspOVOS set it up** –
 what you know from OVOS works here:
@@ -305,8 +311,7 @@ ovos-phal-admin`. Emkay's own parts are system services: `emkay-screen`
 (the face), `emkay-panel` (the control panel), `emkay-wifi`, `emkay-name`,
 `emkay-splash` and, on a Mark II, `emkay-board`.
 
-And Emkay's terminal: type **`emkay`** – the same terminal as in Emkay in a
-browser and on Emkay Home ([emkay-terminal](https://github.com/emkay-voice/terminal)):
+And Emkay's own shell: type **`emkay`** – the same as in Emkay Terminal ([emkay-terminal](https://github.com/emkay-voice/terminal)):
 `ologs`, `xray`, the skills, the bus.
 
 And Emkay's face, right there in the terminal: type **`emkay-face`**
