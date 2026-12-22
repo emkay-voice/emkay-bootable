@@ -506,7 +506,10 @@ def house_speech(li):
 HYBRID_KEY = "emkay_hybrid"          # marks what hybrid_conf wrote in USER_CONF
 SKILL_INTENT = re.compile(r"^[^.:\s]+\.[^.:\s]+:")    # "ovos-skill-date-time.openvoiceos:what_time_is_it"
 ASK = "emkay.house.ask"              # the house stage's match (emkay-house-pipeline)
-FROM_HOUSE = "emkay_from_house"     # context mark on what the bridge puts on this bus from the house
+FROM_HOUSE = "emkay_from_house"
+TAP = "gui.interaction"              # GUI-1 §7: a tap, up to the house (#16, emkay-home#106)
+NAMESPACE = re.compile(r"^[\w-]+\.[\w-]+$")     # a skill's id: ovos-skill-weather.openvoiceos
+EVENT = re.compile(r"^[\w.-]{1,80}$")     # context mark on what the bridge puts on this bus from the house
 #: stop · the house when it waits for an answer · converse · the device skills · the house
 HYBRID_PIPELINE = ["ovos-stop-pipeline-plugin-high", "emkay-house-pipeline-high", "ovos-converse-pipeline-plugin",
                    "ovos-padatious-pipeline-plugin-high", "ovos-adapt-pipeline-plugin-high", "emkay-house-pipeline-low"]
@@ -692,6 +695,8 @@ def run_bridge():
     # device's pipeline sends the next sentence up before its own skills
     # (emkay-house-pipeline-high asks here, emkay.house.waiting)
     house_waits = {"until": 0.0}
+    # the house skills that showed something on this screen: a tap on one goes up (#16)
+    house_screens = set()
 
     class Down:
         """This device's bus, as the house's protocol sees it. What the
@@ -722,6 +727,10 @@ def run_bridge():
                 return
             if message.msg_type in ("speak", "ovos.utterance.speak") and (message.data or {}).get("expect_response"):
                 house_waits["until"] = time.time() + 20
+            if message.msg_type.startswith("gui.") and isinstance(message.data, dict):
+                ns = message.data.get("__from") or message.data.get("namespace")
+                if isinstance(ns, str) and NAMESPACE.match(ns):
+                    house_screens.add(ns)
             sess = (message.context or {}).get("session")
             if isinstance(sess, dict):
                 message.context["session"] = {**sess, "session_id": "default"}
@@ -780,8 +789,9 @@ def run_bridge():
             local.emit(m.forward("mycroft.skill.handler.complete", {"name": "emkay-house"}))
             m = Message("recognizer_loop:utterance", {"utterances": m.data.get("utterances") or [],
                                                       "lang": m.data.get("lang") or lang}, m.context)
-        if m.msg_type == "recognizer_loop:utterance":
-            house_waits["until"] = 0.0          # answered, or asked anew
+        if m.msg_type in ("recognizer_loop:utterance", TAP):
+            if m.msg_type != TAP:
+                house_waits["until"] = 0.0      # answered, or asked anew
             # the session the house last gave back (active skills, a skill
             # waiting for an answer), with this device's site and the
             # language it heard – as Emkay in a browser sends it
@@ -820,6 +830,25 @@ def run_bridge():
             up(Message("recognizer_loop:utterance", {"utterances": [m.data["utterance"]],
                                                      "lang": m.data.get("lang") or lang}, m.context))
 
+    def tapped(raw):
+        """A tap on a house skill's screen goes up as GUI-1's gui.interaction (#16): ovos-gui
+        here says it as the legacy <namespace>.<event>; the house hands it to the skill."""
+        try:
+            msg = json.loads(raw) if isinstance(raw, str) else None
+        except ValueError:
+            return
+        if not isinstance(msg, dict):
+            return
+        msg_type = str(msg.get("type") or "")
+        if (msg.get("context") or {}).get(FROM_HOUSE):
+            return
+        for ns in list(house_screens):
+            if msg_type.startswith(ns + ".") and EVENT.match(msg_type[len(ns) + 1:]):
+                up(Message(TAP, {"namespace": ns, "event": msg_type[len(ns) + 1:],
+                                 "data": msg.get("data") or {}}, msg.get("context") or {}))
+                return
+
+    local.on("message", tapped)
     if hyb:
         local.on("emkay.house.waiting", waiting)
         local.on("ovos.intent.matched", stopped)

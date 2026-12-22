@@ -159,6 +159,15 @@ sent on its bus as if from a satellite (21 Dec) got `gui.clear.namespace`, `gui.
 
 ## Taps: what you touch reaches the house
 
+**Built (22 Dec).** The bridge remembers the house skills that showed something on the screen (a
+`gui.*` message from the house names its skill), and when ovos-gui here says a tap on one of them
+(`<skill_id>.<event>`) it goes up as `gui.interaction` {namespace, event, data} with the device's
+session. The house allows it and hands it to the skill as the legacy event, as a forward of the tap
+(emkay-home `taps.py`, [emkay-voice/emkay-home#121](https://github.com/emkay-voice/emkay-home/pull/121)).
+A device skill's tap stays here: the house never showed it.
+
+The plan as it was:
+
 A tap on a house skill's button must go up. Today the bridge's `UP` and the house's `ALLOWED`
 (emkay-home `emkay_home/hive.py`) let only the listener's messages through.
 
