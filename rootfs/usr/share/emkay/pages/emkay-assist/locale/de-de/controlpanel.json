@@ -30,7 +30,7 @@
  "assist.restart.done": "Emkay Assist startet neu – gleich wieder da.",
  "assist.happened": "Was passiert ist",
  "assist.happened.none": "Noch nichts gehört.",
- "assist.light": "In Home Assistant ist der Bildschirm ein Licht an diesem Gerät, Bildschirm: Ein, Aus und Helligkeit sind die Hintergrundbeleuchtung, der Effekt, was er zeigt (Emkays Gesicht oder das Dashboard).",
+ "assist.light": "In Home Assistant ist dieses Emkay auch ein eigenes Gerät (ESPHome, wird von selbst gefunden): seine Aktualisierung, Neustart, Ausschalten, der Bildschirm und was er zeigt.",
  "where.err.code": "Frag zuerst nach dem Code – das Gerät sagt ihn laut.",
  "where.err.wrong": "Das ist nicht der Code.",
  "where.err.three": "Dreimal falscher Code – frag nach einem neuen.",

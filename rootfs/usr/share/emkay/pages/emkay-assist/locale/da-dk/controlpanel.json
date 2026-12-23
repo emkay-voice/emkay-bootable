@@ -30,7 +30,7 @@
  "assist.restart.done": "Emkay Assist starter igen – tilbage om lidt.",
  "assist.happened": "Hvad der skete",
  "assist.happened.none": "Intet hørt endnu.",
- "assist.light": "I Home Assistant er skærmen et lys på denne enhed, Skærm: tænd, sluk og lysstyrke er baggrundslyset, effekten er hvad den viser (Emkays ansigt eller dashboardet).",
+ "assist.light": "I Home Assistant er denne Emkay også en enhed for sig (ESPHome, findes af sig selv): dens opdatering, genstart, sluk, skærmen og hvad den viser.",
  "where.err.code": "Bed om koden først – enheden siger den højt.",
  "where.err.wrong": "Det er ikke koden.",
  "where.err.three": "Forkert kode tre gange – bed om en ny.",

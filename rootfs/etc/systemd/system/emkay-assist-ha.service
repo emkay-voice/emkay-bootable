@@ -1,15 +1,15 @@
-# Emkay Assist's screen as a light on its device in Home Assistant: on/off and
-# brightness the backlight, its effect the face or the dashboard (emkay-assist-ha).
+# What Emkay Assist heard and answered, for the device's page (emkay-assist-ha).
+
 [Unit]
-Description=Emkay Assist – the screen in Home Assistant
+Description=Emkay Assist – what it heard and answered
 After=user@1000.service
 
 [Service]
-# only for Emkay Assist; with OpenVoiceOS, its own pages have the screen
+# only for Emkay Assist: with OpenVoiceOS the page reads OpenVoiceOS itself
 ExecCondition=/usr/local/bin/emkay-house is ha
 User=emkay
 Group=emkay
-SupplementaryGroups=video
+
 ExecStart=/usr/local/sbin/emkay-assist-ha
 Restart=always
 RestartSec=5

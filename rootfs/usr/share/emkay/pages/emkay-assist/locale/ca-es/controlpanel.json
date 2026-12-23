@@ -30,7 +30,7 @@
  "assist.restart.done": "L'Emkay Assist es reinicia: torna de seguida.",
  "assist.happened": "Què ha passat",
  "assist.happened.none": "Encara no s'ha sentit res.",
- "assist.light": "A Home Assistant la pantalla és un llum d'aquest dispositiu, Pantalla: encès, apagat i brillantor són la retroil·luminació, l'efecte el que mostra (la cara de l'Emkay o el tauler).",
+ "assist.light": "A Home Assistant aquest Emkay també és un dispositiu propi (ESPHome, es troba sol): l'actualització, reiniciar, apagar, la pantalla i el que mostra.",
  "where.err.code": "Demana primer el codi – el dispositiu el diu en veu alta.",
  "where.err.wrong": "Aquest no és el codi.",
  "where.err.three": "Codi incorrecte tres vegades – demana'n un de nou.",

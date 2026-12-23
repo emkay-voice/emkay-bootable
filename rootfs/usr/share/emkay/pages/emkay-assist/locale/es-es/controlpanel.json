@@ -30,7 +30,7 @@
  "assist.restart.done": "Emkay Assist se reinicia: vuelve enseguida.",
  "assist.happened": "Lo que ha pasado",
  "assist.happened.none": "Aún no se ha oído nada.",
- "assist.light": "En Home Assistant la pantalla es una luz de este dispositivo, Pantalla: encendido, apagado y brillo son su retroiluminación, el efecto lo que muestra (la cara de Emkay o el panel).",
+ "assist.light": "En Home Assistant este Emkay también es un dispositivo propio (ESPHome, se encuentra solo): su actualización, reiniciar, apagar, la pantalla y lo que muestra.",
  "where.err.code": "Pide primero el código: el dispositivo lo dice en voz alta.",
  "where.err.wrong": "Ese no es el código.",
  "where.err.three": "Código incorrecto tres veces: pide uno nuevo.",

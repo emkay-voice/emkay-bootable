@@ -354,7 +354,7 @@ systemctl enable ovos-phal-admin.service \
 	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service emkay-ssh.service emkay-memory.service \
 	emkay-house-page.service emkay-face-web.service \
 	emkay-assist-panel.service emkay-assist-ha.service emkay-assist-ssh.path emkay-mode.path \
-	emkay-ask-reboot.path emkay-ask-poweroff.path emkay-ask-services.path \
+	emkay-ask-reboot.path emkay-ask-poweroff.path emkay-ask-services.path emkay-esphome.service \
 	emkay-panel-full.service emkay-panel-full.path \
 	emkay-timezone.service emkay-timezone.path emkay-house-ca.service emkay-house-ca.path \
 	emkay-extras.service
