@@ -37,5 +37,6 @@
  "where.err.three": "Feil kode tre ganger – be om en ny.",
  "where.err.wait": "Vent litt før du ber om en ny kode.",
  "where.err.house": "Bli med i et hus først.",
- "where.err.small": "Denne enheten har ikke minne til å tenke selv."
+ "where.err.small": "Denne enheten har ikke minne til å tenke selv.",
+ "where.forget.text": "Enheten forlater huset og glemmer nøkkelen sin."
 }

@@ -37,5 +37,6 @@
  "where.err.three": "Drie keer een verkeerde code – vraag om een nieuwe.",
  "where.err.wait": "Wacht even voordat je om een nieuwe code vraagt.",
  "where.err.house": "Word eerst lid van een huis.",
- "where.err.small": "Dit apparaat heeft niet het geheugen om zelf te denken."
+ "where.err.small": "Dit apparaat heeft niet het geheugen om zelf te denken.",
+ "where.forget.text": "Het apparaat verlaat het huis en vergeet zijn sleutel."
 }

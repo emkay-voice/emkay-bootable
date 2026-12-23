@@ -41,18 +41,6 @@
    ]
   },
   {
-   "type": "actions",
-   "heading": "where.code.title",
-   "actions": [
-    {
-     "label": "where.code.say",
-     "send": "ovos.emkay_device.where.code",
-     "privileged": false,
-     "done": "where.code.said"
-    }
-   ]
-  },
-  {
    "type": "form",
    "heading": "where.change.title",
    "query": "ovos.emkay_device.where.change.values",
@@ -76,12 +64,6 @@
        "label": "where.mode.ha"
       }
      ]
-    },
-    {
-     "name": "code",
-     "label": "where.code.field",
-     "hint": "where.code.hint",
-     "max_length": 4
     }
    ],
    "save": {
@@ -112,12 +94,6 @@
      "label": "where.join.name",
      "hint": "where.join.name.hint",
      "max_length": 40
-    },
-    {
-     "name": "code",
-     "label": "where.code.field",
-     "hint": "where.code.hint",
-     "max_length": 4
     }
    ],
    "save": {
@@ -136,12 +112,6 @@
      "type": "url",
      "required": true,
      "hint": "where.link.hint"
-    },
-    {
-     "name": "code",
-     "label": "where.code.field",
-     "hint": "where.code.hint",
-     "max_length": 4
     }
    ],
    "save": {
@@ -150,23 +120,18 @@
    }
   },
   {
-   "type": "form",
+   "type": "status",
    "heading": "where.forget.title",
    "advanced": true,
    "query": "ovos.emkay_device.where.join.values",
    "show": "paired",
-   "fields": [
+   "actions": [
     {
-     "name": "code",
-     "label": "where.code.field",
-     "hint": "where.code.hint",
-     "max_length": 4
+     "label": "where.forget.go",
+     "send": "ovos.emkay_device.where.forget"
     }
    ],
-   "save": {
-    "send": "ovos.emkay_device.where.forget",
-    "label": "where.forget.go"
-   }
+   "text": "where.forget.text"
   }
  ]
 }

@@ -18,5 +18,6 @@
  "where.err.code": "Ask for the code first – the device says it aloud.",
  "where.err.wrong": "That isn't the code.",
  "where.err.three": "Wrong code three times – ask for a new one.",
- "where.err.wait": "Wait a moment before asking for a new code."
+ "where.err.wait": "Wait a moment before asking for a new code.",
+ "panel.on.text": "The control panel opens for a while on this device."
 }

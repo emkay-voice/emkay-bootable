@@ -10,7 +10,10 @@ from the computer that wrote the stick:
   Raspberry Pi OS – password login, as emkay;
 - a file named `authorized_keys` on the boot partition – one public key per
   line, as in ~/.ssh/authorized_keys – the keys become emkay's and SSH is
-  on, so a newly written stick takes your key without a password.
+  on, so a newly written stick takes your key without a password. Then
+  SSH takes keys only, and a key logs in at once: emkay's password still
+  has to be changed at the first login, but on the screen's console, not
+  in the way of a key (keys_only).
 
 Run at every start (emkay-ssh.service); does nothing when neither is there.
 """
@@ -77,12 +80,37 @@ def boot_keys():
     return [l.strip() for l in lines if re.match(r"^\s*(ssh-|ecdsa-|sk-)", l)]
 
 
+KEYS_ONLY = "/etc/ssh/sshd_config.d/10-emkay-keys-only.conf"
+PAM_SSHD = "/etc/pam.d/sshd"
+PAM_LINE = "account sufficient pam_succeed_if.so user = emkay quiet  # Emkay: keys only over SSH (emkay-ssh)"
+
+
+def keys_only():
+    """SSH with keys only. emkay's first password is the image's own and must
+    be changed at the first login – which an expired password asks for, also
+    of a key, and a key login has no way to answer (no terminal for a
+    script, a phone's app). With passwords refused over SSH, only a key can
+    get that far, so sshd's account check may pass emkay; the console still
+    asks for the new password."""
+    with open(KEYS_ONLY, "w") as f:
+        f.write("# Keys put on the boot partition: SSH takes keys only (emkay-ssh)\n"
+                "PasswordAuthentication no\nKbdInteractiveAuthentication no\n")
+    try:
+        pam = open(PAM_SSHD).read()
+    except OSError:
+        return
+    if PAM_LINE not in pam:
+        with open(PAM_SSHD, "w") as f:
+            f.write(PAM_LINE + "\n" + pam)
+
+
 def main():
     flag = next((f for f in (f"{BOOT}/ssh", f"{BOOT}/ssh.txt") if os.path.exists(f)), None)
     from_boot = boot_keys()
     if from_boot:
         n = add_keys(from_boot)
         print(f"emkay-ssh: {n} key(s) from authorized_keys on the boot partition for {USER}")
+        keys_only()
         flag = flag or f"{BOOT}/authorized_keys"
     wanted, keys = imager_ssh(user_data())
     done = "/var/lib/emkay/ssh-from-imager"

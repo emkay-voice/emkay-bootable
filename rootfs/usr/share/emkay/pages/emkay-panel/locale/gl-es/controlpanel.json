@@ -18,5 +18,6 @@
  "where.err.code": "Pide primeiro o código – o dispositivo dio en voz alta.",
  "where.err.wrong": "Ese non é o código.",
  "where.err.three": "Código incorrecto tres veces – pide un novo.",
- "where.err.wait": "Agarda un momento antes de pedir un código novo."
+ "where.err.wait": "Agarda un momento antes de pedir un código novo.",
+ "panel.on.text": "O panel de control ábrese un tempo neste dispositivo."
 }

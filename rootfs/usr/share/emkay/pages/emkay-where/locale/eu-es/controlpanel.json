@@ -37,5 +37,6 @@
  "where.err.three": "Kode okerra hiru aldiz – eskatu berri bat.",
  "where.err.wait": "Itxaron pixka bat kode berri bat eskatu aurretik.",
  "where.err.house": "Batu etxe batera lehenik.",
- "where.err.small": "Gailu honek ez du berez pentsatzeko memoriarik."
+ "where.err.small": "Gailu honek ez du berez pentsatzeko memoriarik.",
+ "where.forget.text": "Gailuak etxea uzten du eta bere gakoa ahazten du."
 }

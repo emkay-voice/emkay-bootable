@@ -37,5 +37,6 @@
  "where.err.three": "Forkert kode tre gange – bed om en ny.",
  "where.err.wait": "Vent et øjeblik, før du beder om en ny kode.",
  "where.err.house": "Kom med i et hus først.",
- "where.err.small": "Denne enhed har ikke hukommelse til at tænke selv."
+ "where.err.small": "Denne enhed har ikke hukommelse til at tænke selv.",
+ "where.forget.text": "Enheden forlader huset og glemmer sin nøgle."
 }

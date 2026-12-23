@@ -182,4 +182,14 @@ def i18n(lang):
     from ovos_webui import __file__ as webui
     short = "".join(c for c in (lang or "en").lower().split(".")[0].split("-")[0] if c.isalpha())[:8] or "en"
     f = Path(webui).parent / "static" / "i18n" / f"{short}.json"
-    return f.read_bytes() if f.is_file() else b"{}"
+    try:
+        words = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    except ValueError:
+        words = {}
+    # and the device's pages' titles in it: the menu's tiles are named from these words (nav's "key")
+    for page in pages().values():
+        title = page.raw.get("title")
+        said = (page.strings.get(short) or {}).get(title)
+        if title and said:
+            words[title] = said
+    return json.dumps(words, ensure_ascii=False).encode()

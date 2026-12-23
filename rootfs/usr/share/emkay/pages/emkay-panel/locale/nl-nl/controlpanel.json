@@ -18,5 +18,6 @@
  "where.err.code": "Vraag eerst om de code – het apparaat zegt hem hardop.",
  "where.err.wrong": "Dat is niet de code.",
  "where.err.three": "Drie keer een verkeerde code – vraag om een nieuwe.",
- "where.err.wait": "Wacht even voordat je om een nieuwe code vraagt."
+ "where.err.wait": "Wacht even voordat je om een nieuwe code vraagt.",
+ "panel.on.text": "Het configuratiescherm gaat een tijdje open op dit apparaat."
 }

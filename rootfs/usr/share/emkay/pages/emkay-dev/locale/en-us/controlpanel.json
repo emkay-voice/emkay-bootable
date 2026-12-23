@@ -34,5 +34,6 @@
  "full.key.new": "Choose the settings' code",
  "full.key.new.hint": "At least 8 characters. The control panel asks for it from now on – also behind this page.",
  "full.err.key": "That isn't the settings' code.",
- "full.err.short": "The code must be at least 8 characters."
+ "full.err.short": "The code must be at least 8 characters.",
+ "dev.on.text": "Tools for those who build on Emkay."
 }

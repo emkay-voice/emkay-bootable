@@ -34,5 +34,6 @@
  "full.key.new": "Tria el codi de la configuració",
  "full.key.new.hint": "Com a mínim 8 caràcters. El tauler el demana a partir d'ara – també darrere d'aquesta pàgina.",
  "full.err.key": "Aquest no és el codi de la configuració.",
- "full.err.short": "El codi ha de tenir com a mínim 8 caràcters."
+ "full.err.short": "El codi ha de tenir com a mínim 8 caràcters.",
+ "dev.on.text": "Eines per a qui construeix sobre Emkay."
 }

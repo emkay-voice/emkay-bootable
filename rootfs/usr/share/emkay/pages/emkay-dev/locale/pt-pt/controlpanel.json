@@ -34,5 +34,6 @@
  "full.key.new": "Escolher o código das definições",
  "full.key.new.hint": "Pelo menos 8 caracteres. O painel pede-o a partir de agora – também por trás desta página.",
  "full.err.key": "Esse não é o código das definições.",
- "full.err.short": "O código tem de ter pelo menos 8 caracteres."
+ "full.err.short": "O código tem de ter pelo menos 8 caracteres.",
+ "dev.on.text": "Ferramentas para quem constrói sobre o Emkay."
 }

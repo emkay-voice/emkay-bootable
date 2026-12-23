@@ -186,8 +186,8 @@ One image, three ways to think ([#10](https://github.com/emkay-voice/emkay-boota
 | | the device | thinks |
 |---|---|---|
 | **Here** | everything | on the device – only with 3 GB or more (a Raspberry Pi 4 or 5 with 4 GB) |
-| **With the house** | ears, voice, face, buttons, ring | an [Emkay Home](https://github.com/emkay-voice/emkay-home): every skill, the teachers, the games |
-| **With Home Assistant** | the same | Home Assistant's Assist – *Emkay Assist*, Emkay's face over your dashboard ([#7](https://github.com/emkay-voice/emkay-bootable/issues/7)) |
+| **With the house** | ears, voice, face, buttons, ring, and a few skills of its own | an [Emkay Home](https://github.com/emkay-voice/emkay-home): every other skill, the teachers, the games |
+| **With Home Assistant** | ears, voice, face, buttons, ring | Home Assistant's Assist – *Emkay Assist*, Emkay's face over your dashboard ([#7](https://github.com/emkay-voice/emkay-bootable/issues/7)) |
 
 A device offers what it can. One with less than 3 GB – a **Mark II** or a
 **Pi with 1 or 2 GB** – offers the house and Home Assistant, and its screen asks at the first start – *where should Emkay
@@ -207,17 +207,22 @@ aloud, so only someone in the room can make it listen for someone else.
 4. On the house page, *An Emkay wants to join*: press **Let it in**.
 
 The house's *Add an Emkay* link works too (*Have a link from the house
-page?*). ovos-core doesn't run on the device then – `emkay-house` does, and
-carries what was heard to the house's hivemind-core and its answers back.
+page?*). The device then runs a small ovos-core with only the skills that are
+about itself and its room – Hygge, the Home buttons and the clock – and
+`emkay-house` carries everything else you ask to the house's hivemind-core and
+its answers back.
 The wake word stays on the device. A device without the memory to think
 itself (a Mark II, a small Pi) also hears and speaks in the house, when the house offers
 speech: Emkay Home's speech recognition and Piper at `/speech/`, reached
 through a small proxy in `emkay-house` that carries the device's key and
 checks the house's own certificate, so the sound never leaves the home and
 the device keeps some 300 MB free. Piper stays on the device as the fallback,
-so it says so if the house is away. Not from the house yet: the skills' own screens
-(only the face), and music. The plan for that – a hybrid where the device keeps
-a few skills of its own and the house's screens reach it – is in
+so it says so if the house is away.
+
+What a skill in the house shows comes to the screen of the Emkay that asked,
+and a tap on it goes back to that skill. Music is the house's too: the device
+searches it and plays it itself. This is new and still being tried out; how it
+works, and what is left, is in
 [docs/hybrid.md](https://github.com/emkay-voice/emkay-bootable/blob/main/docs/hybrid.md)
 ([#15](https://github.com/emkay-voice/emkay-bootable/issues/15)).
 

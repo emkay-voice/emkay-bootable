@@ -34,5 +34,6 @@
  "full.key.new": "Escoller o código dos axustes",
  "full.key.new.hint": "Polo menos 8 caracteres. O panel pídeo desde agora – tamén detrás desta páxina.",
  "full.err.key": "Ese non é o código dos axustes.",
- "full.err.short": "O código debe ter polo menos 8 caracteres."
+ "full.err.short": "O código debe ter polo menos 8 caracteres.",
+ "dev.on.text": "Ferramentas para quen constrúe sobre Emkay."
 }

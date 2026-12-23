@@ -34,5 +34,6 @@
  "full.key.new": "Den Einstellungscode wählen",
  "full.key.new.hint": "Mindestens 8 Zeichen. Das Control Panel fragt ab jetzt danach – auch hinter dieser Seite.",
  "full.err.key": "Das ist nicht der Einstellungscode.",
- "full.err.short": "Der Code muss mindestens 8 Zeichen lang sein."
+ "full.err.short": "Der Code muss mindestens 8 Zeichen lang sein.",
+ "dev.on.text": "Werkzeuge für alle, die auf Emkay bauen."
 }

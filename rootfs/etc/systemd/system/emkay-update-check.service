@@ -1,0 +1,11 @@
+# Is there a newer image? Once a day (emkay-update-check.timer), and when the
+# device's page asks (emkay-update-check.path). Only asks: nothing is installed.
+[Unit]
+Description=Emkay – is there a newer image?
+After=network-online.target emkay-data.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/rm -f /run/emkay-update-ask/check
+ExecStart=/usr/local/sbin/emkay-update check --quiet

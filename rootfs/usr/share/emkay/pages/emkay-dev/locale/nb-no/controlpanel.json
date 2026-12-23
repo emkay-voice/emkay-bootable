@@ -34,5 +34,6 @@
  "full.key.new": "Velg innstillingskoden",
  "full.key.new.hint": "Minst 8 tegn. Kontrollpanelet ber om den fra nå av – også bak denne siden.",
  "full.err.key": "Det er ikke innstillingskoden.",
- "full.err.short": "Koden må ha minst 8 tegn."
+ "full.err.short": "Koden må ha minst 8 tegn.",
+ "dev.on.text": "Verktøy for dem som bygger på Emkay."
 }

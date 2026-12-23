@@ -18,5 +18,6 @@
  "where.err.code": "Demana primer el codi – el dispositiu el diu en veu alta.",
  "where.err.wrong": "Aquest no és el codi.",
  "where.err.three": "Codi incorrecte tres vegades – demana'n un de nou.",
- "where.err.wait": "Espera un moment abans de demanar un codi nou."
+ "where.err.wait": "Espera un moment abans de demanar un codi nou.",
+ "panel.on.text": "El tauler de control s'obre una estona en aquest dispositiu."
 }

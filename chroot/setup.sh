@@ -382,7 +382,10 @@ systemctl enable ovos-phal-admin.service \
 	emkay-extras.service
 # the data partition and the A/B updates (emkay-data, emkay-update) – the
 # Pi's own A/B start; a PC's comes later (#6)
-if [ "$KIND" != pc ]; then systemctl enable emkay-data.service emkay-update-confirm.service; fi
+if [ "$KIND" != pc ]; then
+	systemctl enable emkay-data.service emkay-update-confirm.service \
+		emkay-update-check.timer emkay-update-check.path emkay-update-apply.path emkay-update-resume.service
+fi
 
 step "A quiet start"
 # Emkay's start screen (emkay-splash) instead of Linux's text: the kernel's

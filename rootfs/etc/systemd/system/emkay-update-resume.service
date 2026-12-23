@@ -1,0 +1,15 @@
+# An update from the page that had to update the Pi's bootloader first and
+# start again: on with it.
+[Unit]
+Description=Emkay – go on with the update after the bootloader
+After=network-online.target emkay-data.service emkay-update-confirm.service
+Wants=network-online.target
+ConditionPathExists=/var/lib/emkay/update-resume
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/emkay-update resume
+TimeoutStartSec=3h
+
+[Install]
+WantedBy=multi-user.target

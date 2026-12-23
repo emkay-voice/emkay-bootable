@@ -176,7 +176,10 @@ def switch(old=None, new=None):
     if new != "house":
         speech_in_house(False)
         hybrid_conf(False)
-    on = {"self": ["ovos-core"], "house": ["emkay-house"], "setup": []}[new]
+    # with the house as a hybrid (the default) the device keeps its own
+    # ovos-core for its few skills next to the bridge (hybrid_conf)
+    on = {"self": ["ovos-core"], "house": ["emkay-house"] + (["ovos-core"] if hybrid() else []),
+          "setup": []}[new]
     off = [u for u in ("ovos-core", "emkay-house") if u not in on]
     _user("stop", *off)
     if on:
@@ -445,6 +448,17 @@ class Asking:
 from voice import voice_for  # noqa: E402 - beside this file in /usr/local/lib/emkay
 
 
+def formats_for(lang):
+    """The clock and the date as the language has them: 24 hours and day-month-year,
+    but 12 hours and month-day in American English, year first in Swedish and Basque."""
+    code = (lang or "").lower().replace("_", "-")
+    if code == "en-us":
+        return {"time_format": "half", "date_format": "MDY"}
+    if code.split("-")[0] in ("sv", "eu"):
+        return {"time_format": "full", "date_format": "YMD"}
+    return {"time_format": "full", "date_format": "DMY"}
+
+
 def set_lang(lang, voice=None):
     """The house's language, so this device hears and speaks it too – with
     the house's own voice for it when the house names one."""
@@ -454,15 +468,18 @@ def set_lang(lang, voice=None):
         return
     piper = conf.setdefault("tts", {}).setdefault("ovos-tts-plugin-piper", {})
     voice = voice_for(lang, voice)
-    if conf.get("lang") != lang or (voice and piper.get("voice") != voice):
+    formats = formats_for(lang)
+    if conf.get("lang") != lang or (voice and piper.get("voice") != voice) \
+            or any(conf.get(k) != v for k, v in formats.items()):
         conf["lang"] = lang
+        conf.update(formats)
         if voice:
             conf["tts"].setdefault("module", "ovos-tts-plugin-piper")
             piper["voice"] = voice
         USER_CONF.parent.mkdir(parents=True, exist_ok=True)
         USER_CONF.write_text(json.dumps(conf, indent=2))
         subprocess.run(["systemctl", "--user", "--no-block", "restart",
-                        "ovos-listener.service", "ovos-audio.service"], check=False)
+                        "ovos-listener.service", "ovos-audio.service", "ovos-core.service"], check=False)
 
 
 def bus_emit(msg_type, data, wait=5):
@@ -551,6 +568,13 @@ def borrow_from_house(li, local, every=300):
             except (OSError, ValueError) as e:
                 print(f"could not borrow from the house yet: {e}", flush=True)
         time.sleep(every)
+
+
+def own_site(li):
+    """Where this device stands, to the house: a site of its own, worked out
+    from its access key. Emkay Home works out the same one (its emkays.py) and
+    knows the room, so "turn off the light" is the light in this room."""
+    return li.get("siteId") or "emkay-" + hashlib.sha256(li["key"].encode()).hexdigest()[:16]
 
 
 HYBRID_KEY = "emkay_hybrid"          # marks what hybrid_conf wrote in USER_CONF
@@ -858,7 +882,7 @@ def run_bridge():
             mode_ = sess.get("response_mode")
             if isinstance(mode_, dict) and mode_.get("expires_at", float("inf")) <= time.time():
                 sess.pop("response_mode")
-            sess.update(session_id=hm.session_id, site_id=li.get("siteId") or "emkay",
+            sess.update(session_id=hm.session_id, site_id=own_site(li),
                         lang=m.data.get("lang") or lang)
             ctx["session"] = sess
         try:
@@ -936,7 +960,7 @@ def run_bridge():
     if hyb:
         threading.Thread(target=borrow_from_house, args=(li, local), daemon=True).start()
     try:
-        hm.connect(bus=Down(local), site_id=li.get("siteId"))     # retries until the house answers
+        hm.connect(bus=Down(local), site_id=own_site(li))     # retries until the house answers
     except ConnectionRefusedError as e:
         # the house no longer knows this Emkay (removed on the house page)
         print(f"the house refused this Emkay: {e}", file=sys.stderr)
@@ -1028,6 +1052,48 @@ PANEL_PORT = 8088          # OpenVoiceOS' control panel, on the device only (emk
 ASSIST_PORT = 8089         # Emkay Assist's page, on the device only (emkay-assist-panel.service)
 PANEL_SECONDS = 3600
 PANEL_COOKIE = "emkay_panel"
+#: one unlock for all of the device's pages (as Emkay's settings lock): the
+#: code the device says aloud, once per visit – or kept in this browser
+UNLOCK_COOKIE = "emkay_unlock"
+UNLOCK_SECONDS = 30 * 60
+UNLOCK_KEEP_SECONDS = 365 * 24 * 3600
+UNLOCKS = CONF / "unlocks.json"
+
+
+class Unlocks:
+    """The browsers that said the code: sid -> until (kept ones on disk)."""
+    def __init__(self):
+        self.lock = threading.Lock()
+        try:
+            self.sids = {k: float(v) for k, v in json.loads(UNLOCKS.read_text()).items()}
+        except (OSError, ValueError, AttributeError):
+            self.sids = {}
+
+    def _save(self):
+        now = time.time()
+        self.sids = {k: v for k, v in self.sids.items() if v > now}
+        kept = {k: v for k, v in self.sids.items() if v - now > UNLOCK_SECONDS}
+        try:
+            UNLOCKS.write_text(json.dumps(kept))
+            UNLOCKS.chmod(0o600)
+        except OSError:
+            pass
+
+    def new(self, keep):
+        sid = secrets.token_urlsafe(24)
+        with self.lock:
+            self.sids[sid] = time.time() + (UNLOCK_KEEP_SECONDS if keep else UNLOCK_SECONDS)
+            self._save()
+        return sid
+
+    def ok(self, sid):
+        with self.lock:
+            return bool(sid) and self.sids.get(sid, 0) > time.time()
+
+    def forget(self, sid):
+        with self.lock:
+            self.sids.pop(sid, None)
+            self._save()
 #: this page's own paths; the rest is the control panel's, when it is open
 OWN = ("/", "/index.html", "/shell.js", "/icon.svg", "/favicon.ico", "/screen")
 OWN_PREFIX = ("/panel/", "/gui-web/", "/qr.svg", "/think/")
@@ -1083,6 +1149,7 @@ def run_page(port=80):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
     codes = Codes()
+    unlocks = Unlocks()
     asking = Asking()
     import devicepanel
 
@@ -1324,6 +1391,86 @@ def run_page(port=80):
         "ovos.emkay_device.full.off": full_switch_off,
     })
 
+    # --- Update (the Update page): emkay-update runs as root in its own units; this only asks
+    #     (a file in /run/emkay-update-ask) and reads how far it is
+    def _read(path):
+        try:
+            return json.loads(Path(path).read_text())
+        except (OSError, ValueError):
+            return {}
+
+    def _release():
+        try:
+            return dict(l.split("=", 1) for l in Path("/etc/emkay-release").read_text().splitlines() if "=" in l)
+        except OSError:
+            return {}
+
+    def _ask(what):
+        ask = Path("/run/emkay-update-ask")
+        if not ask.is_dir():
+            raise ValueError("update.err.none")
+        (ask / what).touch()
+
+    def _short(build):
+        # 202612221600-f881d5b -> 22.12 16:00 (f881d5b)
+        b = str(build or "")
+        m = re.match(r"^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})-(\w+)$", b)
+        return f"{m[3]}.{m[2]}.{m[1]} {m[4]}:{m[5]} ({m[6]})" if m else b
+
+    def update_info():
+        rel = _release()
+        build = rel.get("EMKAY_BUILD", "")
+        checked = _read("/var/lib/emkay/update-check.json")
+        st = _read("/run/emkay-update/state.json")
+        last = _read("/var/lib/emkay/update-last.json")
+        new = checked.get("new") if checked.get("new") and checked.get("new") != build else None
+        step = st.get("step", "idle")
+        # a step left behind by a run that died (no unit runs now) is no step
+        busy = step in ("checking", "downloading", "writing", "restarting", "bootloader")
+        if busy and time.time() - st.get("at", 0) > 600 and step != "writing":
+            busy, step = False, "idle"
+        return {"ab": Path("/etc/emkay-layout").exists() and not Path("/var/lib/emkay/no-second-side").exists(),
+                "build": _short(build), "channel": rel.get("EMKAY_BOOTABLE_VERSION", ""),
+                "new": bool(new), "new_build": _short(new), "mb": checked.get("mb") or 0,
+                "checked": time.strftime("%d.%m %H:%M", time.localtime(checked["at"])) if checked.get("at") else "",
+                "check_failed": bool(checked.get("error")),
+                "busy": busy, "step": step, "progress": st.get("progress"), "error": st.get("error", ""),
+                "last_ok": bool(last.get("ok")) and last.get("build") == build
+                and time.time() - last.get("at", 0) < 86400,
+                "last_failed": last.get("ok") is False and time.time() - last.get("at", 0) < 86400}
+
+    def update_status(_d, _h):
+        i = update_info()
+        i["state"] = "busy" if i["busy"] else "new" if i["new"] else "ok"
+        i["can_apply"] = i["ab"] and i["new"] and not i["busy"]
+        i["can_check"] = i["ab"] and not i["busy"]
+        return i
+
+    def update_job(_d, _h):
+        i = update_info()
+        if i["busy"]:
+            return {"state": "running", "text": f"update.job.{i['step']}", "progress": i["progress"],
+                    "mb": i.get("mb", 0)}
+        if i["step"] == "failed":
+            return {"state": "failed", "text": "update.job.failed", "error": i["error"]}
+        return {"state": "idle"}
+
+    def update_check(_d, _h):
+        _ask("check")
+        return {"ok": True}
+
+    def update_apply(d, here):
+        take(d, here)
+        if not update_info()["new"]:
+            raise ValueError("update.err.nothing")
+        _ask("apply")
+        return {"ok": True}
+
+    devicepanel.HANDLERS.update({
+        "ovos.emkay_device.update.status": update_status, "ovos.emkay_device.update.job": update_job,
+        "ovos.emkay_device.update.check": update_check, "ovos.emkay_device.update.apply": update_apply,
+    })
+
     devicepanel.HANDLERS.update({
         "ovos.emkay_device.panel.status": panel_status, "ovos.emkay_device.panel.on": panel_on,
         "ovos.emkay_device.panel.off": panel_off, "ovos.emkay_device.panel.open": panel_open,
@@ -1352,9 +1499,11 @@ def run_page(port=80):
     })
 
     class Page(BaseHTTPRequestHandler):
-        def _send(self, status, body, ctype="application/json"):
+        def _send(self, status, body, ctype="application/json", headers=()):
             data = body if isinstance(body, bytes) else json.dumps(body).encode()
             self.send_response(status)
+            for k, v in headers:
+                self.send_header(k, v)
             self.send_header("Content-Type", ctype)
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(data)))
@@ -1370,14 +1519,52 @@ def run_page(port=80):
             return self.client_address[0] in ("127.0.0.1", "::1")
 
         def _take(self, digits):
-            if not self._here():
+            if not self._unlocked():
                 codes.take(digits)
+
+        def _cookie(self, name):
+            from http.cookies import SimpleCookie
+            c = SimpleCookie()
+            try:
+                c.load(self.headers.get("Cookie") or "")
+            except Exception:  # noqa: BLE001 - a cookie we can't read is no cookie
+                return ""
+            return c[name].value if name in c else ""
+
+        def _unlocked(self):
+            """On the device's own screen, or a browser that said the code (one unlock)."""
+            return self._here() or unlocks.ok(self._cookie(UNLOCK_COOKIE))
+
+        def _unlock(self, method, body):
+            """GET: locked or not; POST {"say": true}: the device says a code;
+            POST {"code", "keep"}: unlock this browser; DELETE: lock it again."""
+            if method == "GET":
+                return self._send(200, {"locked": not self._unlocked()})
+            if method == "DELETE":
+                unlocks.forget(self._cookie(UNLOCK_COOKIE))
+                return self._send(200, {"locked": not self._here()},
+                                  headers=[("Set-Cookie", f"{UNLOCK_COOKIE}=; Path=/; Max-Age=0; SameSite=Strict")])
+            if body.get("say"):
+                try:
+                    codes.new()
+                except ValueError as e:
+                    return self._send(429, {"detail": str(e)})
+                return self._send(200, {"seconds": CODE_SECONDS})
+            try:
+                codes.take(body.get("code"))
+            except ValueError as e:
+                return self._send(403, {"detail": str(e)})
+            keep = bool(body.get("keep"))
+            sid = unlocks.new(keep)
+            age = UNLOCK_KEEP_SECONDS if keep else UNLOCK_SECONDS
+            return self._send(200, {"locked": False}, headers=[(
+                "Set-Cookie", f"{UNLOCK_COOKIE}={sid}; Path=/; Max-Age={age}; HttpOnly; SameSite=Strict")])
 
         def _panel(self, method):
             """The device's pages under /panel/ (devicepanel.py)."""
             u = urllib.parse.urlsplit(self.path)
             if u.path == "/panel/static/branding.json":
-                return self._send(200, {"name": "Emkay"})
+                return self._send(200, {"name": "Emkay", "logo": "/icon.svg"})   # its picture in the head, as the house's
             if u.path.startswith("/panel/static/nav/"):
                 svg = devicepanel.nav_icon(u.path.rsplit("/", 1)[-1])
                 return self._send(200, svg, "image/svg+xml") if svg else self._send(404, {"error": "not here"})
@@ -1389,8 +1576,19 @@ def run_page(port=80):
                     body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 65536)) or b"{}")
                 except ValueError:
                     return self._send(400, {"detail": "not json"})
+            if u.path == "/panel/api/unlock":
+                return self._unlock(method, body)
+            if u.path == "/panel/api/front" and method == "GET":
+                # the front of the device's page: how it is, a line under each tile (shell.js)
+                st = where_status({}, False)
+                return self._send(200, {"name": st["name"], "model": st["model"], "ip": st["ip"],
+                                        "mode": st.get("mode"), "house": st.get("house") or "",
+                                        "connected": bool(st.get("connected")),
+                                        "dev": dev_status({}, False)["state"],
+                                        "panel": panel_status({}, False)["state"],
+                                        "update": update_status({}, False)["state"]})
             q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
-            status_, answer = devicepanel.handle(method, u.path[len("/panel/api/"):], q, body, self._here(),
+            status_, answer = devicepanel.handle(method, u.path[len("/panel/api/"):], q, body, self._unlocked(),
                                                  self.headers.get("Host") or "")
             return self._send(status_, answer)
 
@@ -1482,6 +1680,8 @@ def run_page(port=80):
             return self._behind("PUT")
 
         def do_DELETE(self):
+            if self.path.split("?")[0] == "/panel/api/unlock" and mode() != "ha":
+                return self._unlock("DELETE", {})
             return self._behind("DELETE")
 
         def do_PATCH(self):
@@ -1494,7 +1694,9 @@ def run_page(port=80):
             if self.path.startswith("/panel/"):
                 return self._panel("GET")
             if path in ("/", "/index.html"):
-                return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+                # in the device's language, as its voice – not the browser's (emkay-bootable: one language)
+                html = PAGE.read_text().replace('<html lang="en">', f'<html lang="{device_lang()}">', 1)
+                return self._send(200, html.encode(), "text/html; charset=utf-8")
             if path == "/shell.js":
                 return self._send(200, (PAGE.parent / "shell.js").read_bytes(), "text/javascript")
             if path.startswith("/gui-web/"):      # ovos-gui-web's library, as the screen has it

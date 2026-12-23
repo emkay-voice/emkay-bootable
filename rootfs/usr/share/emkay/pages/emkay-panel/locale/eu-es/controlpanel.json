@@ -18,5 +18,6 @@
  "where.err.code": "Eskatu kodea lehenik – gailuak ozen esaten du.",
  "where.err.wrong": "Hori ez da kodea.",
  "where.err.three": "Kode okerra hiru aldiz – eskatu berri bat.",
- "where.err.wait": "Itxaron pixka bat kode berri bat eskatu aurretik."
+ "where.err.wait": "Itxaron pixka bat kode berri bat eskatu aurretik.",
+ "panel.on.text": "Kontrol-panela denbora batez irekitzen da gailu honetan."
 }

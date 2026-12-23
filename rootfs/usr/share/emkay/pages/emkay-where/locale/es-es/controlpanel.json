@@ -37,5 +37,6 @@
  "where.err.three": "Código incorrecto tres veces: pide uno nuevo.",
  "where.err.wait": "Espera un momento antes de pedir un código nuevo.",
  "where.err.house": "Únete primero a una casa.",
- "where.err.small": "Este dispositivo no tiene memoria para pensar por sí mismo."
+ "where.err.small": "Este dispositivo no tiene memoria para pensar por sí mismo.",
+ "where.forget.text": "El dispositivo sale de la casa y olvida su clave."
 }

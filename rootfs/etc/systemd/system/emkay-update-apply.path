@@ -1,0 +1,8 @@
+[Unit]
+Description=Emkay – the page asks for the update
+
+[Path]
+PathExists=/run/emkay-update-ask/apply
+
+[Install]
+WantedBy=multi-user.target

@@ -46,22 +46,17 @@
    ]
   },
   {
-   "type": "form",
+   "type": "status",
    "heading": "dev.on.title",
    "query": "ovos.emkay_device.dev.status",
    "show": "!on",
-   "fields": [
+   "actions": [
     {
-     "name": "code",
-     "label": "where.code.field",
-     "hint": "where.code.hint",
-     "max_length": 4
+     "label": "dev.on",
+     "send": "ovos.emkay_device.dev.on"
     }
    ],
-   "save": {
-    "send": "ovos.emkay_device.dev.on",
-    "label": "dev.on"
-   }
+   "text": "dev.on.text"
   },
   {
    "type": "status",
@@ -110,12 +105,6 @@
    "show": "show_set",
    "fields": [
     {
-     "name": "code",
-     "label": "where.code.field",
-     "hint": "where.code.hint",
-     "max_length": 4
-    },
-    {
      "name": "key",
      "type": "password",
      "label": "full.key.new",
@@ -134,12 +123,6 @@
    "show": "show_on",
    "fields": [
     {
-     "name": "code",
-     "label": "where.code.field",
-     "hint": "where.code.hint",
-     "max_length": 4
-    },
-    {
      "name": "key",
      "type": "password",
      "label": "full.key",
@@ -150,18 +133,6 @@
     "send": "ovos.emkay_device.full.on",
     "label": "full.on"
    }
-  },
-  {
-   "type": "actions",
-   "heading": "where.code.title",
-   "actions": [
-    {
-     "label": "where.code.say",
-     "send": "ovos.emkay_device.where.code",
-     "privileged": false,
-     "done": "where.code.said"
-    }
-   ]
   }
  ]
 }

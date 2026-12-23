@@ -34,5 +34,6 @@
  "full.key.new": "Aukeratu ezarpenen kodea",
  "full.key.new.hint": "Gutxienez 8 karaktere. Panelak hemendik aurrera eskatuko du – orri honen atzean ere bai.",
  "full.err.key": "Hori ez da ezarpenen kodea.",
- "full.err.short": "Kodeak gutxienez 8 karaktere izan behar ditu."
+ "full.err.short": "Kodeak gutxienez 8 karaktere izan behar ditu.",
+ "dev.on.text": "Emkayren gainean eraikitzen dutenentzako tresnak."
 }

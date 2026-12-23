@@ -47,34 +47,17 @@
    ]
   },
   {
-   "type": "form",
+   "type": "status",
    "heading": "panel.on.title",
    "query": "ovos.emkay_device.panel.status",
    "show": "can_on",
-   "fields": [
-    {
-     "name": "code",
-     "label": "where.code.field",
-     "hint": "where.code.hint",
-     "max_length": 4
-    }
-   ],
-   "save": {
-    "send": "ovos.emkay_device.panel.on",
-    "label": "panel.on"
-   }
-  },
-  {
-   "type": "actions",
-   "heading": "where.code.title",
    "actions": [
     {
-     "label": "where.code.say",
-     "send": "ovos.emkay_device.where.code",
-     "privileged": false,
-     "done": "where.code.said"
+     "label": "panel.on",
+     "send": "ovos.emkay_device.panel.on"
     }
-   ]
+   ],
+   "text": "panel.on.text"
   }
  ]
 }
