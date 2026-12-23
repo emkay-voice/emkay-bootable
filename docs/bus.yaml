@@ -10,3 +10,88 @@ emits:
   speak:
     when: says a line
     data: '{lang, utterance}'
+  emkay.house.waiting:
+    when: 'on the device''s local bus, before a sentence is matched: asks the bridge whether the house waits for an answer to its own question'
+  mycroft.skill.handler.start:
+    when: 'on the local bus: the sentence is handed to the house'
+    data: '{name}'
+  mycroft.skill.handler.complete:
+    when: 'on the local bus, right after: the device''s own part is done, so it doesn''t say it didn''t understand'
+    data: '{name}'
+  ovos.peers.get:
+    when: asks the device's peers whether it is in the house yet, to borrow its music
+  ovos.peers.house.join:
+    when: joins the house to borrow its music, with the house's code
+    data: '{code}'
+  ovos.peers.house.leave:
+    when: 'the device forgets the house: it no longer borrows from it either'
+  recognizer_loop:utterance:
+    when: a sentence for the house, sent up as the house hears one
+    data: '{utterances, lang}'
+listens:
+  ovos.emkay_device.assist.status:
+    does: 'device''s settings page: how the Home Assistant satellite is'
+  ovos.emkay_device.assist.values:
+    does: 'device''s settings page: the satellite''s settings, for its form'
+  ovos.emkay_device.assist.save:
+    does: 'device''s settings page: saves Home Assistant''s address, the dashboard and the screen'
+  ovos.emkay_device.assist.authorize:
+    does: 'device''s settings page: Home Assistant''s own login, opened'
+    data: '{host}'
+    reply: '{authorize: the address}'
+  ovos.emkay_device.assist.logout:
+    does: 'device''s settings page: logs out of Home Assistant'
+  ovos.emkay_device.assist.ssh:
+    does: 'device''s settings page: SSH on or off'
+    data: '{on}'
+  ovos.emkay_device.dev.status:
+    does: 'device''s settings page: whether Emkay Dev is on, and whether its terminal can be opened'
+  ovos.emkay_device.dev.on:
+    does: 'device''s settings page: Emkay Dev on, for an hour'
+  ovos.emkay_device.dev.off:
+    does: 'device''s settings page: Emkay Dev off, and its terminals closed'
+  ovos.emkay_device.dev.terminal:
+    does: 'device''s settings page: the address of Emkay Terminal for this device, opened'
+  ovos.emkay_device.full.status:
+    does: 'device''s settings page: whether the full control panel runs'
+  ovos.emkay_device.full.on:
+    does: 'device''s settings page: the full control panel on; it stays on'
+  ovos.emkay_device.full.off:
+    does: 'device''s settings page: the full control panel off'
+  ovos.emkay_device.panel.status:
+    does: 'device''s settings page: whether the control panel can be opened from the network now'
+  ovos.emkay_device.panel.on:
+    does: 'device''s settings page: lets the control panel be opened, for an hour'
+  ovos.emkay_device.panel.off:
+    does: 'device''s settings page: closes it again, for everyone who had it open'
+  ovos.emkay_device.panel.open:
+    does: 'device''s settings page: the control panel''s address with a code that works once, within a minute'
+  ovos.emkay_device.update.status:
+    does: 'device''s settings page: which version the device is'
+  ovos.emkay_device.update.job:
+    does: 'device''s settings page: how far an update is'
+  ovos.emkay_device.update.check:
+    does: 'device''s settings page: looks for a newer version'
+  ovos.emkay_device.update.apply:
+    does: 'device''s settings page: updates the device'
+  ovos.emkay_device.where.status:
+    does: 'device''s settings page: where the device thinks: by itself, in a house, or in Home Assistant'
+  ovos.emkay_device.where.code:
+    does: 'device''s settings page: makes a new four-digit code, which the device says aloud'
+  ovos.emkay_device.where.change.values:
+    does: 'device''s settings page: where it thinks now, for the form'
+  ovos.emkay_device.where.change:
+    does: 'device''s settings page: changes where it thinks'
+    data: '{mode: self, house or ha}'
+  ovos.emkay_device.where.houses:
+    does: 'device''s settings page: the houses found on the network'
+  ovos.emkay_device.where.join.values:
+    does: 'device''s settings page: whether it is in a house already, for the form'
+  ovos.emkay_device.where.join:
+    does: 'device''s settings page: asks to join a house on the network'
+    data: '{house}'
+  ovos.emkay_device.where.pair:
+    does: 'device''s settings page: joins a house with its pairing link'
+    data: '{link}'
+  ovos.emkay_device.where.forget:
+    does: 'device''s settings page: forgets the house'
