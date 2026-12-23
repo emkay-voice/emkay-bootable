@@ -1,0 +1,118 @@
+#!/usr/bin/python3
+"""Emkay Assist's screen as a light on its device in Home Assistant.
+
+Someone with Home Assistant finds an Emkay where they find any voice
+satellite: on its ESPHome device page. There, besides LVA's own Mute,
+Volume and wake word, the screen is a light – light.<name>_screen:
+
+- on and off, and its brightness: the display's backlight
+  (/sys/class/backlight, the video group may write it)
+- its effect: what the screen shows when nobody talks – Emkay's face or the
+  dashboard – the same choice as on the device's page (Emkay Assist), told
+  to Emkay Assist's page server (assist/panel.py, POST /screen)
+
+A peripheral of Linux Voice Assistant on its peripheral API, version 1
+(ws://127.0.0.1:6055/v1): only version 1 lets a peripheral register entities.
+The buttons and the ring stay on version 2 (emkay-assist-board).
+
+Run as emkay (group video) by emkay-assist-ha.service, with Home Assistant only.
+"""
+import asyncio
+import glob
+import json
+import os
+import urllib.request
+
+import websockets
+
+LVA = "ws://127.0.0.1:6055/v1"
+ASSIST = "http://127.0.0.1:8089"
+CONF = os.path.expanduser("~/.config/mycroft/mycroft.conf")
+
+#: the light's name and its effects, in the device's language
+WORDS = {
+    "en": ("Screen", {"face": "Emkay's face", "dashboard": "Dashboard"}),
+    "da": ("Skærm", {"face": "Emkays ansigt", "dashboard": "Dashboard"}),
+    "de": ("Bildschirm", {"face": "Emkays Gesicht", "dashboard": "Dashboard"}),
+    "sv": ("Skärm", {"face": "Emkays ansikte", "dashboard": "Instrumentpanel"}),
+    "nb": ("Skjerm", {"face": "Emkays ansikt", "dashboard": "Dashbord"}),
+    "nl": ("Scherm", {"face": "Emkays gezicht", "dashboard": "Dashboard"}),
+    "fr": ("Écran", {"face": "Le visage d'Emkay", "dashboard": "Tableau de bord"}),
+    "es": ("Pantalla", {"face": "La cara de Emkay", "dashboard": "Panel"}),
+    "it": ("Schermo", {"face": "Il volto di Emkay", "dashboard": "Dashboard"}),
+    "pt": ("Ecrã", {"face": "O rosto do Emkay", "dashboard": "Painel"}),
+    "ca": ("Pantalla", {"face": "La cara de l'Emkay", "dashboard": "Tauler"}),
+    "gl": ("Pantalla", {"face": "A cara de Emkay", "dashboard": "Panel"}),
+    "eu": ("Pantaila", {"face": "Emkayren aurpegia", "dashboard": "Aginte-panela"}),
+}
+
+
+def lang():
+    try:
+        code = json.load(open(CONF)).get("lang") or "en-us"
+    except (OSError, ValueError):
+        code = "en-us"
+    return code.lower().split("-")[0]
+
+
+def backlight():
+    found = sorted(glob.glob("/sys/class/backlight/*"))
+    return found[0] if found else None
+
+
+def set_backlight(on, level):
+    bl = backlight()
+    if not bl:
+        return
+    try:
+        top = int(open(os.path.join(bl, "max_brightness")).read().strip() or 255)
+        value = max(1, round(top * max(0.05, min(1.0, level)))) if on else 0
+        with open(os.path.join(bl, "brightness"), "w") as f:
+            f.write(str(value))
+    except (OSError, ValueError) as e:
+        print(f"backlight: {e}", flush=True)
+
+
+def set_screen(which):
+    req = urllib.request.Request(f"{ASSIST}/screen", data=json.dumps({"screen": which}).encode(),
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        urllib.request.urlopen(req, timeout=10).read()
+    except OSError as e:
+        print(f"screen: {e}", flush=True)
+
+
+async def run():
+    name, effects = WORDS.get(lang(), WORDS["en"])
+    by_effect = {v: k for k, v in effects.items()}
+    wait = 1
+    while True:
+        try:
+            async with websockets.connect(LVA) as ws:
+                wait = 1
+                send = lambda c, d=None: ws.send(json.dumps({"command": c, **({"data": d} if d else {})}))  # noqa: E731
+                await send("peripheral_status", {"status": "started"})
+                await send("register_light", {"name": name, "object_id": "screen",
+                                              "effects": [effects["face"], effects["dashboard"]],
+                                              "supports_rgb": False, "supports_brightness": bool(backlight())})
+                await send("peripheral_status", {"status": "connected"})
+                async for raw in ws:
+                    try:
+                        msg = json.loads(raw)
+                    except ValueError:
+                        continue
+                    d = msg.get("data") or {}
+                    if msg.get("event") != "light_command" or d.get("object_id") != "screen":
+                        continue
+                    set_backlight(bool(d.get("state", True)), float(d.get("brightness") or 1.0))
+                    which = by_effect.get(d.get("effect") or "")
+                    if which:
+                        set_screen(which)
+        except (OSError, websockets.WebSocketException) as e:
+            print(f"LVA: {e}; again in {wait} s", flush=True)
+        await asyncio.sleep(wait)
+        wait = min(wait * 2, 30)
+
+
+if __name__ == "__main__":
+    asyncio.run(run())

@@ -1,0 +1,18 @@
+# Emkay Assist's screen as a light on its device in Home Assistant: on/off and
+# brightness the backlight, its effect the face or the dashboard (emkay-assist-ha).
+[Unit]
+Description=Emkay Assist – the screen in Home Assistant
+After=user@1000.service
+
+[Service]
+# only for Emkay Assist; with OpenVoiceOS, its own pages have the screen
+ExecCondition=/usr/local/bin/emkay-house is ha
+User=emkay
+Group=emkay
+SupplementaryGroups=video
+ExecStart=/usr/local/sbin/emkay-assist-ha
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
