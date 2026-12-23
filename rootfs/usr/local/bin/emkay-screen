@@ -19,7 +19,7 @@ export WLR_RENDERER_ALLOW_SOFTWARE=1
 COMMON=(--ozone-platform=wayland --noerrdialogs --disable-infobars --no-first-run
 	--password-store=basic --user-data-dir=/home/emkay/.config/emkay-screen)
 ls /dev/dri/renderD* >/dev/null 2>&1 || COMMON+=(--disable-gpu)
-KIOSK=(--disable-session-crashed-bubble --disable-features=Translate,TranslateUI,MediaRouter
+KIOSK=(--hide-scrollbars --disable-session-crashed-bubble --disable-features=Translate,TranslateUI,MediaRouter
 	--disable-pinch --overscroll-history-navigation=0
 	--autoplay-policy=no-user-gesture-required --check-for-update-interval=31536000)
 

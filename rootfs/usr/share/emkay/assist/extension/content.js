@@ -31,6 +31,11 @@
         return;
       }
     }
+    // no scrollbar on a touch screen: Home Assistant's page kept its white one at the
+    // edge, also beside the face (the face covers the page, not its scrollbar)
+    const bare = document.createElement("style");
+    bare.textContent = "html,body{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}";
+    (document.head || document.documentElement).append(bare);
     const mount = () => {
       import(chrome.runtime.getURL("face.js"))
         .then((m) => m.assistFace(document.body, { dashboard: true, screen: s.screen || "face" }))
