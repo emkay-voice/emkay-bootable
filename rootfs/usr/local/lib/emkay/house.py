@@ -583,6 +583,11 @@ ASK = "emkay.house.ask"              # the house stage's match (emkay-house-pipe
 FROM_HOUSE = "emkay_from_house"
 #: the device's answers to the house's questions about it (emkay-home hive.py ALLOWED)
 REPLIES = ("ovos.common_play.SEI.get.response", "mycroft.volume.get.response", "mycroft.mic.get_status.response")
+#: the house's buttons (ovos-skill-home-panel here) ask the house's smart home, not the
+#: device's own: these go up in this device's session, and the answers come back down
+#: (emkay-home hive.py ALLOWED). The device's own ovos-PHAL-plugin-home is off meanwhile.
+HOME_ASKS = ("ovos.home.get", "ovos.home.site.get", "ovos.home.set", "ovos.home.scene.activate")
+HOME_PLUGIN = "ovos-PHAL-plugin-home"
 TAP = "gui.interaction"              # GUI-1 §7: a tap, up to the house (#16, emkay-home#106)
 NAMESPACE = re.compile(r"^[\w-]+\.[\w-]+$")     # a skill's id: ovos-skill-weather.openvoiceos
 EVENT = re.compile(r"^[\w.-]{1,80}$")     # context mark on what the bridge puts on this bus from the house
@@ -631,11 +636,16 @@ def hybrid_conf(on):
         others = [s for s in _skill_ids() if not s.split(".")[0] in DEVICE_SKILLS]
         conf.setdefault("intents", {})["pipeline"] = HYBRID_PIPELINE
         conf.setdefault("skills", {})["blacklisted_skills"] = others
+        # the house's smart home answers (HOME_ASKS), not an empty one here
+        conf.setdefault("PHAL", {}).setdefault(HOME_PLUGIN, {})["enabled"] = False
         conf[HYBRID_KEY] = True
     elif conf.pop(HYBRID_KEY, False):
         conf.get("intents", {}).pop("pipeline", None)
         conf.get("skills", {}).pop("blacklisted_skills", None)
-        for k in ("intents", "skills"):
+        conf.get("PHAL", {}).get(HOME_PLUGIN, {}).pop("enabled", None)
+        if conf.get("PHAL", {}).get(HOME_PLUGIN) == {}:
+            conf["PHAL"].pop(HOME_PLUGIN)
+        for k in ("intents", "skills", "PHAL"):
             if conf.get(k) == {}:
                 conf.pop(k)
     if json.dumps(conf, sort_keys=True) == before:
@@ -840,6 +850,8 @@ def run_bridge():
         # its skills and pipeline changed: ovos-core starts again with them (or stops, its unit asks)
         subprocess.run(["systemctl", "--user", "--no-block", "restart" if hyb else "stop", "ovos-core.service"],
                        check=False)
+        # and PHAL, without the device's own smart home (HOME_ASKS go to the house's)
+        subprocess.run(["systemctl", "--user", "--no-block", "restart", "ovos-phal.service"], check=False)
     print("hybrid: the device's own skills here, the rest in the house" if hyb else "a thin satellite", flush=True)
 
     # hear and speak in the house when this device hasn't the memory to think
@@ -871,7 +883,7 @@ def run_bridge():
             local.emit(m.forward("mycroft.skill.handler.complete", {"name": "emkay-house"}))
             m = Message("recognizer_loop:utterance", {"utterances": m.data.get("utterances") or [],
                                                       "lang": m.data.get("lang") or lang}, m.context)
-        if m.msg_type in ("recognizer_loop:utterance", TAP) or m.msg_type in REPLIES:
+        if m.msg_type in ("recognizer_loop:utterance", TAP) or m.msg_type in REPLIES or m.msg_type in HOME_ASKS:
             if m.msg_type != TAP:
                 house_waits["until"] = 0.0      # answered, or asked anew
             # the session the house last gave back (active skills, a skill
@@ -942,6 +954,15 @@ def run_bridge():
 
     for t in REPLIES:
         local.on(t, replied)
+
+    def home_asked(m):
+        """The house's buttons here ask the house's smart home (HOME_ASKS)."""
+        if not (m.context or {}).get(FROM_HOUSE):
+            up(m)
+
+    if hyb:
+        for t in HOME_ASKS:
+            local.on(t, home_asked)
     if hyb:
         local.on("emkay.house.waiting", waiting)
         local.on("ovos.intent.matched", stopped)
