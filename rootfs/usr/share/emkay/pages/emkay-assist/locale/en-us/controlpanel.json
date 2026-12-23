@@ -22,5 +22,17 @@
  "assist.ha.hint": "As http://homeassistant.local:8123 – then log the screen in above.",
  "assist.dashboard.field": "Dashboard",
  "assist.dashboard.hint": "Its path, as /lovelace or /dashboard-kitchen. Empty: the default one.",
- "assist.screen.field": "When nobody talks, the screen shows"
+ "assist.screen.field": "When nobody talks, the screen shows",
+ "assist.link": "Home Assistant",
+ "assist.link.on": "Connected",
+ "assist.link.off": "Not connected",
+ "assist.restart": "Start Emkay Assist again",
+ "assist.restart.done": "Emkay Assist starts again – back in a moment.",
+ "assist.happened": "What happened",
+ "assist.happened.none": "Nothing heard yet.",
+ "assist.light": "In Home Assistant the screen is a light on this device, Screen: on, off and brightness are its backlight, its effect what it shows (Emkay's face or the dashboard).",
+ "where.err.code": "Ask for the code first – the device says it aloud.",
+ "where.err.wrong": "That isn't the code.",
+ "where.err.three": "Wrong code three times – ask for a new one.",
+ "where.err.wait": "Wait a moment before asking for a new code."
 }

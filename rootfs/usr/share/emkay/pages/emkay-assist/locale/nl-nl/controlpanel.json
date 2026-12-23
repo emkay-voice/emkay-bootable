@@ -22,5 +22,17 @@
  "assist.ha.hint": "Zoals http://homeassistant.local:8123 – meld daarna het scherm hierboven aan.",
  "assist.dashboard.field": "Dashboard",
  "assist.dashboard.hint": "Het pad, zoals /lovelace of /dashboard-keuken. Leeg: het standaarddashboard.",
- "assist.screen.field": "Als niemand praat, toont het scherm"
+ "assist.screen.field": "Als niemand praat, toont het scherm",
+ "assist.link": "Home Assistant",
+ "assist.link.on": "Verbonden",
+ "assist.link.off": "Niet verbonden",
+ "assist.restart": "Emkay Assist opnieuw starten",
+ "assist.restart.done": "Emkay Assist start opnieuw – zo terug.",
+ "assist.happened": "Wat er gebeurde",
+ "assist.happened.none": "Nog niets gehoord.",
+ "assist.light": "In Home Assistant is het scherm een lamp op dit apparaat, Scherm: aan, uit en helderheid zijn de achtergrondverlichting, het effect wat het toont (Emkays gezicht of het dashboard).",
+ "where.err.code": "Vraag eerst om de code – het apparaat zegt hem hardop.",
+ "where.err.wrong": "Dat is niet de code.",
+ "where.err.three": "Drie keer een verkeerde code – vraag om een nieuwe.",
+ "where.err.wait": "Wacht even voordat je om een nieuwe code vraagt."
 }

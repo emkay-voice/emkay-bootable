@@ -22,5 +22,17 @@
  "assist.ha.hint": "Etwa http://homeassistant.local:8123 – dann melde den Bildschirm oben an.",
  "assist.dashboard.field": "Dashboard",
  "assist.dashboard.hint": "Sein Pfad, etwa /lovelace oder /dashboard-kueche. Leer: das Standard-Dashboard.",
- "assist.screen.field": "Wenn niemand spricht, zeigt der Bildschirm"
+ "assist.screen.field": "Wenn niemand spricht, zeigt der Bildschirm",
+ "assist.link": "Home Assistant",
+ "assist.link.on": "Verbunden",
+ "assist.link.off": "Nicht verbunden",
+ "assist.restart": "Emkay Assist neu starten",
+ "assist.restart.done": "Emkay Assist startet neu – gleich wieder da.",
+ "assist.happened": "Was passiert ist",
+ "assist.happened.none": "Noch nichts gehört.",
+ "assist.light": "In Home Assistant ist der Bildschirm ein Licht an diesem Gerät, Bildschirm: Ein, Aus und Helligkeit sind die Hintergrundbeleuchtung, der Effekt, was er zeigt (Emkays Gesicht oder das Dashboard).",
+ "where.err.code": "Frag zuerst nach dem Code – das Gerät sagt ihn laut.",
+ "where.err.wrong": "Das ist nicht der Code.",
+ "where.err.three": "Dreimal falscher Code – frag nach einem neuen.",
+ "where.err.wait": "Warte einen Moment, bevor du nach einem neuen Code fragst."
 }

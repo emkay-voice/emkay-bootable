@@ -22,5 +22,17 @@
  "assist.ha.hint": "Comme http://homeassistant.local:8123 – puis connecte l'écran ci-dessus.",
  "assist.dashboard.field": "Tableau de bord",
  "assist.dashboard.hint": "Son chemin, comme /lovelace ou /dashboard-cuisine. Vide : celui par défaut.",
- "assist.screen.field": "Quand personne ne parle, l'écran montre"
+ "assist.screen.field": "Quand personne ne parle, l'écran montre",
+ "assist.link": "Home Assistant",
+ "assist.link.on": "Connecté",
+ "assist.link.off": "Non connecté",
+ "assist.restart": "Redémarrer Emkay Assist",
+ "assist.restart.done": "Emkay Assist redémarre – de retour dans un instant.",
+ "assist.happened": "Ce qui s'est passé",
+ "assist.happened.none": "Rien entendu pour l'instant.",
+ "assist.light": "Dans Home Assistant, l'écran est une lumière de cet appareil, Écran : allumé, éteint et luminosité sont son rétroéclairage, son effet ce qu'il montre (le visage d'Emkay ou le tableau de bord).",
+ "where.err.code": "Demande d'abord le code – l'appareil le dit à voix haute.",
+ "where.err.wrong": "Ce n'est pas le code.",
+ "where.err.three": "Code faux trois fois – demandes-en un nouveau.",
+ "where.err.wait": "Attends un instant avant de demander un nouveau code."
 }

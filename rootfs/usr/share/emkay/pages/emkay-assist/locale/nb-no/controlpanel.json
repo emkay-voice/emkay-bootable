@@ -22,5 +22,17 @@
  "assist.ha.hint": "Som http://homeassistant.local:8123 – logg så skjermen inn ovenfor.",
  "assist.dashboard.field": "Dashbord",
  "assist.dashboard.hint": "Stien, som /lovelace eller /dashboard-kjokken. Tomt: standarddashbordet.",
- "assist.screen.field": "Når ingen snakker, viser skjermen"
+ "assist.screen.field": "Når ingen snakker, viser skjermen",
+ "assist.link": "Home Assistant",
+ "assist.link.on": "Tilkoblet",
+ "assist.link.off": "Ikke tilkoblet",
+ "assist.restart": "Start Emkay Assist på nytt",
+ "assist.restart.done": "Emkay Assist starter på nytt – tilbake straks.",
+ "assist.happened": "Hva som skjedde",
+ "assist.happened.none": "Ingenting hørt ennå.",
+ "assist.light": "I Home Assistant er skjermen et lys på denne enheten, Skjerm: på, av og lysstyrke er bakgrunnslyset, effekten hva den viser (Emkays ansikt eller dashbordet).",
+ "where.err.code": "Be om koden først – enheten sier den høyt.",
+ "where.err.wrong": "Det er ikke koden.",
+ "where.err.three": "Feil kode tre ganger – be om en ny.",
+ "where.err.wait": "Vent litt før du ber om en ny kode."
 }

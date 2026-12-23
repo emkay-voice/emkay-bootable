@@ -1273,10 +1273,29 @@ def run_page(port=80):
         st = assist("/status") if mode() == "ha" else None
         if not st:
             return {"running": False}
+        seen = _happened()
         return {"running": True, "ha": st.get("ha", ""), "logged_in": st.get("logged_in", False),
+                "connected": bool(seen.get("ha")), "since": seen.get("since", ""),
+                "link": "on" if seen.get("ha") else "off",
                 "logged": "yes" if st.get("logged_in") else "no", "dashboard": st.get("dashboard", ""),
                 "screen": st.get("screen", "face"), "can_login": bool(st.get("ha")),
                 "ssh": bool(st.get("ssh")), "ssh_off": not st.get("ssh")}
+
+    def _happened():
+        try:
+            return json.loads((Path.home() / ".config/emkay-assist/happened.json").read_text())
+        except (OSError, ValueError):
+            return {}
+
+    def assist_happened(_d, _h):
+        """The last sentences Home Assistant heard here, and its answers (emkay-assist-ha)."""
+        return {"items": _happened().get("items", [])[:20] if mode() == "ha" else []}
+
+    def assist_restart(d, here):
+        take(d, here)
+        subprocess.run(["systemctl", "--user", "--no-block", "restart", "lva.service"], check=False)
+        _ask_root("services")       # the screen, the board, the screen's light in Home Assistant
+        return {"ok": True}
 
     def assist_values(_d, _h):
         st = assist_status(None, None)
@@ -1596,7 +1615,7 @@ def run_page(port=80):
     A = "ovos.emkay_device.assist."
     devicepanel.HANDLERS.update({
         A + "status": assist_status, A + "values": assist_values, A + "save": assist_save,
-        A + "authorize": assist_authorize,
+        A + "authorize": assist_authorize, A + "happened": assist_happened, A + "restart": assist_restart,
         A + "logout": lambda _d, _h: assist("/logout", {}) or {},
         A + "ssh": lambda d, _h: assist("/ssh", {"on": bool(d.get("on"))}) or {},
     })

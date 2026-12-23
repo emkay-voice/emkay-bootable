@@ -22,5 +22,17 @@
  "assist.ha.hint": "http://homeassistant.local:8123 bezala – gero hasi pantailaren saioa goian.",
  "assist.dashboard.field": "Panela",
  "assist.dashboard.hint": "Bere bidea, /lovelace edo /dashboard-sukaldea bezala. Hutsik: lehenetsia.",
- "assist.screen.field": "Inork hitz egiten ez duenean, pantailak erakusten du"
+ "assist.screen.field": "Inork hitz egiten ez duenean, pantailak erakusten du",
+ "assist.link": "Home Assistant",
+ "assist.link.on": "Konektatuta",
+ "assist.link.off": "Konektatu gabe",
+ "assist.restart": "Berrabiarazi Emkay Assist",
+ "assist.restart.done": "Emkay Assist berrabiarazten ari da: berehala itzuliko da.",
+ "assist.happened": "Zer gertatu den",
+ "assist.happened.none": "Oraindik ez da ezer entzun.",
+ "assist.light": "Home Assistant-en pantaila gailu honetako argi bat da, Pantaila: piztu, itzali eta distira atzeko argia dira, efektua erakusten duena (Emkayren aurpegia edo aginte-panela).",
+ "where.err.code": "Eskatu kodea lehenik – gailuak ozen esaten du.",
+ "where.err.wrong": "Hori ez da kodea.",
+ "where.err.three": "Kode okerra hiru aldiz – eskatu berri bat.",
+ "where.err.wait": "Itxaron pixka bat kode berri bat eskatu aurretik."
 }

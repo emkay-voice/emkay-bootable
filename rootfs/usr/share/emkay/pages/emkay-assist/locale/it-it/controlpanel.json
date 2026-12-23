@@ -22,5 +22,17 @@
  "assist.ha.hint": "Come http://homeassistant.local:8123 – poi collega lo schermo qui sopra.",
  "assist.dashboard.field": "Dashboard",
  "assist.dashboard.hint": "Il suo percorso, come /lovelace o /dashboard-cucina. Vuoto: quella predefinita.",
- "assist.screen.field": "Quando nessuno parla, lo schermo mostra"
+ "assist.screen.field": "Quando nessuno parla, lo schermo mostra",
+ "assist.link": "Home Assistant",
+ "assist.link.on": "Connesso",
+ "assist.link.off": "Non connesso",
+ "assist.restart": "Riavvia Emkay Assist",
+ "assist.restart.done": "Emkay Assist si riavvia: torna tra poco.",
+ "assist.happened": "Cosa è successo",
+ "assist.happened.none": "Ancora niente sentito.",
+ "assist.light": "In Home Assistant lo schermo è una luce di questo dispositivo, Schermo: acceso, spento e luminosità sono la retroilluminazione, l'effetto ciò che mostra (il volto di Emkay o la dashboard).",
+ "where.err.code": "Chiedi prima il codice – il dispositivo lo dice ad alta voce.",
+ "where.err.wrong": "Non è il codice.",
+ "where.err.three": "Codice sbagliato tre volte – chiedine uno nuovo.",
+ "where.err.wait": "Aspetta un momento prima di chiedere un nuovo codice."
 }

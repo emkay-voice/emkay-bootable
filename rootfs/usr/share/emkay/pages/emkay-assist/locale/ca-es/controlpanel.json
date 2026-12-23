@@ -22,5 +22,17 @@
  "assist.ha.hint": "Com http://homeassistant.local:8123 – després inicia la sessió de la pantalla a dalt.",
  "assist.dashboard.field": "Tauler",
  "assist.dashboard.hint": "El seu camí, com /lovelace o /dashboard-cuina. Buit: el predeterminat.",
- "assist.screen.field": "Quan ningú parla, la pantalla mostra"
+ "assist.screen.field": "Quan ningú parla, la pantalla mostra",
+ "assist.link": "Home Assistant",
+ "assist.link.on": "Connectat",
+ "assist.link.off": "No connectat",
+ "assist.restart": "Reinicia l'Emkay Assist",
+ "assist.restart.done": "L'Emkay Assist es reinicia: torna de seguida.",
+ "assist.happened": "Què ha passat",
+ "assist.happened.none": "Encara no s'ha sentit res.",
+ "assist.light": "A Home Assistant la pantalla és un llum d'aquest dispositiu, Pantalla: encès, apagat i brillantor són la retroil·luminació, l'efecte el que mostra (la cara de l'Emkay o el tauler).",
+ "where.err.code": "Demana primer el codi – el dispositiu el diu en veu alta.",
+ "where.err.wrong": "Aquest no és el codi.",
+ "where.err.three": "Codi incorrecte tres vegades – demana'n un de nou.",
+ "where.err.wait": "Espera un moment abans de demanar un codi nou."
 }

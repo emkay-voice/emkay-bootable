@@ -23,6 +23,11 @@
      "when": "running"
     },
     {
+     "label": "assist.link",
+     "value": "{link@assist.link}",
+     "when": "running"
+    },
+    {
      "label": "assist.login",
      "value": "{logged@assist.logged}",
      "when": "running"
@@ -39,11 +44,21 @@
      "when": "running"
     },
     {
+     "text": "assist.light",
+     "when": "running"
+    },
+    {
      "text": "assist.actions",
      "when": "running"
     }
    ],
    "actions": [
+    {
+     "label": "assist.restart",
+     "send": "ovos.emkay_device.assist.restart",
+     "when": "running",
+     "done": "assist.restart.done"
+    },
     {
      "label": "assist.login.go",
      "send": "ovos.emkay_device.assist.authorize",
@@ -74,6 +89,16 @@
      "when": "ssh"
     }
    ]
+  },
+  {
+   "type": "list",
+   "heading": "assist.happened",
+   "query": "ovos.emkay_device.assist.happened",
+   "refresh": 10,
+   "key": "id",
+   "title": "{at} · {heard}",
+   "text": "{answer}",
+   "empty": "assist.happened.none"
   },
   {
    "type": "form",

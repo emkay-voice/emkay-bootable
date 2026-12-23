@@ -22,5 +22,17 @@
  "assist.ha.hint": "Som http://homeassistant.local:8123 – logga sedan in skärmen ovan.",
  "assist.dashboard.field": "Instrumentpanel",
  "assist.dashboard.hint": "Dess sökväg, som /lovelace eller /dashboard-kok. Tomt: standardpanelen.",
- "assist.screen.field": "När ingen pratar visar skärmen"
+ "assist.screen.field": "När ingen pratar visar skärmen",
+ "assist.link": "Home Assistant",
+ "assist.link.on": "Ansluten",
+ "assist.link.off": "Inte ansluten",
+ "assist.restart": "Starta om Emkay Assist",
+ "assist.restart.done": "Emkay Assist startar om – tillbaka strax.",
+ "assist.happened": "Vad som hänt",
+ "assist.happened.none": "Inget hört ännu.",
+ "assist.light": "I Home Assistant är skärmen ett ljus på den här enheten, Skärm: på, av och ljusstyrka är bakgrundsbelysningen, effekten vad den visar (Emkays ansikte eller instrumentpanelen).",
+ "where.err.code": "Be om koden först – enheten säger den högt.",
+ "where.err.wrong": "Det är inte koden.",
+ "where.err.three": "Fel kod tre gånger – be om en ny.",
+ "where.err.wait": "Vänta en stund innan du ber om en ny kod."
 }

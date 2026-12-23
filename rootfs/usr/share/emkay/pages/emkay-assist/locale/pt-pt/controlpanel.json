@@ -22,5 +22,17 @@
  "assist.ha.hint": "Como http://homeassistant.local:8123 – depois inicia a sessão do ecrã acima.",
  "assist.dashboard.field": "Painel",
  "assist.dashboard.hint": "O caminho, como /lovelace ou /dashboard-cozinha. Vazio: o predefinido.",
- "assist.screen.field": "Quando ninguém fala, o ecrã mostra"
+ "assist.screen.field": "Quando ninguém fala, o ecrã mostra",
+ "assist.link": "Home Assistant",
+ "assist.link.on": "Ligado",
+ "assist.link.off": "Não ligado",
+ "assist.restart": "Reiniciar o Emkay Assist",
+ "assist.restart.done": "O Emkay Assist reinicia – volta já.",
+ "assist.happened": "O que aconteceu",
+ "assist.happened.none": "Ainda nada ouvido.",
+ "assist.light": "No Home Assistant o ecrã é uma luz deste dispositivo, Ecrã: ligar, desligar e brilho são a retroiluminação, o efeito o que mostra (o rosto do Emkay ou o painel).",
+ "where.err.code": "Pede primeiro o código – o dispositivo di-lo em voz alta.",
+ "where.err.wrong": "Esse não é o código.",
+ "where.err.three": "Código errado três vezes – pede um novo.",
+ "where.err.wait": "Espera um momento antes de pedir um novo código."
 }

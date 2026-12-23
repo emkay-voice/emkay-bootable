@@ -11,6 +11,10 @@ Volume and wake word, the screen is a light – light.<name>_screen:
   dashboard – the same choice as on the device's page (Emkay Assist), told
   to Emkay Assist's page server (assist/panel.py, POST /screen)
 
+And what happened – the sentences heard and Home Assistant's answers, and
+whether Home Assistant is connected – for the device's page (Emkay Assist),
+in ~/.config/emkay-assist/happened.json.
+
 A peripheral of Linux Voice Assistant on its peripheral API, version 1
 (ws://127.0.0.1:6055/v1): only version 1 lets a peripheral register entities.
 The buttons and the ring stay on version 2 (emkay-assist-board).
@@ -21,6 +25,7 @@ import asyncio
 import glob
 import json
 import os
+import time
 import urllib.request
 
 import websockets
@@ -28,6 +33,46 @@ import websockets
 LVA = "ws://127.0.0.1:6055/v1"
 ASSIST = "http://127.0.0.1:8089"
 CONF = os.path.expanduser("~/.config/mycroft/mycroft.conf")
+HAPPENED = os.path.expanduser("~/.config/emkay-assist/happened.json")
+KEEP = 20
+
+
+class Happened:
+    """The last sentences and answers, and the connection, as the page shows them."""
+    def __init__(self):
+        try:
+            self.data = json.load(open(HAPPENED))
+        except (OSError, ValueError):
+            self.data = {}
+        self.data.setdefault("items", [])
+        self.data["ha"] = False
+        self.now = None
+
+    def save(self):
+        try:
+            os.makedirs(os.path.dirname(HAPPENED), exist_ok=True)
+            with open(HAPPENED + ".new", "w") as f:
+                json.dump(self.data, f)
+            os.replace(HAPPENED + ".new", HAPPENED)
+        except OSError:
+            pass
+
+    def heard(self, text):
+        self.now = {"id": str(int(time.time() * 1000)), "at": time.strftime("%H:%M"), "heard": text, "answer": ""}
+        self.data["items"] = ([self.now] + self.data["items"])[:KEEP]
+        self.save()
+
+    def answered(self, text):
+        if self.now is None:
+            self.heard("…")
+        self.now["answer"] = text
+        self.save()
+
+    def connected(self, on):
+        if self.data.get("ha") != on:
+            self.data["ha"] = on
+            self.data["since"] = time.strftime("%d.%m %H:%M")
+            self.save()
 
 #: the light's name and its effects, in the device's language
 WORDS = {
@@ -85,6 +130,7 @@ def set_screen(which):
 async def run():
     name, effects = WORDS.get(lang(), WORDS["en"])
     by_effect = {v: k for k, v in effects.items()}
+    happened = Happened()
     wait = 1
     while True:
         try:
@@ -102,7 +148,20 @@ async def run():
                     except ValueError:
                         continue
                     d = msg.get("data") or {}
-                    if msg.get("event") != "light_command" or d.get("object_id") != "screen":
+                    ev = msg.get("event")
+                    if ev == "snapshot":
+                        happened.connected(bool(d.get("ha_connected")))
+                    elif ev == "lva_status" or ev == "zeroconf":
+                        happened.connected(d.get("status") == "connected")
+                    elif ev == "disconnected":
+                        happened.connected(False)
+                    elif ev == "stt_text":
+                        happened.heard(str(d.get("text") or ""))
+                    elif ev == "tts_text":
+                        happened.answered(str(d.get("text") or ""))
+                    elif ev == "pipeline_error":
+                        happened.answered("⚠ " + str(d.get("reason") or ""))
+                    if ev != "light_command" or d.get("object_id") != "screen":
                         continue
                     set_backlight(bool(d.get("state", True)), float(d.get("brightness") or 1.0))
                     which = by_effect.get(d.get("effect") or "")
@@ -110,6 +169,7 @@ async def run():
                         set_screen(which)
         except (OSError, websockets.WebSocketException) as e:
             print(f"LVA: {e}; again in {wait} s", flush=True)
+        happened.connected(False)
         await asyncio.sleep(wait)
         wait = min(wait * 2, 30)
 
