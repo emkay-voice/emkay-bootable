@@ -44,11 +44,11 @@ const CSS = `
 
 /** The corner buttons' words: Home Assistant's language, else the browser's. */
 const WORDS = {
-  en: { board: "Dashboard", think: "Where Emkay thinks" },
-  da: { board: "Dashboard", think: "Hvor Emkay tænker" },
-  de: { board: "Dashboard", think: "Wo Emkay denkt" },
-  sv: { board: "Instrumentpanel", think: "Var Emkay tänker" },
-  nb: { board: "Dashbord", think: "Hvor Emkay tenker" },
+  en: { board: "The house's buttons", think: "Where Emkay thinks", back: "Back to Emkay" },
+  da: { board: "Husets knapper", think: "Hvor Emkay tænker", back: "Tilbage til Emkay" },
+  de: { board: "Die Knöpfe des Hauses", think: "Wo Emkay denkt", back: "Zurück zu Emkay" },
+  sv: { board: "Husets knappar", think: "Var Emkay tänker", back: "Tillbaka till Emkay" },
+  nb: { board: "Husets knapper", think: "Hvor Emkay tenker", back: "Tilbake til Emkay" },
 };
 
 /** A Channel (ovos-gui-web's gui1/legacy.ts) that only we talk on. */
@@ -86,9 +86,18 @@ export async function assistFace(parent, { dashboard = false, screen = "face", l
   // the dashboard (away) or the face
   let timer = 0;
   const isAway = () => host.style.transform !== "";
+  // on the dashboard, a way back to the face at once (else it comes back by itself
+  // after a while without a touch): bottom left, where ⌂ was
+  const back = document.createElement("button");
+  Object.assign(back.style, { position: "fixed", left: "12px", bottom: "12px", zIndex: "2147483646",
+    width: "56px", height: "56px", borderRadius: "50%", border: "0", background: "rgba(20,27,36,.85)",
+    color: "#fff", font: "26px system-ui, sans-serif", display: "none", cursor: "pointer", boxShadow: "0 0 0 18px transparent" });
+  back.textContent = "☺";
+  back.addEventListener("click", (e) => { e.stopPropagation(); away(false); }, true);
   function away(on) {
     clearTimeout(timer);
     host.style.transform = on ? "translateY(-105%)" : "";
+    back.style.display = on && dashboard ? "block" : "none";
     if (on && !onDashboard) timer = setTimeout(() => away(false), BACK_MS);
   }
   // LVA is done (and no timer rings): on the dashboard screen the face goes
@@ -105,9 +114,12 @@ export async function assistFace(parent, { dashboard = false, screen = "face", l
     // the device's own page – a touch here is being in the room, so no code
     location.href = "http://127.0.0.1/?back=" + encodeURIComponent(location.href);
   };
+  back.title = back.ariaLabel = w.back;
+  document.body.append(back);
   const corners = [{ name: "listen" }, { name: "activity" },
     { name: "think", slot: "bottom-right", icon: "⇄", label: w.think, open: think }];
-  if (dashboard) corners.push({ name: "board", slot: "top-right", icon: "▦", label: w.board, open: () => away(true) });
+  // the house's buttons – Home Assistant's dashboard – at bottom left, a little house as with Emkay
+  if (dashboard) corners.push({ name: "board", slot: "bottom-left", icon: "⌂", label: w.board, open: () => away(true) });
   try {
     mountCorners(display, corners, { lang, options: { hear: "ha", voice: "ha", think: "ha" } });
   } catch (e) {
