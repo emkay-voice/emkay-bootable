@@ -1487,6 +1487,18 @@ def run_page(port=80):
         _ask("apply")
         return {"ok": True}
 
+    # the pages of use where Emkay thinks now: OpenVoiceOS' control panel only where OpenVoiceOS
+    # runs, Emkay Assist's only with Home Assistant
+    def shown(page_id):
+        m = mode()
+        if page_id == "emkay-panel":
+            return m != "ha"
+        if page_id == "emkay-assist":
+            return m == "ha"
+        return True
+
+    devicepanel.SHOWN = shown
+
     devicepanel.HANDLERS.update({
         "ovos.emkay_device.update.status": update_status, "ovos.emkay_device.update.job": update_job,
         "ovos.emkay_device.update.check": update_check, "ovos.emkay_device.update.apply": update_apply,

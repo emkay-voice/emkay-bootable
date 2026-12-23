@@ -32,6 +32,8 @@ PAGES = Path(os.environ.get("EMKAY_PAGES", "/usr/share/emkay/pages"))
 
 #: message -> fn(data, here) -> answer; filled by the page server (house.py)
 HANDLERS = {}
+#: page id -> whether it is of use now (house.py: where Emkay thinks); all by default
+SHOWN = lambda page_id: True  # noqa: E731
 
 
 def _described():
@@ -95,7 +97,7 @@ def _ask(msg, data, here):
 
 
 def nav():
-    ps = sorted(pages().values(), key=lambda p: (p.raw.get("order", 100), p.id))
+    ps = sorted((p for p in pages().values() if SHOWN(p.id)), key=lambda p: (p.raw.get("order", 100), p.id))
     return {"groups": [{"id": "device", "key": "nav.group.device", "label": "Device", "order": 1}],
             "pages": [p.nav() for p in ps], "pinned": [p.id for p in ps]}
 
@@ -106,7 +108,7 @@ def handle(method, path, query, body, here, host=""):
     if method == "GET" and path == "nav":
         return 200, nav()
     if method == "GET" and path == "pages":
-        return 200, [p.nav() for p in pages().values()]
+        return 200, [p.nav() for p in pages().values() if SHOWN(p.id)]
     parts = path.split("/")
     if len(parts) < 3 or parts[0] != "cp":
         return 404, {"detail": "not here"}
