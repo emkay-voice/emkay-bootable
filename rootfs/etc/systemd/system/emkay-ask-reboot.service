@@ -1,0 +1,7 @@
+[Unit]
+Description=Emkay – start the device again (asked on its page)
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/rm -f /run/emkay-ask/reboot
+ExecStart=/bin/systemctl reboot

@@ -1,0 +1,9 @@
+# The device's page (Enheden) asks: a file in /run/emkay-ask (house.py, as emkay).
+[Unit]
+Description=Emkay – the page asks: reboot
+
+[Path]
+PathExists=/run/emkay-ask/reboot
+
+[Install]
+WantedBy=multi-user.target

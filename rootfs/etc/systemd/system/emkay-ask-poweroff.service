@@ -1,0 +1,7 @@
+[Unit]
+Description=Emkay – turn the device off (asked on its page)
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/rm -f /run/emkay-ask/poweroff
+ExecStart=/bin/systemctl poweroff

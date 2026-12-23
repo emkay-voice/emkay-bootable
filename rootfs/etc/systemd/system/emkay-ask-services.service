@@ -1,0 +1,7 @@
+[Unit]
+Description=Emkay – start the system's services again (asked on its page)
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/rm -f /run/emkay-ask/services
+ExecStart=/usr/local/sbin/emkay-mode

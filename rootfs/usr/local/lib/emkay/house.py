@@ -85,6 +85,15 @@ SAY = {
         "ca": "El codi és {0}. Un altre cop: {0}.", "gl": "O código é {0}. Outra vez: {0}.",
         "eu": "Kodea {0} da. Berriro: {0}.",
     },
+    "hello": {
+        "en": "Hello! This is how I sound.", "da": "Hej! Sådan lyder jeg.",
+        "de": "Hallo! So klinge ich.", "sv": "Hej! Så här låter jag.",
+        "nb": "Hei! Slik høres jeg ut.", "nl": "Hallo! Zo klink ik.",
+        "fr": "Bonjour ! Voilà ma voix.", "es": "¡Hola! Así sueno yo.",
+        "it": "Ciao! Ecco come suono.", "pt": "Olá! É assim que eu soo.",
+        "ca": "Hola! Així sono jo.", "gl": "Ola! Así soo eu.",
+        "eu": "Kaixo! Horrela entzuten naiz.",
+    },
 }
 
 
@@ -1486,6 +1495,76 @@ def run_page(port=80):
             raise ValueError("update.err.nothing")
         _ask("apply")
         return {"ok": True}
+
+    # --- The device (emkay-device): how it is, and starting it again. Root's steps (start the
+    #     device again, turn it off, start the system's services again) are asked for with a file
+    #     in /run/emkay-ask, as the updates are (emkay-ask@.path); this page never runs as root
+    def _ask_root(what):
+        ask = Path("/run/emkay-ask")
+        if not ask.is_dir():
+            raise ValueError("device.err.none")
+        (ask / what).touch()
+
+    def _read_first(path, default=""):
+        try:
+            return Path(path).read_text().strip()
+        except OSError:
+            return default
+
+    def device_status(_d, _h):
+        import shutil
+        up = float((_read_first("/proc/uptime", "0") or "0").split()[0])
+        days, rest = divmod(int(up), 86400)
+        hours, rest = divmod(rest, 3600)
+        mem = {}
+        for line in _read_first("/proc/meminfo").splitlines():
+            k, _, v = line.partition(":")
+            mem[k] = int(v.split()[0]) if v.split() else 0
+        total, avail = mem.get("MemTotal", 0) // 1024, mem.get("MemAvailable", 0) // 1024
+        disk = shutil.disk_usage("/data" if Path("/data").is_dir() else "/")
+        temp = _read_first("/sys/class/thermal/thermal_zone0/temp")
+        wifi = ""
+        for line in _read_first("/proc/net/wireless").splitlines()[2:]:
+            parts = line.split()
+            if len(parts) > 3:
+                try:
+                    wifi = f"{int(float(parts[3].rstrip('.')))} dBm"
+                except ValueError:
+                    pass
+        return {"name": socket.gethostname(), "model": model(), "ip": _my_ip(), "wifi": wifi,
+                "has_wifi": bool(wifi),
+                "up": (f"{days} d " if days else "") + f"{hours}:{rest // 60:02d}",
+                "memory": f"{total - avail} / {total} MB", "disk": f"{disk.free // (1 << 30)} GB",
+                "temp": f"{int(temp) / 1000:.0f} °C" if temp.isdigit() else "", "has_temp": temp.isdigit()}
+
+    def device_restart(d, here):
+        take(d, here)
+        # emkay's own (OpenVoiceOS, or Linux Voice Assistant: each asks where Emkay thinks) …
+        subprocess.run(["systemctl", "--user", "--no-block", "restart", "ovos.service", "lva.service"], check=False)
+        # … and the system's: the screen, the panel, the board (emkay-mode, as root)
+        _ask_root("services")
+        return {"ok": True}
+
+    def device_reboot(d, here):
+        take(d, here)
+        _ask_root("reboot")
+        return {"ok": True}
+
+    def device_poweroff(d, here):
+        take(d, here)
+        _ask_root("poweroff")
+        return {"ok": True}
+
+    def device_hello(_d, _h):
+        lang = device_lang()
+        threading.Thread(target=speak, args=(say("hello", lang), lang), daemon=True).start()
+        return {"ok": True}
+
+    devicepanel.HANDLERS.update({
+        "ovos.emkay_device.device.status": device_status, "ovos.emkay_device.device.restart": device_restart,
+        "ovos.emkay_device.device.reboot": device_reboot, "ovos.emkay_device.device.poweroff": device_poweroff,
+        "ovos.emkay_device.device.hello": device_hello,
+    })
 
     # the pages of use where Emkay thinks now: OpenVoiceOS' control panel only where OpenVoiceOS
     # runs, Emkay Assist's only with Home Assistant

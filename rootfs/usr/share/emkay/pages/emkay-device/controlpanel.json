@@ -1,0 +1,40 @@
+{
+ "controlpanel": 1,
+ "id": "emkay-device",
+ "title": "device.title",
+ "icon": "controlpanel.svg",
+ "group": "device",
+ "order": 6,
+ "bus": "ovos.emkay_device.",
+ "blocks": [
+  {
+   "type": "status",
+   "query": "ovos.emkay_device.device.status",
+   "refresh": 10,
+   "rows": [
+    {"label": "device.name", "value": "{name}"},
+    {"label": "device.model", "value": "{model}"},
+    {"label": "device.ip", "value": "{ip}"},
+    {"label": "device.wifi", "value": "{wifi}", "when": "has_wifi"},
+    {"label": "device.up", "value": "{up}"},
+    {"label": "device.memory", "value": "{memory}"},
+    {"label": "device.disk", "value": "{disk}"},
+    {"label": "device.temp", "value": "{temp}", "when": "has_temp"}
+   ],
+   "actions": [
+    {"label": "device.hello", "send": "ovos.emkay_device.device.hello", "privileged": false, "done": "device.hello.done"}
+   ]
+  },
+  {
+   "type": "status",
+   "heading": "device.again.title",
+   "query": "ovos.emkay_device.device.status",
+   "text": "device.again.text",
+   "actions": [
+    {"label": "device.restart", "send": "ovos.emkay_device.device.restart", "done": "device.restart.done"},
+    {"label": "device.reboot", "send": "ovos.emkay_device.device.reboot", "confirm": "device.reboot.sure", "done": "device.reboot.done"},
+    {"label": "device.poweroff", "send": "ovos.emkay_device.device.poweroff", "confirm": "device.poweroff.sure", "done": "device.poweroff.done"}
+   ]
+  }
+ ]
+}

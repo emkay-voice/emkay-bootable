@@ -1,0 +1,9 @@
+# The device's page (Enheden) asks: a file in /run/emkay-ask (house.py, as emkay).
+[Unit]
+Description=Emkay – the page asks: services
+
+[Path]
+PathExists=/run/emkay-ask/services
+
+[Install]
+WantedBy=multi-user.target
