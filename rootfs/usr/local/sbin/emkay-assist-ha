@@ -8,7 +8,7 @@ happened" – in ~/.config/emkay-assist/happened.json.
 A peripheral of Linux Voice Assistant on its peripheral API, version 1
 (ws://127.0.0.1:6055/v1), which reports the sentences and the answers. The
 buttons and the ring are on version 2 (emkay-assist-board); the screen, the
-updates and the rest are the Emkay device's in Home Assistant (esphome_device.py).
+updates and the rest are the Emkay device's in Home Assistant (esphome_emkay.py, with ovos-PHAL-plugin-esphome).
 
 Run as emkay by emkay-assist-ha.service, with Home Assistant only.
 """

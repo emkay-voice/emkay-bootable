@@ -285,6 +285,16 @@ echo "$(grep -c . $HOME_DIR/.venvs/ovos-packages.txt) packages installed"
 # (skills from the store), see emkay-update
 mkdir -p /usr/share/emkay && cp $HOME_DIR/.venvs/ovos-packages.txt /usr/share/emkay/freeze.txt
 
+step "The Emkay device in Home Assistant (ESPHome)"
+# ovos-PHAL-plugin-esphome in a venv of its own: its ESPHome and crypto packages
+# stay out of OpenVoiceOS' and Linux Voice Assistant's (emkay-esphome)
+runuser -u $USER_NAME -- bash -euo pipefail <<ESPEOF
+cd $HOME_DIR
+python3 -m venv .venvs/esphome
+.venvs/esphome/bin/pip install -q --progress-bar off "ovos-PHAL-plugin-esphome==0.1.0a4"
+.venvs/esphome/bin/python -c "import ovos_phal_plugin_esphome, aioesphomeapi, ovos_bus_client"
+ESPEOF
+
 step "Models, so Emkay hears and speaks from the first start"
 # each is tried; one that cannot be fetched now is fetched by Emkay later
 runuser -u $USER_NAME -- env HOME=$HOME_DIR $VENV/bin/python - <<'EOF' || true

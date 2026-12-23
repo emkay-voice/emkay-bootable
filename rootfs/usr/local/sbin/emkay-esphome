@@ -1,0 +1,27 @@
+#!/bin/sh
+# The Emkay device in Home Assistant (emkay-esphome.service, as emkay):
+# ovos-PHAL-plugin-esphome in a venv of its own (~/.venvs/esphome – its ESPHome
+# and crypto packages stay out of OpenVoiceOS' and Linux Voice Assistant's),
+# with Emkay's own things from esphome_emkay.py. OpenVoiceOS' voice comes along
+# when its bus answers; with Home Assistant as the brain there is none, and the
+# voice is Linux Voice Assistant's device beside this one.
+set -eu
+. /etc/emkay-release
+NAME=$(cat /var/lib/emkay/name 2>/dev/null || hostname)
+if [ "${EMKAY_KIND:-}" = mark2 ]; then
+	MODEL="Mycroft Mark II"
+else
+	MODEL=$(tr -d '\000' </proc/device-tree/model 2>/dev/null || echo Emkay)
+fi
+DATA=/
+[ -d /data ] && DATA=/data
+# the MAC Home Assistant knows the device by: the same as before this used the package
+MAC=$(python3 -c 'import hashlib;h=hashlib.sha256(("emkay-device:"+open("/etc/machine-id").read().strip()).encode()).digest();print(":".join(f"{b:02x}" for b in bytes([(h[0]|2)&0xFE])+h[1:6]))')
+NOBUS=
+/usr/local/bin/emkay-house is ha && NOBUS=--no-bus
+CONF=$(mktemp)
+printf '{"data_path": "%s", "mac": "%s"}\n' "$DATA" "$MAC" >"$CONF"
+exec /home/emkay/.venvs/esphome/bin/python -m ovos_phal_plugin_esphome \
+	--name "$NAME-emkay" --friendly-name "Emkay $NAME" \
+	--manufacturer Emkay --model "$MODEL" --project Emkay.Emkay --version "${EMKAY_BUILD:-}" \
+	--no-system-buttons --extras /usr/local/lib/emkay/esphome_emkay.py --config "$CONF" $NOBUS

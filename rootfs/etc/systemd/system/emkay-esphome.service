@@ -1,7 +1,7 @@
 # The Emkay device in Home Assistant, in every mode: an ESPHome device of its
-# own (port 6054) – the update, start again, turn off, the screen, how it is
-# (/usr/local/lib/emkay/esphome_device.py, in Linux Voice Assistant's venv,
-# whose ESPHome API it uses).
+# own (port 6054) – ovos-PHAL-plugin-esphome with Emkay's things (the update,
+# where Emkay thinks, start again, turn off, the screen), the machine's sensors
+# and, while OpenVoiceOS runs, its voice (/usr/local/sbin/emkay-esphome).
 [Unit]
 Description=Emkay – the device in Home Assistant (ESPHome)
 After=network-online.target user@1000.service
@@ -12,7 +12,7 @@ User=emkay
 Group=emkay
 SupplementaryGroups=video
 Environment=HOME=/home/emkay XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus PYTHONUNBUFFERED=1
-ExecStart=/home/emkay/lva/.venv/bin/python /usr/local/lib/emkay/esphome_device.py
+ExecStart=/usr/local/sbin/emkay-esphome
 Restart=always
 RestartSec=10
 
