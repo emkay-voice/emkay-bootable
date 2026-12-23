@@ -34,5 +34,15 @@
  "where.err.code": "Demana primer el codi – el dispositiu el diu en veu alta.",
  "where.err.wrong": "Aquest no és el codi.",
  "where.err.three": "Codi incorrecte tres vegades – demana'n un de nou.",
- "where.err.wait": "Espera un moment abans de demanar un codi nou."
+ "where.err.wait": "Espera un moment abans de demanar un codi nou.",
+ "assist.sleep.title": "Estalvi de pantalla i nit",
+ "assist.saver.field": "Quan hi ha silenci, la pantalla mostra",
+ "assist.saver.clock": "El rellotge de l'Emkay",
+ "assist.saver.auto": "Escenes hygge de temporada",
+ "assist.saver.off": "Res (es queda com està)",
+ "assist.minutes.field": "Primer minuts de silenci",
+ "assist.night.field": "Pantalla fosca a la nit",
+ "assist.night.from": "Nit des de",
+ "assist.night.to": "Nit fins a",
+ "assist.night.hint": "La paraula d'activació, un temporitzador o un toc la desperta."
 }

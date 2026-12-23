@@ -13,6 +13,12 @@ coming back from Home Assistant, and the device's own screen.
   POST /screen      {"screen": "face" | "dashboard"}: what the screen shows when
                     nobody talks (the face, or the dashboard with the face over it)
   POST /ssh         {"on": bool}: ssh on or off (emkay-assist-ssh does it)
+  POST /sleep       {"saver", "minutes", "night", "night_from", "night_to"}: the
+                    screensaver after quiet minutes – Emkay's clock, the hygge
+                    scenes in season, or none – and the screen dark at night
+  /hygge            only from the device itself: the screensaver's page, made
+                    by ovos-skill-hygge's own catalogue (its scenes, no OVOS)
+  POST /backlight   only from the device itself: {"on": bool}, the screen's light
   /screen           for the device's own screen: Home Assistant once logged
                     in, until then the face and a QR code for this page
   /qr.svg?text=     a QR code
@@ -44,6 +50,12 @@ CONF = Path.home() / ".config" / "emkay-assist"
 HA = CONF / "ha.json"              # {"url", "dashboard", "screen", "tokens": {...}}
 SSH_WANTED = Path("/run/emkay-assist/ssh")
 PENDING = {}                       # state -> {"url", "client_id", "redirect", "t"}
+#: the screensaver and the night, until they are chosen
+SLEEP = {"saver": "clock", "minutes": 5, "night": False, "night_from": "23:00", "night_to": "07:00"}
+SAVERS = ("clock", "auto", "off")
+#: ovos-skill-hygge's scenes, from OpenVoiceOS' own venv (not running with Home Assistant)
+HYGGE = sorted(Path.home().glob(".venvs/ovos/lib/python3*/site-packages/ovos_skill_hygge/catalogue.py"))
+BACKLIGHT_LEVEL = CONF / "backlight"   # the light before the night turned it off
 LOCK = threading.Lock()
 
 
@@ -131,6 +143,54 @@ def discovered():
     return DISCOVERED["urls"]
 
 
+def sleep_settings(d=None):
+    d = load() if d is None else d
+    return {k: d.get(k, v) for k, v in SLEEP.items()}
+
+
+def mycroft_conf():
+    try:
+        return json.loads((Path.home() / ".config/mycroft/mycroft.conf").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def hygge_page(saver):
+    """The screensaver's page, as ovos-skill-hygge makes it: its catalogue is plain
+    Python, read straight from its file."""
+    if not HYGGE:
+        return None
+    import datetime
+    import importlib.util
+    import random
+    spec = importlib.util.spec_from_file_location("hygge_catalogue", HYGGE[-1])
+    cat = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cat)
+    today = datetime.date.today()
+    names = cat.choose(today, "clock" if saver == "clock" else "auto")
+    random.shuffle(names)
+    conf = mycroft_conf()
+    return cat.page(names, today, change_seconds=600, lang=conf.get("lang", "en-US"),
+                    hour12=conf.get("time_format") == "half")
+
+
+def backlight(on):
+    import glob
+    for bl in sorted(glob.glob("/sys/class/backlight/*"))[:1]:
+        now = int(Path(bl, "brightness").read_text().strip() or 0)
+        if on:
+            if now == 0:
+                try:
+                    level = int(BACKLIGHT_LEVEL.read_text().strip())
+                except (OSError, ValueError):
+                    level = int(Path(bl, "max_brightness").read_text().strip() or 255)
+                Path(bl, "brightness").write_text(str(max(1, level)))
+        elif now > 0:
+            CONF.mkdir(parents=True, exist_ok=True)
+            BACKLIGHT_LEVEL.write_text(str(now))
+            Path(bl, "brightness").write_text("0")
+
+
 def ssh_on():
     return os.path.exists("/etc/systemd/system/multi-user.target.wants/ssh.service") or \
         os.path.exists("/etc/systemd/system/sockets.target.wants/ssh.socket")
@@ -147,6 +207,8 @@ def status():
         "logged_in": bool(t.get("refresh_token")),
         "dashboard": d.get("dashboard", ""),
         "screen": d.get("screen", "face"),
+        **sleep_settings(d),
+        "hygge": bool(HYGGE),
         # looked for only while there is no login (it takes a moment)
         "discovered": [] if t.get("refresh_token") else discovered(),
         "ssh": ssh_on(),
@@ -280,8 +342,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(403, {"error": "only on the device"})
             d = load()
             return self.send(200, {"url": d.get("url", ""), "dashboard": d.get("dashboard", ""),
-                                   "screen": d.get("screen", "face"),
+                                   "screen": d.get("screen", "face"), "sleep": sleep_settings(d),
                                    "tokens": d.get("tokens")})
+        if path == "/hygge":
+            if not self.local():
+                return self.send(403, {"error": "only on the device"})
+            html = hygge_page(sleep_settings()["saver"])
+            return self.send(200, html, "text/html; charset=utf-8") if html else self.send(404, {"error": "no hygge"})
         if path == "/auth/callback":
             return self.callback(q)
         return self.send(404, {"error": "not here"})
@@ -322,7 +389,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 PENDING[state] = {"url": url, "client_id": client_id, "t": now}
             d = load()
             if d.get("url") != url:
-                d = {"url": url, "dashboard": d.get("dashboard", ""), "screen": d.get("screen", "face")}
+                d = {"url": url, "dashboard": d.get("dashboard", ""), "screen": d.get("screen", "face"),
+                     **sleep_settings(d)}
                 save(d)
             auth = url + "/auth/authorize?" + urllib.parse.urlencode({
                 "response_type": "code", "client_id": client_id,
@@ -347,6 +415,34 @@ class Handler(http.server.BaseHTTPRequestHandler):
             d = load()
             d["screen"] = b["screen"]
             save(d)
+            return self.send(200, {"ok": True})
+        if path == "/sleep":
+            d = load()
+            if b.get("saver") in SAVERS:
+                d["saver"] = b["saver"]
+            if "minutes" in b:
+                try:
+                    d["minutes"] = max(1, min(240, int(b["minutes"])))
+                except (TypeError, ValueError):
+                    return self.send(400, {"error": "minutes"})
+            if "night" in b:
+                d["night"] = bool(b["night"])
+            for k in ("night_from", "night_to"):
+                v = str(b.get(k) or "")
+                if v:
+                    hh, _, mm = v.partition(":")
+                    if not (hh.isdigit() and mm.isdigit() and int(hh) < 24 and int(mm) < 60):
+                        return self.send(400, {"error": k})
+                    d[k] = f"{int(hh):02d}:{int(mm):02d}"
+            save(d)
+            return self.send(200, sleep_settings(d))
+        if path == "/backlight":
+            if not self.local():
+                return self.send(403, {"error": "only on the device"})
+            try:
+                backlight(bool(b.get("on")))
+            except OSError as e:
+                return self.send(500, {"error": str(e)})
             return self.send(200, {"ok": True})
         if path == "/ssh":
             try:

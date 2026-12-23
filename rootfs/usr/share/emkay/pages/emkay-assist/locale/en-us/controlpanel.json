@@ -34,5 +34,15 @@
  "where.err.code": "Ask for the code first – the device says it aloud.",
  "where.err.wrong": "That isn't the code.",
  "where.err.three": "Wrong code three times – ask for a new one.",
- "where.err.wait": "Wait a moment before asking for a new code."
+ "where.err.wait": "Wait a moment before asking for a new code.",
+ "assist.sleep.title": "Screensaver and night",
+ "assist.saver.field": "When it's quiet, the screen shows",
+ "assist.saver.clock": "Emkay's clock",
+ "assist.saver.auto": "Hygge scenes in season",
+ "assist.saver.off": "Nothing (stays as it is)",
+ "assist.minutes.field": "Quiet minutes first",
+ "assist.night.field": "Dark screen at night",
+ "assist.night.from": "Night from",
+ "assist.night.to": "Night until",
+ "assist.night.hint": "The wake word, a timer or a touch wakes it."
 }

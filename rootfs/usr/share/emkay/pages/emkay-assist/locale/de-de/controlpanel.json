@@ -34,5 +34,15 @@
  "where.err.code": "Frag zuerst nach dem Code – das Gerät sagt ihn laut.",
  "where.err.wrong": "Das ist nicht der Code.",
  "where.err.three": "Dreimal falscher Code – frag nach einem neuen.",
- "where.err.wait": "Warte einen Moment, bevor du nach einem neuen Code fragst."
+ "where.err.wait": "Warte einen Moment, bevor du nach einem neuen Code fragst.",
+ "assist.sleep.title": "Bildschirmschoner und Nacht",
+ "assist.saver.field": "Wenn es still ist, zeigt der Bildschirm",
+ "assist.saver.clock": "Emkays Uhr",
+ "assist.saver.auto": "Hygge-Szenen der Jahreszeit",
+ "assist.saver.off": "Nichts (bleibt, wie er ist)",
+ "assist.minutes.field": "Zuerst stille Minuten",
+ "assist.night.field": "Dunkler Bildschirm nachts",
+ "assist.night.from": "Nacht ab",
+ "assist.night.to": "Nacht bis",
+ "assist.night.hint": "Das Weckwort, ein Timer oder eine Berührung weckt ihn."
 }

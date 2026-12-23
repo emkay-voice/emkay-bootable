@@ -34,5 +34,15 @@
  "where.err.code": "Pide primeiro o código – o dispositivo dio en voz alta.",
  "where.err.wrong": "Ese non é o código.",
  "where.err.three": "Código incorrecto tres veces – pide un novo.",
- "where.err.wait": "Agarda un momento antes de pedir un código novo."
+ "where.err.wait": "Agarda un momento antes de pedir un código novo.",
+ "assist.sleep.title": "Protector de pantalla e noite",
+ "assist.saver.field": "Cando hai silencio, a pantalla mostra",
+ "assist.saver.clock": "O reloxo de Emkay",
+ "assist.saver.auto": "Escenas hygge da tempada",
+ "assist.saver.off": "Nada (queda como está)",
+ "assist.minutes.field": "Primeiro minutos de silencio",
+ "assist.night.field": "Pantalla escura pola noite",
+ "assist.night.from": "Noite desde",
+ "assist.night.to": "Noite ata",
+ "assist.night.hint": "A palabra de activación, un temporizador ou un toque espértaa."
 }

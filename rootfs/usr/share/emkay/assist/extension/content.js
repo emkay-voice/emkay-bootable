@@ -38,15 +38,23 @@
     (document.head || document.documentElement).append(bare);
     const mount = () => {
       import(chrome.runtime.getURL("face.js"))
-        .then((m) => m.assistFace(document.body, { dashboard: true, screen: s.screen || "face" }))
+        .then((m) => m.assistFace(document.body, {
+          dashboard: true, screen: s.screen || "face", sleep: s.sleep,
+          // the screensaver's page and the screen's light, from the device (panel.py)
+          saverPage: () => new Promise((ok) => chrome.runtime.sendMessage({ type: "hygge" },
+            (html) => ok(chrome.runtime.lastError ? null : html))),
+          light: (on) => chrome.runtime.sendMessage({ type: "backlight", on }, () => void chrome.runtime.lastError),
+        }))
         .catch((e) => console.warn("Emkay Assist: no face", e));
     };
     if (document.body) mount();
     else document.addEventListener("DOMContentLoaded", mount, { once: true });
-    // the screen chosen on the phone: shown here within a few seconds
+    // the screen, the screensaver or the night chosen on the phone: here within a few seconds
     setInterval(() => {
       chrome.runtime.sendMessage({ type: "session" }, (now) => {
-        if (!chrome.runtime.lastError && now && (now.screen || "face") !== (s.screen || "face")) location.reload();
+        if (chrome.runtime.lastError || !now) return;
+        if ((now.screen || "face") !== (s.screen || "face")
+            || JSON.stringify(now.sleep || {}) !== JSON.stringify(s.sleep || {})) location.reload();
       });
     }, 15000);
   });

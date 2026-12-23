@@ -34,5 +34,15 @@
  "where.err.code": "Be om koden først – enheten sier den høyt.",
  "where.err.wrong": "Det er ikke koden.",
  "where.err.three": "Feil kode tre ganger – be om en ny.",
- "where.err.wait": "Vent litt før du ber om en ny kode."
+ "where.err.wait": "Vent litt før du ber om en ny kode.",
+ "assist.sleep.title": "Skjermsparer og natt",
+ "assist.saver.field": "Når det er stille, viser skjermen",
+ "assist.saver.clock": "Emkays klokke",
+ "assist.saver.auto": "Hygge-scener etter årstiden",
+ "assist.saver.off": "Ingenting (blir som den er)",
+ "assist.minutes.field": "Stille minutter først",
+ "assist.night.field": "Mørk skjerm om natten",
+ "assist.night.from": "Natt fra",
+ "assist.night.to": "Natt til",
+ "assist.night.hint": "Vekkeordet, en tidtaker eller et trykk vekker den."
 }

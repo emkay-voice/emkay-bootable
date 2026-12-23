@@ -1130,7 +1130,7 @@ OWN_PREFIX = ("/panel/", "/gui-web/", "/qr.svg", "/think/")
 #: with Home Assistant, Emkay Assist's: its login coming back from Home Assistant …
 ASSIST_PUBLIC = ("/auth/callback",)
 #: … and, for the device's own screen only, the screen and the login it puts in the dashboard
-ASSIST_HERE = ("/screen", "/session", "/status", "/assist-face.js")
+ASSIST_HERE = ("/screen", "/session", "/status", "/assist-face.js", "/hygge", "/backlight")
 ASSIST_HERE_PREFIX = ("/face/",)
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer",
        "transfer-encoding", "upgrade", "content-length", "date", "server"}
@@ -1313,6 +1313,17 @@ def run_page(port=80):
         assist("/dashboard", {"path": str(d.get("dashboard") or "")})
         if d.get("screen") in ("face", "dashboard"):
             assist("/screen", {"screen": d["screen"]})
+        return {"ok": True}
+
+    def assist_sleep_values(_d, _h):
+        st = assist("/status") or {}
+        return {"running": bool(st)} | {k: st.get(k) for k in ("saver", "minutes", "night", "night_from", "night_to")
+                                        if st.get(k) is not None}
+
+    def assist_sleep_save(d, _h):
+        if assist("/status") is None:
+            raise ValueError("assist.off")
+        assist("/sleep", {k: d[k] for k in ("saver", "minutes", "night", "night_from", "night_to") if k in d})
         return {"ok": True}
 
     def assist_authorize(d, _h):
@@ -1615,6 +1626,7 @@ def run_page(port=80):
     A = "ovos.emkay_device.assist."
     devicepanel.HANDLERS.update({
         A + "status": assist_status, A + "values": assist_values, A + "save": assist_save,
+        A + "sleep.values": assist_sleep_values, A + "sleep.save": assist_sleep_save,
         A + "authorize": assist_authorize, A + "happened": assist_happened, A + "restart": assist_restart,
         A + "logout": lambda _d, _h: assist("/logout", {}) or {},
         A + "ssh": lambda d, _h: assist("/ssh", {"on": bool(d.get("on"))}) or {},

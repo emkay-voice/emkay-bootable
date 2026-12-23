@@ -18,6 +18,10 @@
 //   dashboard   the dashboard fills the screen; the face comes over all of it
 //               when LVA wakes up, a timer rings or Home Assistant announces
 //               something, and goes again a few seconds after
+// After quiet minutes the screensaver comes over everything – ovos-skill-hygge's
+// scenes (Emkay's clock, or those in season), as with OpenVoiceOS – and at night
+// (between two times, chosen on Emkay Assist's page) the screen goes dark. The wake
+// word, a ringing timer or any touch ends it; a tap on a scene also talks.
 // A tap on the face talks (listening_start), or stops a ringing timer. The
 // corners are the same as with the house (ovos-gui-web's corners): where it
 // listens – Home Assistant hears, thinks and speaks – and "What happened?",
@@ -28,6 +32,7 @@ const LVA = "ws://127.0.0.1:6055";
 const BACK_MS = 120000;   // face: the dashboard untouched this long, the face again
 const GONE_MS = 4000;     // dashboard: the face goes this long after LVA is done
 const HEARD_MS = 6000;    // what was heard stays this long
+const SLEEP_CHECK_MS = 15000;
 
 const CSS = `
 :host { all: initial; }
@@ -57,7 +62,8 @@ function channel() {
 }
 
 export async function assistFace(parent, { dashboard = false, screen = "face", lib = "./face/ovos-gui-web.js",
-                                           css = "./face/ovos-gui-web.css", face = "emkay" } = {}) {
+                                           css = "./face/ovos-gui-web.css", face = "emkay",
+                                           sleep = null, saverPage = null, light = null } = {}) {
   const onDashboard = dashboard && screen === "dashboard";
   const host = document.createElement("div");
   host.className = "emkay-assist";
@@ -102,6 +108,7 @@ export async function assistFace(parent, { dashboard = false, screen = "face", l
   }
   // LVA is done (and no timer rings): on the dashboard screen the face goes
   function done() {
+    quietSince = Date.now();
     clearTimeout(timer);
     if (onDashboard && !ringing) timer = setTimeout(() => away(true), GONE_MS);
   }
@@ -150,10 +157,74 @@ export async function assistFace(parent, { dashboard = false, screen = "face", l
     if (text) heardTimer = setTimeout(() => heard.classList.remove("on"), HEARD_MS);
   };
 
+  // the screensaver and the night
+  const rest = { saver: "off", minutes: 5, night: false, night_from: "23:00", night_to: "07:00", ...(sleep || {}) };
+  let quietSince = Date.now();
+  let sleeping = null;           // null, "saver" or "night"
+  const cover = document.createElement("div");
+  Object.assign(cover.style, { position: "fixed", inset: "0", zIndex: "2147483647", background: "#000",
+    display: "none", cursor: "none" });
+  document.body.append(cover);
+  const atMinute = (hhmm) => { const [h, m] = String(hhmm).split(":").map(Number); return h * 60 + (m || 0); };
+  const isNight = () => {
+    if (!rest.night) return false;
+    const d = new Date();
+    const now = d.getHours() * 60 + d.getMinutes();
+    const from = atMinute(rest.night_from), to = atMinute(rest.night_to);
+    return from <= to ? now >= from && now < to : now >= from || now < to;
+  };
+  function stopSleeping() {
+    if (sleeping === "night" && light) light(true);
+    sleeping = null;
+    cover.style.display = "none";
+    cover.replaceChildren();
+  }
+  function wake() {
+    quietSince = Date.now();
+    if (sleeping) stopSleeping();
+  }
+  async function fallAsleep(kind) {
+    if (kind === "night") {
+      cover.replaceChildren();
+      cover.style.display = "block";
+      sleeping = "night";
+      if (light) light(false);
+      return;
+    }
+    const html = saverPage ? await saverPage() : null;
+    if (!html || busy || ringing || Date.now() - quietSince < rest.minutes * 60000) return;
+    const frame = Object.assign(document.createElement("iframe"), { srcdoc: html });
+    Object.assign(frame.style, { border: "0", width: "100%", height: "100%", display: "block" });
+    cover.replaceChildren(frame);
+    cover.style.display = "block";
+    sleeping = "saver";
+  }
+  setInterval(() => {
+    if (busy || ringing || Date.now() - quietSince < rest.minutes * 60000) return;
+    const want = isNight() ? "night" : rest.saver !== "off" && saverPage ? "saver" : null;
+    if (want === sleeping) return;
+    if (sleeping) stopSleeping();
+    if (want) fallAsleep(want);
+  }, SLEEP_CHECK_MS);
+  // a touch on the dark screen or the screensaver only wakes it
+  cover.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); wake(); }, true);
+  for (const ev of ["pointerdown", "keydown", "wheel"]) {
+    document.addEventListener(ev, () => { quietSince = Date.now(); }, { capture: true, passive: true });
+  }
+  // a tap on a scene talks, as a tap on the face (hygge's page asks its parent)
+  window.addEventListener("message", (e) => {
+    const f = cover.querySelector("iframe");
+    if (f && e.source === f.contentWindow && e.data && e.data.type === "mycroft.mic.listen") {
+      wake();
+      send("listening_start");
+    }
+  });
+
   // LVA's state, as the display's topics
   let busy = false;
   let speaking = false;
   const state = (s) => {
+    if (s !== "idle") wake();
     if (s === "wake_word" || s === "listening") {
       if (!busy) { bus("ovos.listener.wakeword"); showHeard(""); }
       busy = true;
@@ -182,6 +253,7 @@ export async function assistFace(parent, { dashboard = false, screen = "face", l
 
   const ring = (name) => {
     ringing = true;
+    wake();
     away(false);
     bus("ovos.utterance.speak", { utterance: `⏰ ${name || ""}`.trim() });
     bus("ovos.audio.output.started");

@@ -34,5 +34,15 @@
  "where.err.code": "Eskatu kodea lehenik – gailuak ozen esaten du.",
  "where.err.wrong": "Hori ez da kodea.",
  "where.err.three": "Kode okerra hiru aldiz – eskatu berri bat.",
- "where.err.wait": "Itxaron pixka bat kode berri bat eskatu aurretik."
+ "where.err.wait": "Itxaron pixka bat kode berri bat eskatu aurretik.",
+ "assist.sleep.title": "Pantaila-babesa eta gaua",
+ "assist.saver.field": "Isiltasuna dagoenean, pantailak erakusten du",
+ "assist.saver.clock": "Emkayren erlojua",
+ "assist.saver.auto": "Sasoiko hygge eszenak",
+ "assist.saver.off": "Ezer ez (dagoen bezala geratzen da)",
+ "assist.minutes.field": "Lehenik minutu isilak",
+ "assist.night.field": "Pantaila iluna gauez",
+ "assist.night.from": "Gaua noiztik",
+ "assist.night.to": "Gaua noiz arte",
+ "assist.night.hint": "Esnatze-hitzak, tenporizadore batek edo ukitu batek esnatzen du."
 }

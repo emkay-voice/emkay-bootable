@@ -137,6 +137,60 @@
    "save": {
     "send": "ovos.emkay_device.assist.save"
    }
+  },
+  {
+   "type": "form",
+   "heading": "assist.sleep.title",
+   "query": "ovos.emkay_device.assist.sleep.values",
+   "show": "running",
+   "fields": [
+    {
+     "name": "saver",
+     "label": "assist.saver.field",
+     "type": "select",
+     "options": [
+      {
+       "value": "clock",
+       "label": "assist.saver.clock"
+      },
+      {
+       "value": "auto",
+       "label": "assist.saver.auto"
+      },
+      {
+       "value": "off",
+       "label": "assist.saver.off"
+      }
+     ]
+    },
+    {
+     "name": "minutes",
+     "label": "assist.minutes.field",
+     "type": "number",
+     "min": 1,
+     "max": 240,
+     "step": 1
+    },
+    {
+     "name": "night",
+     "label": "assist.night.field",
+     "type": "checkbox",
+     "hint": "assist.night.hint"
+    },
+    {
+     "name": "night_from",
+     "label": "assist.night.from",
+     "type": "time"
+    },
+    {
+     "name": "night_to",
+     "label": "assist.night.to",
+     "type": "time"
+    }
+   ],
+   "save": {
+    "send": "ovos.emkay_device.assist.sleep.save"
+   }
   }
  ]
 }
