@@ -510,6 +510,19 @@ def main():
         status()
     elif cmd == "check":
         check(quiet="--quiet" in sys.argv)
+    elif cmd == "apply" and "--yes" not in sys.argv and sys.stdin.isatty() \
+            and os.path.exists("/etc/systemd/system/emkay-update-apply.service"):
+        # from a terminal: in its own unit, so a closed SSH window doesn't stop it halfway
+        # (it did: the image was written, then nothing) – and show how it goes
+        if os.geteuid() != 0:
+            raise SystemExit("run it as root: sudo emkay-update apply")
+        if not check():
+            return
+        if input("Write it to the other side and start it? [y/N] ").lower() not in ("y", "yes"):
+            return
+        run("systemctl", "start", "--no-block", "emkay-update-apply.service")
+        print("Updating in the background (emkay-update-apply.service) – this window may close.", flush=True)
+        os.execvp("journalctl", ["journalctl", "-fu", "emkay-update-apply.service", "-o", "cat", "-n", "0"])
     elif cmd == "apply":
         try:
             apply(yes="--yes" in sys.argv)
