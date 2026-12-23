@@ -30,7 +30,7 @@
  "assist.restart.done": "Emkay Assist redémarre – de retour dans un instant.",
  "assist.happened": "Ce qui s'est passé",
  "assist.happened.none": "Rien entendu pour l'instant.",
- "assist.light": "Dans Home Assistant, cet Emkay est aussi un appareil à part, « Emkay {name} » (ESPHome, trouvé tout seul) : sa mise à jour, redémarrer, éteindre, l'écran et ce qu'il montre.",
+ "assist.light": "Dans Home Assistant, cet Emkay est aussi un appareil à part (ESPHome, trouvé tout seul) : sa mise à jour, redémarrer, éteindre, l'écran et ce qu'il montre.",
  "where.err.code": "Demande d'abord le code – l'appareil le dit à voix haute.",
  "where.err.wrong": "Ce n'est pas le code.",
  "where.err.three": "Code faux trois fois – demandes-en un nouveau.",

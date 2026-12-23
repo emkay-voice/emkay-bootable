@@ -30,7 +30,7 @@
  "assist.restart.done": "Emkay Assist startar om – tillbaka strax.",
  "assist.happened": "Vad som hänt",
  "assist.happened.none": "Inget hört ännu.",
- "assist.light": "I Home Assistant är denna Emkay också en egen enhet, \"Emkay {name}\" (ESPHome, hittas av sig själv): dess uppdatering, omstart, avstängning, skärmen och vad den visar.",
+ "assist.light": "I Home Assistant är denna Emkay också en egen enhet (ESPHome, hittas av sig själv): dess uppdatering, omstart, avstängning, skärmen och vad den visar.",
  "where.err.code": "Be om koden först – enheten säger den högt.",
  "where.err.wrong": "Det är inte koden.",
  "where.err.three": "Fel kod tre gånger – be om en ny.",

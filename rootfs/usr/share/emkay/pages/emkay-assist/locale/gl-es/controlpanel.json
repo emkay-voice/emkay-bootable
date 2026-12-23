@@ -30,7 +30,7 @@
  "assist.restart.done": "Emkay Assist reiníciase: volve axiña.",
  "assist.happened": "O que pasou",
  "assist.happened.none": "Aínda non se oíu nada.",
- "assist.light": "En Home Assistant este Emkay tamén é un dispositivo propio, «Emkay {name}» (ESPHome, atópase só): a actualización, reiniciar, apagar, a pantalla e o que mostra.",
+ "assist.light": "En Home Assistant este Emkay tamén é un dispositivo propio (ESPHome, atópase só): a actualización, reiniciar, apagar, a pantalla e o que mostra.",
  "where.err.code": "Pide primeiro o código – o dispositivo dio en voz alta.",
  "where.err.wrong": "Ese non é o código.",
  "where.err.three": "Código incorrecto tres veces – pide un novo.",

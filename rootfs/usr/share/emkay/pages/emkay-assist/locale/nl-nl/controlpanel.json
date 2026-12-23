@@ -30,7 +30,7 @@
  "assist.restart.done": "Emkay Assist start opnieuw – zo terug.",
  "assist.happened": "Wat er gebeurde",
  "assist.happened.none": "Nog niets gehoord.",
- "assist.light": "In Home Assistant is deze Emkay ook een eigen apparaat, \"Emkay {name}\" (ESPHome, vanzelf gevonden): de update, opnieuw starten, uitschakelen, het scherm en wat het toont.",
+ "assist.light": "In Home Assistant is deze Emkay ook een eigen apparaat (ESPHome, vanzelf gevonden): de update, opnieuw starten, uitschakelen, het scherm en wat het toont.",
  "where.err.code": "Vraag eerst om de code – het apparaat zegt hem hardop.",
  "where.err.wrong": "Dat is niet de code.",
  "where.err.three": "Drie keer een verkeerde code – vraag om een nieuwe.",
