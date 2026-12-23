@@ -66,48 +66,64 @@ EVERY = 10                       # seconds between the sensors' states
 
 #: what Home Assistant shows, in the device's language (the entity names)
 WORDS = {
-    "en": {"update": "Emkay", "restart": "Start Emkay again", "reboot": "Start the device again", "poweroff": "Turn off",
+    "en": {"think": "Where Emkay thinks", "self": "Here, on the device", "house": "With the house", "ha": "Home Assistant",
+           "update": "Emkay", "restart": "Start Emkay again", "reboot": "Start the device again", "poweroff": "Turn off",
            "screen": "Screen", "shows": "Screen shows", "face": "Emkay's face", "dashboard": "Dashboard",
            "temp": "Temperature", "memory": "Memory in use", "disk": "Free space", "wifi": "Wi-Fi signal"},
-    "da": {"update": "Emkay", "restart": "Genstart Emkay", "reboot": "Genstart enheden", "poweroff": "Sluk",
+    "da": {"think": "Hvor Emkay tænker", "self": "Her, på enheden", "house": "Med huset", "ha": "Home Assistant",
+           "update": "Emkay", "restart": "Genstart Emkay", "reboot": "Genstart enheden", "poweroff": "Sluk",
            "screen": "Skærm", "shows": "Skærmen viser", "face": "Emkays ansigt", "dashboard": "Dashboard",
            "temp": "Temperatur", "memory": "Hukommelse i brug", "disk": "Ledig plads", "wifi": "Wi-Fi-signal"},
-    "de": {"update": "Emkay", "restart": "Emkay neu starten", "reboot": "Gerät neu starten", "poweroff": "Ausschalten",
+    "de": {"think": "Wo Emkay denkt", "self": "Hier, auf dem Gerät", "house": "Mit dem Haus", "ha": "Home Assistant",
+           "update": "Emkay", "restart": "Emkay neu starten", "reboot": "Gerät neu starten", "poweroff": "Ausschalten",
            "screen": "Bildschirm", "shows": "Bildschirm zeigt", "face": "Emkays Gesicht", "dashboard": "Dashboard",
            "temp": "Temperatur", "memory": "Belegter Speicher", "disk": "Freier Platz", "wifi": "WLAN-Signal"},
-    "sv": {"update": "Emkay", "restart": "Starta om Emkay", "reboot": "Starta om enheten", "poweroff": "Stäng av",
+    "sv": {"think": "Var Emkay tänker", "self": "Här, på enheten", "house": "Med huset", "ha": "Home Assistant",
+           "update": "Emkay", "restart": "Starta om Emkay", "reboot": "Starta om enheten", "poweroff": "Stäng av",
            "screen": "Skärm", "shows": "Skärmen visar", "face": "Emkays ansikte", "dashboard": "Instrumentpanel",
            "temp": "Temperatur", "memory": "Minne som används", "disk": "Ledigt utrymme", "wifi": "Wi-Fi-signal"},
-    "nb": {"update": "Emkay", "restart": "Start Emkay på nytt", "reboot": "Start enheten på nytt", "poweroff": "Slå av",
+    "nb": {"think": "Hvor Emkay tenker", "self": "Her, på enheten", "house": "Med huset", "ha": "Home Assistant",
+           "update": "Emkay", "restart": "Start Emkay på nytt", "reboot": "Start enheten på nytt", "poweroff": "Slå av",
            "screen": "Skjerm", "shows": "Skjermen viser", "face": "Emkays ansikt", "dashboard": "Dashbord",
            "temp": "Temperatur", "memory": "Minne i bruk", "disk": "Ledig plass", "wifi": "Wi-Fi-signal"},
-    "nl": {"update": "Emkay", "restart": "Emkay opnieuw starten", "reboot": "Apparaat opnieuw starten", "poweroff": "Uitschakelen",
+    "nl": {"think": "Waar Emkay denkt", "self": "Hier, op het apparaat", "house": "Met het huis", "ha": "Home Assistant",
+           "update": "Emkay", "restart": "Emkay opnieuw starten", "reboot": "Apparaat opnieuw starten", "poweroff": "Uitschakelen",
            "screen": "Scherm", "shows": "Scherm toont", "face": "Emkays gezicht", "dashboard": "Dashboard",
            "temp": "Temperatuur", "memory": "Geheugen in gebruik", "disk": "Vrije ruimte", "wifi": "Wifi-signaal"},
-    "fr": {"update": "Emkay", "restart": "Redémarrer Emkay", "reboot": "Redémarrer l'appareil", "poweroff": "Éteindre",
+    "fr": {"think": "Où Emkay réfléchit", "self": "Ici, sur l'appareil", "house": "Avec la maison", "ha": "Home Assistant",
+           "update": "Emkay", "restart": "Redémarrer Emkay", "reboot": "Redémarrer l'appareil", "poweroff": "Éteindre",
            "screen": "Écran", "shows": "L'écran montre", "face": "Le visage d'Emkay", "dashboard": "Tableau de bord",
            "temp": "Température", "memory": "Mémoire utilisée", "disk": "Espace libre", "wifi": "Signal Wi-Fi"},
-    "es": {"update": "Emkay", "restart": "Reiniciar Emkay", "reboot": "Reiniciar el dispositivo", "poweroff": "Apagar",
+    "es": {"think": "Dónde piensa Emkay", "self": "Aquí, en el dispositivo", "house": "Con la casa", "ha": "Home Assistant",
+           "update": "Emkay", "restart": "Reiniciar Emkay", "reboot": "Reiniciar el dispositivo", "poweroff": "Apagar",
            "screen": "Pantalla", "shows": "La pantalla muestra", "face": "La cara de Emkay", "dashboard": "Panel",
            "temp": "Temperatura", "memory": "Memoria en uso", "disk": "Espacio libre", "wifi": "Señal wifi"},
-    "it": {"update": "Emkay", "restart": "Riavvia Emkay", "reboot": "Riavvia il dispositivo", "poweroff": "Spegni",
+    "it": {"think": "Dove pensa Emkay", "self": "Qui, sul dispositivo", "house": "Con la casa", "ha": "Home Assistant",
+           "update": "Emkay", "restart": "Riavvia Emkay", "reboot": "Riavvia il dispositivo", "poweroff": "Spegni",
            "screen": "Schermo", "shows": "Lo schermo mostra", "face": "Il volto di Emkay", "dashboard": "Dashboard",
            "temp": "Temperatura", "memory": "Memoria in uso", "disk": "Spazio libero", "wifi": "Segnale Wi-Fi"},
-    "pt": {"update": "Emkay", "restart": "Reiniciar o Emkay", "reboot": "Reiniciar o dispositivo", "poweroff": "Desligar",
+    "pt": {"think": "Onde o Emkay pensa", "self": "Aqui, no dispositivo", "house": "Com a casa", "ha": "Home Assistant",
+           "update": "Emkay", "restart": "Reiniciar o Emkay", "reboot": "Reiniciar o dispositivo", "poweroff": "Desligar",
            "screen": "Ecrã", "shows": "O ecrã mostra", "face": "O rosto do Emkay", "dashboard": "Painel",
            "temp": "Temperatura", "memory": "Memória em uso", "disk": "Espaço livre", "wifi": "Sinal Wi-Fi"},
-    "ca": {"update": "Emkay", "restart": "Reinicia l'Emkay", "reboot": "Reinicia el dispositiu", "poweroff": "Apaga",
+    "ca": {"think": "On pensa l'Emkay", "self": "Aquí, al dispositiu", "house": "Amb la casa", "ha": "Home Assistant",
+           "update": "Emkay", "restart": "Reinicia l'Emkay", "reboot": "Reinicia el dispositiu", "poweroff": "Apaga",
            "screen": "Pantalla", "shows": "La pantalla mostra", "face": "La cara de l'Emkay", "dashboard": "Tauler",
            "temp": "Temperatura", "memory": "Memòria en ús", "disk": "Espai lliure", "wifi": "Senyal wifi"},
-    "gl": {"update": "Emkay", "restart": "Reiniciar Emkay", "reboot": "Reiniciar o dispositivo", "poweroff": "Apagar",
+    "gl": {"think": "Onde pensa Emkay", "self": "Aquí, no dispositivo", "house": "Coa casa", "ha": "Home Assistant",
+           "update": "Emkay", "restart": "Reiniciar Emkay", "reboot": "Reiniciar o dispositivo", "poweroff": "Apagar",
            "screen": "Pantalla", "shows": "A pantalla mostra", "face": "A cara de Emkay", "dashboard": "Panel",
            "temp": "Temperatura", "memory": "Memoria en uso", "disk": "Espazo libre", "wifi": "Sinal wifi"},
-    "eu": {"update": "Emkay", "restart": "Berrabiarazi Emkay", "reboot": "Berrabiarazi gailua", "poweroff": "Itzali",
+    "eu": {"think": "Non pentsatzen duen Emkayk", "self": "Hemen, gailuan", "house": "Etxearekin", "ha": "Home Assistant",
+           "update": "Emkay", "restart": "Berrabiarazi Emkay", "reboot": "Berrabiarazi gailua", "poweroff": "Itzali",
            "screen": "Pantaila", "shows": "Pantailak erakusten du", "face": "Emkayren aurpegia", "dashboard": "Aginte-panela",
            "temp": "Tenperatura", "memory": "Erabilitako memoria", "disk": "Leku librea", "wifi": "Wifi seinalea"},
 }
 
-K_UPDATE, K_RESTART, K_REBOOT, K_POWEROFF, K_SCREEN, K_SHOWS, K_TEMP, K_MEM, K_DISK, K_WIFI = range(1, 11)
+K_UPDATE, K_RESTART, K_REBOOT, K_POWEROFF, K_SCREEN, K_SHOWS, K_TEMP, K_MEM, K_DISK, K_WIFI, K_THINK = range(1, 12)
+HOUSE = Path.home() / ".config/emkay/house.json"
+# systemctl --user from emkay's system service needs emkay's own manager
+os.environ.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
 
 
 def read(path, default=""):
@@ -130,6 +146,16 @@ def env(path):
 
 def mode():
     return subprocess.run(["/usr/local/bin/emkay-house", "mode"], capture_output=True, text=True).stdout.strip() or "self"
+
+
+def can_self():
+    return subprocess.run(["/usr/local/bin/emkay-house", "can-self"], check=False).returncode == 0
+
+
+def places():
+    """Where it can think: here only with the memory for it, with the house only once paired."""
+    return [m for m in ("self", "house", "ha")
+            if m == "ha" or m == "self" and can_self() or m == "house" and HOUSE.exists()]
 
 
 def lang():
@@ -185,10 +211,14 @@ class Device(APIServer):
         super().__init__(name)
         self.friendly = friendly
         self.w = WORDS.get(lang(), WORDS["en"])
-        self.ha = mode() == "ha"
+        self.mode = mode()
+        self.ha = self.mode == "ha"
+        self.places = places()
+        self.transport_ = None
 
     def connection_made(self, transport):
         super().connection_made(transport)
+        self.transport_ = transport
         Device.clients.add(self)
 
     def connection_lost(self, exc):
@@ -206,6 +236,8 @@ class Device(APIServer):
                                          entity_category=EntityCategory.CONFIG)
         yield ListEntitiesButtonResponse(object_id="poweroff", key=K_POWEROFF, name=w["poweroff"],
                                          entity_category=EntityCategory.CONFIG, icon="mdi:power")
+        yield ListEntitiesSelectResponse(object_id="thinks", key=K_THINK, name=w["think"], icon="mdi:brain",
+                                         options=[w[m] for m in self.places], entity_category=EntityCategory.CONFIG)
         if backlight():
             yield ListEntitiesLightResponse(object_id="screen", key=K_SCREEN, name=w["screen"], icon="mdi:monitor",
                                             supported_color_modes=[ColorMode.BRIGHTNESS])
@@ -226,6 +258,7 @@ class Device(APIServer):
     # ---- how it is
     def states(self):
         yield self.update_state()
+        yield SelectStateResponse(key=K_THINK, state=self.w.get(self.mode, ""), missing_state=self.mode not in self.places)
         bl = backlight()
         if bl:
             top = int(read(f"{bl}/max_brightness", "255") or 255)
@@ -309,6 +342,12 @@ class Device(APIServer):
                 except OSError as e:
                     print(f"backlight: {e}", flush=True)
             yield from (s for s in self.states() if isinstance(s, LightStateResponse))
+        elif isinstance(msg, SelectCommandRequest) and msg.key == K_THINK:
+            m = next((m for m in self.places if self.w[m] == msg.state), None)
+            if m and m != self.mode:
+                # emkay-house switches the services; Home Assistant comes back to new entities (main)
+                subprocess.Popen(["/usr/local/bin/emkay-house", m], start_new_session=True)
+            yield SelectStateResponse(key=K_THINK, state=msg.state)
         elif isinstance(msg, SelectCommandRequest) and msg.key == K_SHOWS:
             assist("/screen", {"screen": "dashboard" if msg.state == self.w["dashboard"] else "face"})
             yield SelectStateResponse(key=K_SHOWS, state=msg.state)
@@ -324,7 +363,13 @@ async def main():
     async with server:
         while True:
             await asyncio.sleep(EVERY)
+            now, can = mode(), places()
             for client in list(Device.clients):
+                if (client.mode, client.places) != (now, can) and client.transport_:
+                    # thinking somewhere else changes what there is (Screen shows): Home Assistant
+                    # connects again and asks for the entities anew
+                    client.transport_.close()
+                    continue
                 try:
                     client.send_messages(list(client.states()))
                 except Exception as e:  # noqa: BLE001 - the next round tries again
