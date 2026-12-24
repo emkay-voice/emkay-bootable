@@ -17,6 +17,10 @@ HOME = {"en": "The house's buttons", "da": "Husets knapper", "de": "Die Tasten d
         "fr": "Les boutons de la maison", "es": "Los botones de la casa", "it": "I pulsanti della casa",
         "pt": "Os botões da casa", "ca": "Els botons de la casa", "gl": "Os botóns da casa",
         "eu": "Etxeko botoiak"}
+SETTINGS = {"en": "Settings", "da": "Indstillinger", "de": "Einstellungen", "sv": "Inställningar", "nb": "Innstillinger", "nl": "Instellingen", "fr": "Réglages", "es": "Ajustes", "it": "Impostazioni", "pt": "Definições", "ca": "Configuració", "gl": "Configuración", "eu": "Ezarpenak"}
+#: ⚙ – the device's own page (where Emkay thinks, Speaker or Display, the face, the update);
+#: a touch on the screen is being in the room, so no code; ?back= brings you back here
+DEVICE_PAGE = "http://127.0.0.1/?back={here}"
 SYS_CONF = Path("/etc/mycroft/mycroft.conf")
 #: the face the device shows (one of ovos-gui-web's packs, chosen on the device's page or in
 #: Home Assistant) – the same in every mode, Emkay Assist's face too
@@ -54,11 +58,15 @@ def _mode():
 
 
 def corners(conf, mode):
-    """Listening and "what happened?", and – where home-panel runs on the device (here,
-    or as a display with the house or Home Assistant) – a button for the house's buttons."""
-    items = [{"name": "listen"}, {"name": "activity"}]
+    """The same corners in every mode, as in Emkay: "what happened?" top left, listening and
+    ⚙ (the device's own page) top right, and – where home-panel runs on the device (here, or
+    as a display with the house or Home Assistant) – the house's buttons bottom left. Bottom
+    right is left to the face."""
+    lang = str(conf.get("lang") or "en").lower().split("-")[0]
+    items = [{"name": "listen"}, {"name": "activity"},
+             {"name": "device", "slot": "top-right", "icon": "⚙", "label": SETTINGS.get(lang, SETTINGS["en"]),
+              "open": DEVICE_PAGE}]
     if mode == "self" or mode in ("house", "ha") and conf.get("emkay_hybrid"):
-        lang = str(conf.get("lang") or "en").lower().split("-")[0]
         items.append({"name": "home", "slot": "bottom-left", "icon": "⌂",
                       "label": HOME.get(lang, HOME["en"]), "open": "send:ovos.homepanel.show"})
     return json.dumps(items, ensure_ascii=False, separators=(",", ":"))

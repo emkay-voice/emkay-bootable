@@ -25,7 +25,7 @@
 // A tap on the face talks (listening_start), or stops a ringing timer. The
 // corners are the same as with the house (ovos-gui-web's corners): where it
 // listens – Home Assistant hears, thinks and speaks – and "What happened?",
-// with the dashboard (▦) and "Where Emkay thinks" (the device's page, to change it) as
+// with ⌂ the dashboard (bottom left) and ⚙ the device's page (top right, to change it) as
 // buttons beside them; no control panel. The display sits in a shadow root,
 // so Home Assistant's page and it keep their styles to themselves.
 const LVA = "ws://127.0.0.1:6055";
@@ -49,11 +49,11 @@ const CSS = `
 
 /** The corner buttons' words: Home Assistant's language, else the browser's. */
 const WORDS = {
-  en: { board: "The house's buttons", think: "Where Emkay thinks", back: "Back to Emkay" },
-  da: { board: "Husets knapper", think: "Hvor Emkay tænker", back: "Tilbage til Emkay" },
-  de: { board: "Die Knöpfe des Hauses", think: "Wo Emkay denkt", back: "Zurück zu Emkay" },
-  sv: { board: "Husets knappar", think: "Var Emkay tänker", back: "Tillbaka till Emkay" },
-  nb: { board: "Husets knapper", think: "Hvor Emkay tenker", back: "Tilbake til Emkay" },
+  en: { board: "The house's buttons", think: "Settings", back: "Back to Emkay" },
+  da: { board: "Husets knapper", think: "Indstillinger", back: "Tilbage til Emkay" },
+  de: { board: "Die Knöpfe des Hauses", think: "Einstellungen", back: "Zurück zu Emkay" },
+  sv: { board: "Husets knappar", think: "Inställningar", back: "Tillbaka till Emkay" },
+  nb: { board: "Husets knapper", think: "Innstillinger", back: "Tilbake til Emkay" },
 };
 
 /** A Channel (ovos-gui-web's gui1/legacy.ts) that only we talk on. */
@@ -124,7 +124,7 @@ export async function assistFace(parent, { dashboard = false, screen = "face", l
   back.title = back.ariaLabel = w.back;
   document.body.append(back);
   const corners = [{ name: "listen" }, { name: "activity" },
-    { name: "think", slot: "bottom-right", icon: "⇄", label: w.think, open: think }];
+    { name: "think", slot: "top-right", icon: "⚙", label: w.think, open: think }];
   // the house's buttons – Home Assistant's dashboard – at bottom left, a little house as with Emkay
   if (dashboard) corners.push({ name: "board", slot: "bottom-left", icon: "⌂", label: w.board, open: () => away(true) });
   try {
