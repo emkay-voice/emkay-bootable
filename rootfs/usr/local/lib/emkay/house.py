@@ -598,7 +598,7 @@ def house_speech(li):
 # --- hybrid: a few skills of the device's own (docs/hybrid.md, #15) ---------
 
 def borrow_from_house(li, local, every=300):
-    """As a hybrid the device plays music itself, like an Emkay that thinks for
+    """As a display the device plays music itself, like an Emkay that thinks for
     itself: its own OCP (HYBRID_PIPELINE) searches the house's music through
     ovos-media-provider-peer – the music folder, radio, YouTube – and its own
     ovos-media plays it. For that, ovos-PHAL-plugin-peers here joins the house
@@ -887,7 +887,7 @@ def run_bridge():
             if self._mirror and self._mirror.is_copy_of(message):
                 return
             # a skill's intent in the house ("<skill_id>:<intent>") is the
-            # house's to handle: a hybrid has the same skill here (date and
+            # house's to handle: a display has the same skill here (date and
             # time), which would answer it once more
             if SKILL_INTENT.match(message.msg_type or ""):
                 return
