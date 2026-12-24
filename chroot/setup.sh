@@ -293,7 +293,7 @@ step "The Emkay device in Home Assistant (ESPHome)"
 runuser -u $USER_NAME -- bash -euo pipefail <<ESPEOF
 cd $HOME_DIR
 python3 -m venv .venvs/esphome
-.venvs/esphome/bin/pip install -q --progress-bar off "ovos-PHAL-plugin-esphome==0.1.0a10"
+.venvs/esphome/bin/pip install -q --progress-bar off "ovos-PHAL-plugin-esphome==0.1.0a11"
 .venvs/esphome/bin/python -c "import ovos_phal_plugin_esphome, aioesphomeapi, ovos_bus_client"
 ESPEOF
 
