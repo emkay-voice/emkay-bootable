@@ -7,7 +7,9 @@
 # panel and the screen's files must come up before the image is kept.
 #
 # A v* tag publishes a release; by hand (workflow_dispatch) the image can go
-# to the "dev" pre-release. Pull requests build and test it.
+# to the "dev" pre-release – quickly, without asking every skill's sentences,
+# unless asked to. Every night the whole test runs (the sentences too), and
+# pull requests build and test it.
 name: build
 
 on:
@@ -15,6 +17,8 @@ on:
     tags: ["v*"]
   pull_request:
     paths-ignore: ["**/*.md"]
+  schedule:
+    - cron: "23 1 * * *"       # every night: the whole test, every skill's sentences
   workflow_dispatch:
     inputs:
       publish:
@@ -23,10 +27,10 @@ on:
         options: [artifact, dev]
         default: artifact
       routing:
-        description: "full = ask every skill's sentences (slow); skip = a quick image to try"
+        description: "skip = a quick image to try (about an hour); full = ask every skill's sentences too (about three)"
         type: choice
-        options: [full, skip]
-        default: full
+        options: [skip, full]
+        default: skip
       emkay_ref:
         description: "Take Emkay's package list from this emkay branch, tag or commit (empty: pins.env)"
         default: ""
