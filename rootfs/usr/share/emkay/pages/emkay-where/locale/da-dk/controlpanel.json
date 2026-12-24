@@ -38,5 +38,11 @@
  "where.err.wait": "Vent et øjeblik, før du beder om en ny kode.",
  "where.err.house": "Kom med i et hus først.",
  "where.err.small": "Denne enhed har ikke hukommelse til at tænke selv.",
- "where.forget.text": "Enheden forlader huset og glemmer sin nøgle."
+ "where.forget.text": "Enheden forlader huset og glemmer sin nøgle.",
+ "where.form.title": "Hvad enheden er",
+ "where.form.field": "Enheden er",
+ "where.form.display": "Skærm – pauseskærm, husets knapper, ur",
+ "where.form.speaker": "Højttaler – ører, mund og ansigt",
+ "where.form.hint": "Når huset eller Home Assistant tænker. En højttaler med Home Assistant er Emkay Assist: Home Assistant hører og taler.",
+ "where.form.go": "Skift"
 }

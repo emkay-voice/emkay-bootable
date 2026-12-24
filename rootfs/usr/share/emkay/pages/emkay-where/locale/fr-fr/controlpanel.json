@@ -38,5 +38,11 @@
  "where.err.wait": "Attends un instant avant de demander un nouveau code.",
  "where.err.house": "Rejoins d'abord une maison.",
  "where.err.small": "Cet appareil n'a pas la mémoire pour réfléchir seul.",
- "where.forget.text": "L'appareil quitte la maison et oublie sa clé."
+ "where.forget.text": "L'appareil quitte la maison et oublie sa clé.",
+ "where.form.title": "Ce qu'est l'appareil",
+ "where.form.field": "L'appareil est",
+ "where.form.display": "Écran – économiseur, les boutons de la maison, l'horloge",
+ "where.form.speaker": "Haut-parleur – oreilles, bouche et visage",
+ "where.form.hint": "Quand la maison ou Home Assistant réfléchit. Un haut-parleur avec Home Assistant, c'est Emkay Assist : Home Assistant écoute et parle.",
+ "where.form.go": "Changer"
 }

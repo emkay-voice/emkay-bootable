@@ -57,6 +57,7 @@ CONF = Path.home() / ".config/emkay"
 HOUSE = CONF / "house.json"       # the pairing link: host, port, path, key, password, siteId, lang …
 CA = CONF / "house-ca.crt"        # the house's own root certificate (Caddy's tls internal)
 MODE = CONF / "mode"              # "house" or "self"
+FORM = CONF / "form"              # "display" (the default) or "speaker": what the device is when it thinks elsewhere
 USER_CONF = Path.home() / ".config/mycroft/mycroft.conf"
 STATE = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "emkay-house.json"   # the bridge: connected?
 
@@ -153,6 +154,43 @@ def mode():
     return "self" if can_self() else "setup"
 
 
+def form():
+    """What the device is when the house or Home Assistant thinks: display (its own
+    skills in a small ovos-core) or speaker (ears, mouth and face).
+    As /usr/local/bin/emkay-house answers it in the shell."""
+    try:
+        chosen = FORM.read_text().strip()
+    except OSError:
+        chosen = ""
+    if chosen in ("speaker", "display"):
+        return chosen
+    # until chosen: a display with the house, Emkay Assist with Home Assistant (as before #22)
+    try:
+        return "speaker" if MODE.read_text().strip() == "ha" else "display"
+    except OSError:
+        return "display"
+
+
+def is_assist(m=None, f=None):
+    """Emkay Assist: Home Assistant thinks and the device is a speaker – Linux Voice
+    Assistant runs instead of OpenVoiceOS."""
+    return (m or mode()) == "ha" and (f or form()) == "speaker"
+
+
+def display():
+    """A display: the house or Home Assistant thinks, and the device keeps its own skills."""
+    return mode() in ("house", "ha") and form() == "display"
+
+
+def set_form(f):
+    """Be a speaker or a display; the services follow, the system's through emkay-mode.path."""
+    if f not in ("speaker", "display"):
+        raise ValueError("speaker or display")
+    CONF.mkdir(parents=True, exist_ok=True)
+    FORM.write_text(f + "\n")
+    switch(mode(), mode())
+
+
 def set_mode(m):
     """Think somewhere else: the user services here; the system's (the
     panel, the screen, the board) follow through emkay-mode.path."""
@@ -170,28 +208,36 @@ def _user(verb, *units):
 
 def switch(old=None, new=None):
     """Start what the mode runs and stop the rest (emkay's user services).
-    Home Assistant runs Linux Voice Assistant and no OpenVoiceOS; the others
-    run OpenVoiceOS, with ovos-core here, emkay-house with the house, and
+    Emkay Assist (Home Assistant thinks, the device a speaker) runs Linux Voice
+    Assistant and no OpenVoiceOS; the others run OpenVoiceOS – ovos-core here,
+    emkay-house with the house, ovos-core beside it as a display, ovos-core with
+    Home Assistant as its last stage as a display with Home Assistant – and
     neither until it is chosen."""
     new = new or mode()
-    if new == "ha":
+    if is_assist(new):
+        hybrid_conf(False)
         _user("stop", "ovos")             # every ovos-* is PartOf it, emkay-house too
         _user("start", "lva")
         return
-    if old == "ha":
+    from_assist = subprocess.run(["systemctl", "--user", "is-active", "-q", "lva.service"]).returncode == 0
+    if from_assist:
         _user("stop", "lva")
-        _user("start", "ovos")            # its wants start again; their ExecCondition picks
-        return
     if new != "house":
         speech_in_house(False)
-        hybrid_conf(False)
-    # with the house as a hybrid (the default) the device keeps its own
-    # ovos-core for its few skills next to the bridge (hybrid_conf)
-    on = {"self": ["ovos-core"], "house": ["emkay-house"] + (["ovos-core"] if hybrid() else []),
-          "setup": []}[new]
+    # a display with Home Assistant: the device's skills here, Home Assistant's
+    # Assist answers the rest (ovos-assist-pipeline-plugin-brain, through the
+    # Emkay device in Home Assistant); with the house the bridge writes its own
+    changed = hybrid_conf(True, brain="ha") if new == "ha" else hybrid_conf(False) if new != "house" else False
+    if from_assist:
+        _user("start", "ovos")            # its wants start again; their ExecCondition picks
+        return
+    on = {"self": ["ovos-core"], "house": ["emkay-house"] + (["ovos-core"] if display() else []),
+          "ha": ["ovos-core"], "setup": []}[new]
     off = [u for u in ("ovos-core", "emkay-house") if u not in on]
     _user("stop", *off)
-    if on:
+    if changed and "ovos-core" in on:
+        _user("restart", "ovos-core")
+    elif on:
         _user("start", *on)
 
 
@@ -605,19 +651,13 @@ HYBRID_PIPELINE = ["ovos-stop-pipeline-plugin-high", "emkay-house-pipeline-high"
                    "ovos-padatious-pipeline-plugin-high", "ovos-adapt-pipeline-plugin-high",
                    # music is found and played here, the house's borrowed (borrow_from_house)
                    "ovos-ocp-pipeline-plugin-high", "emkay-house-pipeline-low"]
+#: a display with Home Assistant: the same, with Home Assistant's Assist answering the rest
+HA_PIPELINE = ["ovos-stop-pipeline-plugin-high", "ovos-converse-pipeline-plugin",
+               "ovos-padatious-pipeline-plugin-high", "ovos-adapt-pipeline-plugin-high",
+               "ovos-ocp-pipeline-plugin-high", "ovos-assist-pipeline-plugin-brain"]
 #: the device's own skills: they show something without being asked, or are
 #: about this device and this room; every other skill is the house's
 DEVICE_SKILLS = ("ovos-skill-hygge", "ovos-skill-home-panel", "ovos-skill-date-time")
-
-
-def hybrid():
-    """With the house, the device keeps its own skills in a small ovos-core –
-    unless turned off (~/.config/emkay/hybrid: off), the thin satellite."""
-    try:
-        off = (CONF / "hybrid").read_text().strip() == "off"
-    except OSError:
-        off = False
-    return mode() == "house" and not off
 
 
 def _skill_ids():
@@ -632,10 +672,11 @@ def _skill_ids():
         return []
 
 
-def hybrid_conf(on):
-    """ovos-core with only the device's own skills, and the house as its last
-    stage (HYBRID_PIPELINE): every other installed skill blacklisted. Only
-    the keys written here are taken away again."""
+def hybrid_conf(on, brain="house"):
+    """A display: ovos-core with only the device's own skills, and the brain as
+    its last stage – the house (HYBRID_PIPELINE) or Home Assistant (HA_PIPELINE):
+    every other installed skill blacklisted. Only the keys written here are
+    taken away again."""
     try:
         conf = json.loads(USER_CONF.read_text()) if USER_CONF.exists() else {}
     except ValueError:
@@ -643,11 +684,16 @@ def hybrid_conf(on):
     before = json.dumps(conf, sort_keys=True)
     if on:
         others = [s for s in _skill_ids() if not s.split(".")[0] in DEVICE_SKILLS]
-        conf.setdefault("intents", {})["pipeline"] = HYBRID_PIPELINE
+        conf.setdefault("intents", {})["pipeline"] = HA_PIPELINE if brain == "ha" else HYBRID_PIPELINE
         conf.setdefault("skills", {})["blacklisted_skills"] = others
-        # the house's smart home answers (HOME_ASKS), not an empty one here
-        conf.setdefault("PHAL", {}).setdefault(HOME_PLUGIN, {})["enabled"] = False
-        conf[HYBRID_KEY] = True
+        if brain == "house":
+            # the house's smart home answers (HOME_ASKS), not an empty one here
+            conf.setdefault("PHAL", {}).setdefault(HOME_PLUGIN, {})["enabled"] = False
+        else:
+            conf.get("PHAL", {}).get(HOME_PLUGIN, {}).pop("enabled", None)
+            if conf.get("PHAL", {}).get(HOME_PLUGIN) == {}:
+                conf["PHAL"].pop(HOME_PLUGIN)
+        conf[HYBRID_KEY] = brain
     elif conf.pop(HYBRID_KEY, False):
         conf.get("intents", {}).pop("pipeline", None)
         conf.get("skills", {}).pop("blacklisted_skills", None)
@@ -852,16 +898,16 @@ def run_bridge():
                self_signed=False, identity=NodeIdentity(app_name="emkay", shared_fallback=False))
     _write_state(connected=False, host=li["host"])
 
-    # hybrid: the device's own skills in a small ovos-core, the rest asked in
-    # the house through its last stage (emkay-house-pipeline); else the thin satellite
-    hyb = hybrid()
+    # a display: the device's own skills in a small ovos-core, the rest asked in
+    # the house through its last stage (emkay-house-pipeline); a speaker: ears, mouth and face
+    hyb = display()
     if hybrid_conf(hyb):
         # its skills and pipeline changed: ovos-core starts again with them (or stops, its unit asks)
         subprocess.run(["systemctl", "--user", "--no-block", "restart" if hyb else "stop", "ovos-core.service"],
                        check=False)
         # and PHAL, without the device's own smart home (HOME_ASKS go to the house's)
         subprocess.run(["systemctl", "--user", "--no-block", "restart", "ovos-phal.service"], check=False)
-    print("hybrid: the device's own skills here, the rest in the house" if hyb else "a thin satellite", flush=True)
+    print("a display: the device's own skills here, the rest in the house" if hyb else "a speaker", flush=True)
 
     # hear and speak in the house when this device hasn't the memory to think
     if not can_self():
@@ -1051,7 +1097,7 @@ def speak(text, lang):
     """Say it on the device: through OpenVoiceOS' voice when it runs, else – with
     Home Assistant, when no OpenVoiceOS runs – with Piper here, straight to the
     speaker, so the code is said in every mode."""
-    if mode() != "ha":
+    if not is_assist():
         from ovos_bus_client import Message, MessageBusClient
         bus = MessageBusClient()
         bus.run_in_thread()
@@ -1228,6 +1274,14 @@ def run_page(port=80):
         set_mode(m)
         return {"ok": True}
 
+    def where_form(d, here):
+        f = d.get("form")
+        if f not in ("speaker", "display"):
+            raise ValueError("speaker or display")
+        take(d, here)
+        set_form(f)
+        return {"ok": True}
+
     def where_houses(_d, _h):
         return {"items": [{"host": h["host"], "label": h["host"] + ("" if h.get("ready") else " …")} for h in find()]}
 
@@ -1270,7 +1324,7 @@ def run_page(port=80):
         return data
 
     def assist_status(_d, _h):
-        st = assist("/status") if mode() == "ha" else None
+        st = assist("/status") if is_assist() else None
         if not st:
             return {"running": False}
         seen = _happened()
@@ -1289,7 +1343,7 @@ def run_page(port=80):
 
     def assist_happened(_d, _h):
         """The last sentences Home Assistant heard here, and its answers (emkay-assist-ha)."""
-        return {"items": _happened().get("items", [])[:20] if mode() == "ha" else []}
+        return {"items": _happened().get("items", [])[:20] if is_assist() else []}
 
     def assist_restart(d, here):
         take(d, here)
@@ -1349,7 +1403,7 @@ def run_page(port=80):
 
     def dev_status(_d, _h):
         until = dev_until()
-        bus = mode() != "ha"
+        bus = not is_assist()
         return {"on": bool(until), "state": "on" if until else "off", "can_terminal": bus,
                 "can_open": bool(until) and bus,
                 "until": time.strftime("%H:%M", time.localtime(until)) if until else ""}
@@ -1370,7 +1424,7 @@ def run_page(port=80):
     def dev_terminal(d, _h):
         if not dev_until():
             raise ValueError("dev.state.off")
-        if mode() == "ha":
+        if is_assist():
             raise ValueError("dev.no_bus")
         token = secrets.token_urlsafe(24)
         with open(TOKENS, "a") as f:
@@ -1386,17 +1440,17 @@ def run_page(port=80):
     panel = {"until": 0, "tokens": {}, "sessions": set()}
 
     def panel_until():
-        return panel["until"] if panel["until"] > time.time() and mode() != "ha" else 0
+        return panel["until"] if panel["until"] > time.time() and not is_assist() else 0
 
     def panel_status(_d, _h):
         until = panel_until()
-        running = mode() != "ha"
+        running = not is_assist()
         return {"running": running, "on": bool(until), "state": "on" if until else "off",
                 "can_open": bool(until), "can_on": running and not until,
                 "until": time.strftime("%H:%M", time.localtime(until)) if until else ""}
 
     def panel_on(d, here):
-        if mode() == "ha":
+        if is_assist():
             raise ValueError("panel.ha")
         take(d, here)
         panel["until"] = time.time() + PANEL_SECONDS
@@ -1417,15 +1471,15 @@ def run_page(port=80):
     # on port 8500, as in OVOS' guide and on Emkay Home (emkay-panel-full.service). Only with
     # the settings' code – the control panel's own token, as in Emkay – and on until turned off
     def full_status(d, _h):
-        on = full_on() and mode() != "ha"
+        on = full_on() and not is_assist()
         has = bool(panel_token())
-        return {"can": mode() != "ha", "on": on, "state": "on" if on else "off", "has_code": has,
-                "show_set": mode() != "ha" and not on and not has,
-                "show_on": mode() != "ha" and not on and has,
+        return {"can": not is_assist(), "on": on, "state": "on" if on else "off", "has_code": has,
+                "show_set": not is_assist() and not on and not has,
+                "show_on": not is_assist() and not on and has,
                 "url": f"http://{bare_host(d.get('host') if isinstance(d, dict) else None)}:{FULL_PORT}/"}
 
     def full_switch_on(d, here):
-        if mode() == "ha":
+        if is_assist():
             raise ValueError("dev.no_bus")
         key = str(d.get("key") or "")
         token = panel_token()
@@ -1541,6 +1595,15 @@ def run_page(port=80):
         except OSError:
             return default
 
+    def device_face(d, _h):
+        import faceurl
+        name = str(d.get("face") or "")
+        if name not in faceurl.FACES:
+            raise ValueError("which face?")
+        faceurl.FACE.parent.mkdir(parents=True, exist_ok=True)
+        faceurl.FACE.write_text(name + "\n")      # emkay-face-chosen.path shows it on the screen
+        return {"ok": True}
+
     def device_status(_d, _h):
         import shutil
         up = float((_read_first("/proc/uptime", "0") or "0").split()[0])
@@ -1592,6 +1655,8 @@ def run_page(port=80):
 
     devicepanel.HANDLERS.update({
         "ovos.emkay_device.device.status": device_status, "ovos.emkay_device.device.restart": device_restart,
+        "ovos.emkay_device.device.face.values": lambda _d, _h: {"face": __import__("faceurl").face()},
+        "ovos.emkay_device.device.face": device_face,
         "ovos.emkay_device.device.reboot": device_reboot, "ovos.emkay_device.device.poweroff": device_poweroff,
         "ovos.emkay_device.device.hello": device_hello,
     })
@@ -1599,11 +1664,11 @@ def run_page(port=80):
     # the pages of use where Emkay thinks now: OpenVoiceOS' control panel only where OpenVoiceOS
     # runs, Emkay Assist's only with Home Assistant
     def shown(page_id):
-        m = mode()
+        # Emkay Assist (Home Assistant, a speaker) has no OpenVoiceOS, and its own page
         if page_id == "emkay-panel":
-            return m != "ha"
+            return not is_assist()
         if page_id == "emkay-assist":
-            return m == "ha"
+            return is_assist()
         return True
 
     devicepanel.SHOWN = shown
@@ -1637,6 +1702,8 @@ def run_page(port=80):
         B + "status": where_status, B + "code": where_code,
         B + "change.values": lambda _d, _h: {"mode": mode() if mode() in ("self", "house", "ha") else ""},
         B + "change": where_change, B + "houses": where_houses,
+        B + "form.values": lambda _d, _h: {"form": form(), "elsewhere": mode() in ("house", "ha")},
+        B + "form": where_form,
         B + "join.values": lambda _d, _h: {"paired": HOUSE.exists()},
         B + "join": where_join, B + "pair": where_pair, B + "forget": where_forget,
     })
@@ -1741,7 +1808,7 @@ def run_page(port=80):
 
         def _assist(self, path):
             """Emkay Assist's page has this path (with Home Assistant only)."""
-            if mode() != "ha":
+            if not is_assist():
                 return False
             return path in ASSIST_PUBLIC or self._here() and (path in ASSIST_HERE or path.startswith(ASSIST_HERE_PREFIX))
 
@@ -1755,7 +1822,7 @@ def run_page(port=80):
             self.end_headers()
 
         def _panel_allowed(self):
-            if mode() == "ha":
+            if is_assist():
                 return False
             if self._here():
                 return True
@@ -1773,7 +1840,7 @@ def run_page(port=80):
             u = urllib.parse.urlsplit(self.path)
             if self._assist(u.path):
                 return self._forward(method, ASSIST_PORT, self.path)
-            if mode() == "ha":                      # no OpenVoiceOS, so no control panel
+            if is_assist():                      # no OpenVoiceOS, so no control panel
                 return self._send(404, {"error": "not here"})
             upstream = self.path
             if u.path in ("/settings", "/settings/"):
@@ -1823,7 +1890,7 @@ def run_page(port=80):
             return self._behind("PUT")
 
         def do_DELETE(self):
-            if self.path.split("?")[0] == "/panel/api/unlock" and mode() != "ha":
+            if self.path.split("?")[0] == "/panel/api/unlock" and not is_assist():
                 return self._unlock("DELETE", {})
             return self._behind("DELETE")
 
@@ -1938,7 +2005,7 @@ def main(argv):
     if cmd == "panel-full":
         # for emkay-panel-full.service's ExecCondition: turned on, OpenVoiceOS running, and the
         # control panel has its token – never open on the network without one
-        return 0 if full_on() and mode() != "ha" and len(panel_token()) >= MIN_KEY else 1
+        return 0 if full_on() and not is_assist() and len(panel_token()) >= MIN_KEY else 1
     if cmd == "status":
         print(json.dumps(status(), indent=1))
         return 0
@@ -1961,6 +2028,9 @@ def main(argv):
             print("this device hasn't the memory to think itself (3 GB)", file=sys.stderr)
             return 1
         set_mode(cmd)
+        return 0
+    if cmd == "form" and len(argv) > 2:
+        set_form(argv[2])
         return 0
     if cmd == "forget":
         forget()

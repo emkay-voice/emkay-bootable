@@ -1,0 +1,8 @@
+# Another face: the screen and the face on the network start again with it
+# (Emkay Assist's screen follows by itself, its extension asks for the session).
+[Unit]
+Description=Emkay – show the face chosen
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '/usr/local/bin/emkay-house is assist && exit 0; for u in emkay-screen emkay-face-web; do systemctl is-active -q "$u.service" && systemctl restart --no-block "$u.service"; done; true'

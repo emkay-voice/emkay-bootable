@@ -18,7 +18,7 @@ DATA=/
 # the MAC Home Assistant knows the device by: the same as before this used the package
 MAC=$(python3 -c 'import hashlib;h=hashlib.sha256(("emkay-device:"+open("/etc/machine-id").read().strip()).encode()).digest();print(":".join(f"{b:02x}" for b in bytes([(h[0]|2)&0xFE])+h[1:6]))')
 NOBUS=
-/usr/local/bin/emkay-house is ha && NOBUS=--no-bus
+/usr/local/bin/emkay-house runs-core || NOBUS=--no-bus
 CONF=$(mktemp)
 printf '{"data_path": "%s", "mac": "%s"}\n' "$DATA" "$MAC" >"$CONF"
 exec /home/emkay/.venvs/esphome/bin/python -m ovos_phal_plugin_esphome \

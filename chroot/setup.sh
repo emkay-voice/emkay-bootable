@@ -95,7 +95,7 @@ UNITS=$HOME_DIR/.config/systemd/user
 install -d -o $USER_NAME -g $USER_NAME $HOME_DIR/.config $UNITS $UNITS/default.target.wants $UNITS/ovos.service.wants
 install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/*.service /usr/share/emkay/user-units/*.path $UNITS/
 # every ovos-* stands aside when Emkay thinks with Home Assistant, and Linux
-# Voice Assistant runs then (emkay-house is ha)
+# Voice Assistant runs then (emkay-house is assist)
 install -d -o $USER_NAME -g $USER_NAME $UNITS/ovos-.service.d
 install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/ovos-.service.d/*.conf $UNITS/ovos-.service.d/
 ln -sf ../lva.service $UNITS/default.target.wants/lva.service
@@ -238,7 +238,7 @@ chmod -R a+rX /usr/share/emkay
 step "Linux Voice Assistant, for Emkay with Home Assistant"
 # in emkay's home, as LVA's own setup makes it: its sounds and wake words
 # beside it, the wake words Home Assistant sends kept there too. It runs only
-# when Emkay thinks with Home Assistant (lva.service, emkay-house is ha).
+# when Emkay thinks with Home Assistant (lva.service, emkay-house is assist).
 LVA=$HOME_DIR/lva
 rm -rf $LVA
 cp -a $B/lva $LVA
@@ -291,7 +291,7 @@ step "The Emkay device in Home Assistant (ESPHome)"
 runuser -u $USER_NAME -- bash -euo pipefail <<ESPEOF
 cd $HOME_DIR
 python3 -m venv .venvs/esphome
-.venvs/esphome/bin/pip install -q --progress-bar off "ovos-PHAL-plugin-esphome==0.1.0a5"
+.venvs/esphome/bin/pip install -q --progress-bar off "ovos-PHAL-plugin-esphome==0.1.0a7"
 .venvs/esphome/bin/python -c "import ovos_phal_plugin_esphome, aioesphomeapi, ovos_bus_client"
 ESPEOF
 
@@ -364,7 +364,7 @@ systemctl enable ovos-phal-admin.service \
 	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service emkay-ssh.service emkay-memory.service \
 	emkay-house-page.service emkay-face-web.service \
 	emkay-assist-panel.service emkay-assist-ha.service emkay-assist-ssh.path emkay-mode.path \
-	emkay-ask-reboot.path emkay-ask-poweroff.path emkay-ask-services.path emkay-esphome.service \
+	emkay-ask-reboot.path emkay-ask-poweroff.path emkay-ask-services.path emkay-esphome.service emkay-face-chosen.path \
 	emkay-panel-full.service emkay-panel-full.path \
 	emkay-timezone.service emkay-timezone.path emkay-house-ca.service emkay-house-ca.path \
 	emkay-extras.service

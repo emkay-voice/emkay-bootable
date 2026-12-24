@@ -38,5 +38,11 @@
  "where.err.wait": "Itxaron pixka bat kode berri bat eskatu aurretik.",
  "where.err.house": "Batu etxe batera lehenik.",
  "where.err.small": "Gailu honek ez du berez pentsatzeko memoriarik.",
- "where.forget.text": "Gailuak etxea uzten du eta bere gakoa ahazten du."
+ "where.forget.text": "Gailuak etxea uzten du eta bere gakoa ahazten du.",
+ "where.form.title": "Zer den gailua",
+ "where.form.field": "Gailua da",
+ "where.form.display": "Pantaila – pantaila-babesa, etxeko botoiak, erlojua",
+ "where.form.speaker": "Bozgorailua – belarriak, ahoa eta aurpegia",
+ "where.form.hint": "Etxeak edo Home Assistantek pentsatzen duenean. Home Assistantekin bozgorailu bat Emkay Assist da: Home Assistantek entzuten eta hitz egiten du.",
+ "where.form.go": "Aldatu"
 }

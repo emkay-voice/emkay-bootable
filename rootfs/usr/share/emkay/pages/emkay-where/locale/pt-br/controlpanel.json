@@ -38,5 +38,11 @@
  "where.err.wait": "Espere um momento antes de pedir um novo código.",
  "where.err.house": "Entre em uma casa primeiro.",
  "where.err.small": "Este dispositivo não tem memória para pensar sozinho.",
- "where.forget.text": "O dispositivo sai da casa e esquece sua chave."
+ "where.forget.text": "O dispositivo sai da casa e esquece sua chave.",
+ "where.form.title": "O que é o dispositivo",
+ "where.form.field": "O dispositivo é",
+ "where.form.display": "Tela – protetor de tela, os botões da casa, o relógio",
+ "where.form.speaker": "Alto-falante – ouvidos, boca e rosto",
+ "where.form.hint": "Quando pensa a casa ou o Home Assistant. Um alto-falante com o Home Assistant é o Emkay Assist: o Home Assistant ouve e fala.",
+ "where.form.go": "Mudar"
 }

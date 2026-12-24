@@ -39,7 +39,7 @@
     const mount = () => {
       import(chrome.runtime.getURL("face.js"))
         .then((m) => m.assistFace(document.body, {
-          dashboard: true, screen: s.screen || "face", sleep: s.sleep,
+          dashboard: true, screen: s.screen || "face", sleep: s.sleep, face: s.face || "emkay",
           // the screensaver's page and the screen's light, from the device (panel.py)
           saverPage: () => new Promise((ok) => chrome.runtime.sendMessage({ type: "hygge" },
             (html) => ok(chrome.runtime.lastError ? null : html))),
@@ -49,12 +49,13 @@
     };
     if (document.body) mount();
     else document.addEventListener("DOMContentLoaded", mount, { once: true });
-    // the screen, the screensaver or the night chosen on the phone: here within a few seconds
+    // the screen, the face, the screensaver or the night chosen on the phone: here within a few seconds
     setInterval(() => {
       chrome.runtime.sendMessage({ type: "session" }, (now) => {
         if (chrome.runtime.lastError || !now) return;
         if ((now.screen || "face") !== (s.screen || "face")
-            || JSON.stringify(now.sleep || {}) !== JSON.stringify(s.sleep || {})) location.reload();
+            || JSON.stringify(now.sleep || {}) !== JSON.stringify(s.sleep || {})
+            || (now.face || "emkay") !== (s.face || "emkay")) location.reload();
       });
     }, 15000);
   });

@@ -24,5 +24,21 @@
  "where.err.code": "Vraag eerst om de code – het apparaat zegt hem hardop.",
  "where.err.wrong": "Dat is niet de code.",
  "where.err.three": "Drie keer een verkeerde code – vraag om een nieuwe.",
- "where.err.wait": "Wacht even voordat je om een nieuwe code vraagt."
+ "where.err.wait": "Wacht even voordat je om een nieuwe code vraagt.",
+ "device.face.title": "Het gezicht",
+ "device.face.field": "Het gezicht op het scherm",
+ "device.face.hint": "In elke stand – ook met Home Assistant. Ook op het Emkay-apparaat in Home Assistant (Gezicht).",
+ "device.face.go": "Tonen",
+ "device.face.emkay": "Emkay",
+ "device.face.visage": "Visage",
+ "device.face.mark1": "Mark 1",
+ "device.face.buddy": "Buddy",
+ "device.face.robot": "Robot",
+ "device.face.retro": "Retro",
+ "device.face.scanner": "Scanner",
+ "device.face.orbit": "Orbit",
+ "device.face.pod": "Pod",
+ "device.face.led": "LED",
+ "device.face.camera": "Camera",
+ "device.face.hybrid": "Hybrid"
 }

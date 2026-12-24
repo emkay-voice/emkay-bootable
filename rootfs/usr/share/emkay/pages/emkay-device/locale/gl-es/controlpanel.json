@@ -24,5 +24,21 @@
  "where.err.code": "Pide primeiro o código – o dispositivo dio en voz alta.",
  "where.err.wrong": "Ese non é o código.",
  "where.err.three": "Código incorrecto tres veces – pide un novo.",
- "where.err.wait": "Agarda un momento antes de pedir un código novo."
+ "where.err.wait": "Agarda un momento antes de pedir un código novo.",
+ "device.face.title": "A cara",
+ "device.face.field": "A cara na pantalla",
+ "device.face.hint": "En todos os modos, tamén con Home Assistant. Tamén no dispositivo Emkay en Home Assistant (Cara).",
+ "device.face.go": "Amosala",
+ "device.face.emkay": "Emkay",
+ "device.face.visage": "Visage",
+ "device.face.mark1": "Mark 1",
+ "device.face.buddy": "Buddy",
+ "device.face.robot": "Robot",
+ "device.face.retro": "Retro",
+ "device.face.scanner": "Scanner",
+ "device.face.orbit": "Orbit",
+ "device.face.pod": "Pod",
+ "device.face.led": "LED",
+ "device.face.camera": "Camera",
+ "device.face.hybrid": "Hybrid"
 }

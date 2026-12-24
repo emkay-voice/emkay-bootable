@@ -6,6 +6,8 @@ says, the volume, the microphone.
     Update                Emkay's own image (emkay-update): the new version, Install,
                           how far it is – also under Settings → Updates
     Where Emkay thinks    here, with the house, Home Assistant – the places it can
+    The device is         with the house or Home Assistant: display or speaker
+    Face                  the face on the screen (ovos-gui-web's packs), in every mode
     Start Emkay again     the services; Start the device again; Turn off
     Screen                a light: on/off and brightness, the display's backlight
     Screen shows          with Home Assistant as Emkay's brain: Emkay's face or the dashboard
@@ -25,7 +27,12 @@ import time
 import urllib.request
 from pathlib import Path
 
+import sys
+
 from ovos_phal_plugin_esphome import CONFIG, Button, Light, Select, Update
+
+sys.path.insert(0, "/usr/local/lib/emkay")
+import faceurl  # noqa: E402 - the device's face: the same file the screen reads
 
 REPO = "https://github.com/emkay-voice/emkay-bootable/releases"
 HOUSE = Path.home() / ".config/emkay/house.json"
@@ -34,55 +41,68 @@ os.environ.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
 
 #: what Home Assistant shows, in the device's language (the entity names)
 WORDS = {
-    "en": {"think": "Where Emkay thinks", "self": "Here, on the device", "house": "With the house", "ha": "Home Assistant",
+    "en": {"faceof": "Face", "form": "The device is", "display": "Display", "speaker": "Speaker",
+           "think": "Where Emkay thinks", "self": "Here, on the device", "house": "With the house", "ha": "Home Assistant",
            "update": "Emkay", "restart": "Start Emkay again", "reboot": "Start the device again", "poweroff": "Turn off",
            "screen": "Screen", "shows": "Screen shows", "face": "Emkay's face", "dashboard": "Dashboard",
            "temp": "Temperature", "memory": "Memory in use", "disk": "Free space", "wifi": "Wi-Fi signal"},
-    "da": {"think": "Hvor Emkay tænker", "self": "Her, på enheden", "house": "Med huset", "ha": "Home Assistant",
+    "da": {"faceof": "Ansigt", "form": "Enheden er", "display": "Skærm", "speaker": "Højttaler",
+           "think": "Hvor Emkay tænker", "self": "Her, på enheden", "house": "Med huset", "ha": "Home Assistant",
            "update": "Emkay", "restart": "Genstart Emkay", "reboot": "Genstart enheden", "poweroff": "Sluk",
            "screen": "Skærm", "shows": "Skærmen viser", "face": "Emkays ansigt", "dashboard": "Dashboard",
            "temp": "Temperatur", "memory": "Hukommelse i brug", "disk": "Ledig plads", "wifi": "Wi-Fi-signal"},
-    "de": {"think": "Wo Emkay denkt", "self": "Hier, auf dem Gerät", "house": "Mit dem Haus", "ha": "Home Assistant",
+    "de": {"faceof": "Gesicht", "form": "Das Gerät ist", "display": "Display", "speaker": "Lautsprecher",
+           "think": "Wo Emkay denkt", "self": "Hier, auf dem Gerät", "house": "Mit dem Haus", "ha": "Home Assistant",
            "update": "Emkay", "restart": "Emkay neu starten", "reboot": "Gerät neu starten", "poweroff": "Ausschalten",
            "screen": "Bildschirm", "shows": "Bildschirm zeigt", "face": "Emkays Gesicht", "dashboard": "Dashboard",
            "temp": "Temperatur", "memory": "Belegter Speicher", "disk": "Freier Platz", "wifi": "WLAN-Signal"},
-    "sv": {"think": "Var Emkay tänker", "self": "Här, på enheten", "house": "Med huset", "ha": "Home Assistant",
+    "sv": {"faceof": "Ansikte", "form": "Enheten är", "display": "Skärm", "speaker": "Högtalare",
+           "think": "Var Emkay tänker", "self": "Här, på enheten", "house": "Med huset", "ha": "Home Assistant",
            "update": "Emkay", "restart": "Starta om Emkay", "reboot": "Starta om enheten", "poweroff": "Stäng av",
            "screen": "Skärm", "shows": "Skärmen visar", "face": "Emkays ansikte", "dashboard": "Instrumentpanel",
            "temp": "Temperatur", "memory": "Minne som används", "disk": "Ledigt utrymme", "wifi": "Wi-Fi-signal"},
-    "nb": {"think": "Hvor Emkay tenker", "self": "Her, på enheten", "house": "Med huset", "ha": "Home Assistant",
+    "nb": {"faceof": "Ansikt", "form": "Enheten er", "display": "Skjerm", "speaker": "Høyttaler",
+           "think": "Hvor Emkay tenker", "self": "Her, på enheten", "house": "Med huset", "ha": "Home Assistant",
            "update": "Emkay", "restart": "Start Emkay på nytt", "reboot": "Start enheten på nytt", "poweroff": "Slå av",
            "screen": "Skjerm", "shows": "Skjermen viser", "face": "Emkays ansikt", "dashboard": "Dashbord",
            "temp": "Temperatur", "memory": "Minne i bruk", "disk": "Ledig plass", "wifi": "Wi-Fi-signal"},
-    "nl": {"think": "Waar Emkay denkt", "self": "Hier, op het apparaat", "house": "Met het huis", "ha": "Home Assistant",
+    "nl": {"faceof": "Gezicht", "form": "Het apparaat is", "display": "Scherm", "speaker": "Luidspreker",
+           "think": "Waar Emkay denkt", "self": "Hier, op het apparaat", "house": "Met het huis", "ha": "Home Assistant",
            "update": "Emkay", "restart": "Emkay opnieuw starten", "reboot": "Apparaat opnieuw starten", "poweroff": "Uitschakelen",
            "screen": "Scherm", "shows": "Scherm toont", "face": "Emkays gezicht", "dashboard": "Dashboard",
            "temp": "Temperatuur", "memory": "Geheugen in gebruik", "disk": "Vrije ruimte", "wifi": "Wifi-signaal"},
-    "fr": {"think": "Où Emkay réfléchit", "self": "Ici, sur l'appareil", "house": "Avec la maison", "ha": "Home Assistant",
+    "fr": {"faceof": "Visage", "form": "L'appareil est", "display": "Écran", "speaker": "Haut-parleur",
+           "think": "Où Emkay réfléchit", "self": "Ici, sur l'appareil", "house": "Avec la maison", "ha": "Home Assistant",
            "update": "Emkay", "restart": "Redémarrer Emkay", "reboot": "Redémarrer l'appareil", "poweroff": "Éteindre",
            "screen": "Écran", "shows": "L'écran montre", "face": "Le visage d'Emkay", "dashboard": "Tableau de bord",
            "temp": "Température", "memory": "Mémoire utilisée", "disk": "Espace libre", "wifi": "Signal Wi-Fi"},
-    "es": {"think": "Dónde piensa Emkay", "self": "Aquí, en el dispositivo", "house": "Con la casa", "ha": "Home Assistant",
+    "es": {"faceof": "Cara", "form": "El dispositivo es", "display": "Pantalla", "speaker": "Altavoz",
+           "think": "Dónde piensa Emkay", "self": "Aquí, en el dispositivo", "house": "Con la casa", "ha": "Home Assistant",
            "update": "Emkay", "restart": "Reiniciar Emkay", "reboot": "Reiniciar el dispositivo", "poweroff": "Apagar",
            "screen": "Pantalla", "shows": "La pantalla muestra", "face": "La cara de Emkay", "dashboard": "Panel",
            "temp": "Temperatura", "memory": "Memoria en uso", "disk": "Espacio libre", "wifi": "Señal wifi"},
-    "it": {"think": "Dove pensa Emkay", "self": "Qui, sul dispositivo", "house": "Con la casa", "ha": "Home Assistant",
+    "it": {"faceof": "Volto", "form": "Il dispositivo è", "display": "Schermo", "speaker": "Altoparlante",
+           "think": "Dove pensa Emkay", "self": "Qui, sul dispositivo", "house": "Con la casa", "ha": "Home Assistant",
            "update": "Emkay", "restart": "Riavvia Emkay", "reboot": "Riavvia il dispositivo", "poweroff": "Spegni",
            "screen": "Schermo", "shows": "Lo schermo mostra", "face": "Il volto di Emkay", "dashboard": "Dashboard",
            "temp": "Temperatura", "memory": "Memoria in uso", "disk": "Spazio libero", "wifi": "Segnale Wi-Fi"},
-    "pt": {"think": "Onde o Emkay pensa", "self": "Aqui, no dispositivo", "house": "Com a casa", "ha": "Home Assistant",
+    "pt": {"faceof": "Rosto", "form": "O dispositivo é", "display": "Ecrã", "speaker": "Altifalante",
+           "think": "Onde o Emkay pensa", "self": "Aqui, no dispositivo", "house": "Com a casa", "ha": "Home Assistant",
            "update": "Emkay", "restart": "Reiniciar o Emkay", "reboot": "Reiniciar o dispositivo", "poweroff": "Desligar",
            "screen": "Ecrã", "shows": "O ecrã mostra", "face": "O rosto do Emkay", "dashboard": "Painel",
            "temp": "Temperatura", "memory": "Memória em uso", "disk": "Espaço livre", "wifi": "Sinal Wi-Fi"},
-    "ca": {"think": "On pensa l'Emkay", "self": "Aquí, al dispositiu", "house": "Amb la casa", "ha": "Home Assistant",
+    "ca": {"faceof": "Cara", "form": "El dispositiu és", "display": "Pantalla", "speaker": "Altaveu",
+           "think": "On pensa l'Emkay", "self": "Aquí, al dispositiu", "house": "Amb la casa", "ha": "Home Assistant",
            "update": "Emkay", "restart": "Reinicia l'Emkay", "reboot": "Reinicia el dispositiu", "poweroff": "Apaga",
            "screen": "Pantalla", "shows": "La pantalla mostra", "face": "La cara de l'Emkay", "dashboard": "Tauler",
            "temp": "Temperatura", "memory": "Memòria en ús", "disk": "Espai lliure", "wifi": "Senyal wifi"},
-    "gl": {"think": "Onde pensa Emkay", "self": "Aquí, no dispositivo", "house": "Coa casa", "ha": "Home Assistant",
+    "gl": {"faceof": "Cara", "form": "O dispositivo é", "display": "Pantalla", "speaker": "Altofalante",
+           "think": "Onde pensa Emkay", "self": "Aquí, no dispositivo", "house": "Coa casa", "ha": "Home Assistant",
            "update": "Emkay", "restart": "Reiniciar Emkay", "reboot": "Reiniciar o dispositivo", "poweroff": "Apagar",
            "screen": "Pantalla", "shows": "A pantalla mostra", "face": "A cara de Emkay", "dashboard": "Panel",
            "temp": "Temperatura", "memory": "Memoria en uso", "disk": "Espazo libre", "wifi": "Sinal wifi"},
-    "eu": {"think": "Non pentsatzen duen Emkayk", "self": "Hemen, gailuan", "house": "Etxearekin", "ha": "Home Assistant",
+    "eu": {"faceof": "Aurpegia", "form": "Gailua da", "display": "Pantaila", "speaker": "Bozgorailua",
+           "think": "Non pentsatzen duen Emkayk", "self": "Hemen, gailuan", "house": "Etxearekin", "ha": "Home Assistant",
            "update": "Emkay", "restart": "Berrabiarazi Emkay", "reboot": "Berrabiarazi gailua", "poweroff": "Itzali",
            "screen": "Pantaila", "shows": "Pantailak erakusten du", "face": "Emkayren aurpegia", "dashboard": "Aginte-panela",
            "temp": "Tenperatura", "memory": "Erabilitako memoria", "disk": "Leku librea", "wifi": "Wifi seinalea"},
@@ -184,12 +204,28 @@ def entities(device, config):
         subprocess.run(["systemctl", "--user", "--no-block", "restart", "ovos.service", "lva.service"], check=False)
         ask("/run/emkay-ask", "services")
 
+    form = house("form").stdout.strip() or "display"
+
+    def be(label):
+        f = "speaker" if label == w["speaker"] else "display"
+        if f != form:
+            subprocess.Popen(["/usr/local/bin/emkay-house", "form", f], start_new_session=True)
+
+    by_face = {v: k for k, v in faceurl.FACES.items()}
+
+    def show_face(label):
+        if label in by_face:
+            faceurl.FACE.parent.mkdir(parents=True, exist_ok=True)
+            faceurl.FACE.write_text(by_face[label] + "\n")     # emkay-face-chosen.path shows it
+
     made = [
         Update("emkay", w["update"], update,
                install=lambda: ask("/run/emkay-update-ask", "apply"),
                check=lambda: ask("/run/emkay-update-ask", "check")),
         Select("thinks", w["think"], [w[m] for m in places], lambda: w.get(mode), think,
                icon="mdi:brain", category=CONFIG),
+        *([Select("form", w["form"], [w["display"], w["speaker"]], lambda: w[form], be,
+                  icon="mdi:tablet-dashboard", category=CONFIG)] if mode in ("house", "ha") else []),
         Button("restart_emkay", w["restart"], restart_emkay, device_class="restart", category=CONFIG,
                icon="mdi:refresh"),
         Button("restart", w["reboot"], lambda: ask("/run/emkay-ask", "reboot"), device_class="restart",
@@ -197,9 +233,11 @@ def entities(device, config):
         Button("poweroff", w["poweroff"], lambda: ask("/run/emkay-ask", "poweroff"), category=CONFIG,
                icon="mdi:power"),
     ]
+    made.append(Select("face", w["faceof"], list(faceurl.FACES.values()), lambda: faceurl.FACES[faceurl.face()],
+                       show_face, icon="mdi:emoticon-outline", category=CONFIG))
     if backlight():
         made.append(Light("screen", w["screen"], screen_get, screen_set, icon="mdi:monitor"))
-    if mode == "ha":
+    if mode == "ha" and form == "speaker":
         made.append(Select(
             "screen_shows", w["shows"], [w["face"], w["dashboard"]],
             lambda: w["dashboard" if (assist("/status") or {}).get("screen") == "dashboard" else "face"],

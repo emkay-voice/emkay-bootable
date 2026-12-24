@@ -24,5 +24,21 @@
  "where.err.code": "Bed om koden først – enheden siger den højt.",
  "where.err.wrong": "Det er ikke koden.",
  "where.err.three": "Forkert kode tre gange – bed om en ny.",
- "where.err.wait": "Vent et øjeblik, før du beder om en ny kode."
+ "where.err.wait": "Vent et øjeblik, før du beder om en ny kode.",
+ "device.face.title": "Ansigtet",
+ "device.face.field": "Ansigtet på skærmen",
+ "device.face.hint": "I alle tilstande – også med Home Assistant. Også på Emkay-enheden i Home Assistant (Ansigt).",
+ "device.face.go": "Vis det",
+ "device.face.emkay": "Emkay",
+ "device.face.visage": "Visage",
+ "device.face.mark1": "Mark 1",
+ "device.face.buddy": "Buddy",
+ "device.face.robot": "Robot",
+ "device.face.retro": "Retro",
+ "device.face.scanner": "Scanner",
+ "device.face.orbit": "Orbit",
+ "device.face.pod": "Pod",
+ "device.face.led": "LED",
+ "device.face.camera": "Camera",
+ "device.face.hybrid": "Hybrid"
 }

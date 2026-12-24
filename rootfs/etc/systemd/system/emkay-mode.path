@@ -1,10 +1,12 @@
-# Where Emkay thinks changed (emkay-house writes ~emkay/.config/emkay/mode):
+# Where Emkay thinks, or what the device is, changed (emkay-house writes
+# ~emkay/.config/emkay/mode and form):
 # the system's own services follow (emkay-mode).
 [Unit]
 Description=Emkay – where Emkay thinks, for the system's services
 
 [Path]
 PathChanged=/home/emkay/.config/emkay/mode
+PathChanged=/home/emkay/.config/emkay/form
 
 [Install]
 WantedBy=multi-user.target

@@ -9,7 +9,7 @@ Requires=ovos-messagebus.service
 After=ovos-messagebus.service
 
 [Service]
-ExecCondition=/usr/local/bin/emkay-house is-not ha
+ExecCondition=/usr/local/bin/emkay-house is-not assist
 ExecStartPre=/bin/sh -c 'test -s %h/.config/emkay/emkay-dev.until'
 ExecStart=/bin/sh -c '%h/.venvs/ovos/bin/python -m emkay_terminal.serve --until %h/.config/emkay/emkay-dev.until --name "$(hostname)" & exec %h/.venvs/ovos/bin/python -m emkay_terminal.web --port 8091 --tokens %h/.config/emkay/terminal.tokens --until %h/.config/emkay/emkay-dev.until'
 KillMode=control-group

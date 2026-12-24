@@ -7,7 +7,7 @@ After=network.target user@1000.service
 
 [Service]
 # no OpenVoiceOS when Emkay thinks with Home Assistant
-ExecCondition=/usr/local/bin/emkay-house is-not ha
+ExecCondition=/usr/local/bin/emkay-house is-not assist
 # root, on emkay's virtualenv: no bytecode of root's among emkay's packages
 # (the next install, as emkay, could not replace them)
 Environment=PYTHONDONTWRITEBYTECODE=1

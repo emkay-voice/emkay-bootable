@@ -4,11 +4,12 @@
 # Emkay starts thinking somewhere else. What it shows follows where Emkay
 # thinks (emkay-house mode):
 #
-#   self, house   Emkay's start screen (starting.html), then the face:
+#   self, house, ha as a display   Emkay's start screen (starting.html), then the face:
 #                 ovos-gui-web (legacy= the core bus, as Emkay in a browser
 #                 bridges ovos-gui 1.5's legacy protocol; face= the emkay
 #                 face pack), once Emkay says it is ready
-#   ha            Emkay Assist: Home Assistant's dashboard with Emkay's face
+#   assist        Emkay Assist (Home Assistant thinks, the device is a speaker):
+#                 Home Assistant's dashboard with Emkay's face
 #                 over it (the extension); until the device is logged in,
 #                 the face and a QR code for the phone (Assist's panel)
 #   setup         the start guide: where should Emkay think? (emkay-house)
@@ -36,8 +37,10 @@ wait_for() { # port: the page's server comes up in a moment
 	done
 }
 
-case "$(/usr/local/bin/emkay-house mode)" in
-	ha)
+WHAT=$(/usr/local/bin/emkay-house mode)
+/usr/local/bin/emkay-house is assist && WHAT=assist
+case "$WHAT" in
+	assist)
 		EXT=/usr/share/emkay/assist/extension
 		wait_for 80
 		exec /usr/bin/cage -s -- /usr/bin/chromium --kiosk "http://127.0.0.1/screen" \

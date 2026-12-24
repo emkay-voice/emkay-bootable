@@ -18,6 +18,21 @@ HOME = {"en": "The house's buttons", "da": "Husets knapper", "de": "Die Tasten d
         "pt": "Os botões da casa", "ca": "Els botons de la casa", "gl": "Os botóns da casa",
         "eu": "Etxeko botoiak"}
 SYS_CONF = Path("/etc/mycroft/mycroft.conf")
+#: the face the device shows (one of ovos-gui-web's packs, chosen on the device's page or in
+#: Home Assistant) – the same in every mode, Emkay Assist's face too
+FACE = Path.home() / ".config/emkay/face"
+#: ovos-gui-web's bundled packs, and the names they are shown by
+FACES = {"emkay": "Emkay", "visage": "Visage", "mark1": "Mark 1", "buddy": "Buddy", "robot": "Robot",
+         "retro": "Retro", "scanner": "Scanner", "orbit": "Orbit", "pod": "Pod", "led": "LED",
+         "camera": "Camera", "hybrid": "Hybrid"}
+
+
+def face():
+    try:
+        name = FACE.read_text().strip()
+    except OSError:
+        return "emkay"
+    return name if name in FACES else "emkay"
 
 
 def _conf():
@@ -40,9 +55,9 @@ def _mode():
 
 def corners(conf, mode):
     """Listening and "what happened?", and – where home-panel runs on the device (here,
-    or with the house as a hybrid) – a button for the house's buttons."""
+    or as a display with the house or Home Assistant) – a button for the house's buttons."""
     items = [{"name": "listen"}, {"name": "activity"}]
-    if mode == "self" or mode == "house" and conf.get("emkay_hybrid"):
+    if mode == "self" or mode in ("house", "ha") and conf.get("emkay_hybrid"):
         lang = str(conf.get("lang") or "en").lower().split("-")[0]
         items.append({"name": "home", "slot": "bottom-left", "icon": "⌂",
                       "label": HOME.get(lang, HOME["en"]), "open": "send:ovos.homepanel.show"})
@@ -52,10 +67,12 @@ def corners(conf, mode):
 def params():
     conf = _conf()
     mode = _mode()
-    q = {"face": "emkay", "speech": "always", "captions": "0",
+    q = {"face": face(), "speech": "always", "captions": "0",
          "corners": corners(conf, mode), "lang": conf.get("lang") or "en-US"}
     if mode == "house":
         q["think"] = "house"
         if conf.get("emkay_house_speech"):     # house.speech_in_house: the house hears and speaks
             q["hear"] = q["voice"] = "house"
+    elif mode == "ha":
+        q["think"] = "ha"                        # a display: Home Assistant answers, the device hears and speaks
     return urllib.parse.urlencode(q, safe=",")

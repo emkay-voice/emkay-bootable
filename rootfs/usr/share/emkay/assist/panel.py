@@ -148,6 +148,15 @@ def sleep_settings(d=None):
     return {k: d.get(k, v) for k, v in SLEEP.items()}
 
 
+def chosen_face():
+    """The face the device shows (~/.config/emkay/face, as faceurl.py reads it)."""
+    try:
+        name = (Path.home() / ".config/emkay/face").read_text().strip()
+    except OSError:
+        return "emkay"
+    return name if name.isalnum() else "emkay"
+
+
 def mycroft_conf():
     try:
         return json.loads((Path.home() / ".config/mycroft/mycroft.conf").read_text())
@@ -343,6 +352,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             d = load()
             return self.send(200, {"url": d.get("url", ""), "dashboard": d.get("dashboard", ""),
                                    "screen": d.get("screen", "face"), "sleep": sleep_settings(d),
+                                   "face": chosen_face(),
                                    "tokens": d.get("tokens")})
         if path == "/hygge":
             if not self.local():

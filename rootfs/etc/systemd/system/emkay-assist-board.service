@@ -7,7 +7,7 @@ ConditionVirtualization=!container
 
 [Service]
 # only for Emkay Assist; with OpenVoiceOS, PHAL has the buttons and the ring
-ExecCondition=/usr/local/bin/emkay-house is ha
+ExecCondition=/usr/local/bin/emkay-house is assist
 User=emkay
 Group=emkay
 SupplementaryGroups=input gpio

@@ -24,5 +24,21 @@
  "where.err.code": "Frag zuerst nach dem Code – das Gerät sagt ihn laut.",
  "where.err.wrong": "Das ist nicht der Code.",
  "where.err.three": "Dreimal falscher Code – frag nach einem neuen.",
- "where.err.wait": "Warte einen Moment, bevor du nach einem neuen Code fragst."
+ "where.err.wait": "Warte einen Moment, bevor du nach einem neuen Code fragst.",
+ "device.face.title": "Das Gesicht",
+ "device.face.field": "Das Gesicht auf dem Bildschirm",
+ "device.face.hint": "In jedem Modus – auch mit Home Assistant. Auch am Emkay-Gerät in Home Assistant (Gesicht).",
+ "device.face.go": "Zeigen",
+ "device.face.emkay": "Emkay",
+ "device.face.visage": "Visage",
+ "device.face.mark1": "Mark 1",
+ "device.face.buddy": "Buddy",
+ "device.face.robot": "Robot",
+ "device.face.retro": "Retro",
+ "device.face.scanner": "Scanner",
+ "device.face.orbit": "Orbit",
+ "device.face.pod": "Pod",
+ "device.face.led": "LED",
+ "device.face.camera": "Camera",
+ "device.face.hybrid": "Hybrid"
 }

@@ -38,5 +38,11 @@
  "where.err.wait": "Wacht even voordat je om een nieuwe code vraagt.",
  "where.err.house": "Word eerst lid van een huis.",
  "where.err.small": "Dit apparaat heeft niet het geheugen om zelf te denken.",
- "where.forget.text": "Het apparaat verlaat het huis en vergeet zijn sleutel."
+ "where.forget.text": "Het apparaat verlaat het huis en vergeet zijn sleutel.",
+ "where.form.title": "Wat het apparaat is",
+ "where.form.field": "Het apparaat is",
+ "where.form.display": "Scherm – schermbeveiliging, de knoppen van het huis, de klok",
+ "where.form.speaker": "Luidspreker – oren, mond en gezicht",
+ "where.form.hint": "Als het huis of Home Assistant denkt. Een luidspreker met Home Assistant is Emkay Assist: Home Assistant hoort en spreekt.",
+ "where.form.go": "Wijzigen"
 }

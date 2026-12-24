@@ -1,0 +1,10 @@
+# The face was chosen (the device's page or Home Assistant writes
+# ~emkay/.config/emkay/face): the screen and the face on the network show it.
+[Unit]
+Description=Emkay – the face chosen, for the screen
+
+[Path]
+PathChanged=/home/emkay/.config/emkay/face
+
+[Install]
+WantedBy=multi-user.target

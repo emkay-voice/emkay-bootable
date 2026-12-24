@@ -6,7 +6,7 @@ After=user@1000.service
 
 [Service]
 # only for Emkay Assist: with OpenVoiceOS the page reads OpenVoiceOS itself
-ExecCondition=/usr/local/bin/emkay-house is ha
+ExecCondition=/usr/local/bin/emkay-house is assist
 User=emkay
 Group=emkay
 

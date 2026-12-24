@@ -38,5 +38,11 @@
  "where.err.wait": "Warte einen Moment, bevor du nach einem neuen Code fragst.",
  "where.err.house": "Tritt zuerst einem Haus bei.",
  "where.err.small": "Dieses Gerät hat nicht den Speicher, um selbst zu denken.",
- "where.forget.text": "Das Gerät verlässt das Haus und vergisst seinen Schlüssel."
+ "where.forget.text": "Das Gerät verlässt das Haus und vergisst seinen Schlüssel.",
+ "where.form.title": "Was das Gerät ist",
+ "where.form.field": "Das Gerät ist",
+ "where.form.display": "Display – Bildschirmschoner, die Knöpfe des Hauses, die Uhr",
+ "where.form.speaker": "Lautsprecher – Ohren, Mund und Gesicht",
+ "where.form.hint": "Wenn das Haus oder Home Assistant denkt. Ein Lautsprecher mit Home Assistant ist Emkay Assist: Home Assistant hört und spricht.",
+ "where.form.go": "Ändern"
 }

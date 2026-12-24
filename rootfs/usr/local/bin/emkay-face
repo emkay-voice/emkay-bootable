@@ -4,7 +4,7 @@
 # The device's ovos-gui is 1.5, so the screen reaches it the legacy way
 # (--legacy), as Emkay's face in the browser does. The control panel's pages
 # under s come from this device's panel (127.0.0.1:8088).
-if /usr/local/bin/emkay-house is ha 2>/dev/null; then
+if /usr/local/bin/emkay-house is assist 2>/dev/null; then
 	echo "Emkay thinks with Home Assistant now: OpenVoiceOS isn't running, so there is no face here."
 	echo "Its face is on the screen and in Home Assistant."
 	exit 1

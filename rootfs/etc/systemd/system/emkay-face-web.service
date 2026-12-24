@@ -9,7 +9,7 @@ After=network-online.target emkay-name.service
 
 [Service]
 ExecCondition=/bin/sh -c '! /usr/local/bin/emkay-display'
-ExecCondition=/usr/local/bin/emkay-house is-not ha
+ExecCondition=/usr/local/bin/emkay-house is-not assist
 User=emkay
 Group=emkay
 Environment=HOME=/home/emkay

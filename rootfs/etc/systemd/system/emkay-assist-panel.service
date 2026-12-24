@@ -9,7 +9,7 @@ Description=Emkay Assist – its page server, behind the device's page
 After=network-online.target emkay-name.service
 
 [Service]
-ExecCondition=/usr/local/bin/emkay-house is ha
+ExecCondition=/usr/local/bin/emkay-house is assist
 User=emkay
 Group=emkay
 Environment=HOME=/home/emkay PORT=8089

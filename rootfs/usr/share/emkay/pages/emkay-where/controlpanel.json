@@ -73,6 +73,35 @@
   },
   {
    "type": "form",
+   "heading": "where.form.title",
+   "query": "ovos.emkay_device.where.form.values",
+   "show": "elsewhere",
+   "fields": [
+    {
+     "name": "form",
+     "label": "where.form.field",
+     "type": "select",
+     "required": true,
+     "hint": "where.form.hint",
+     "options": [
+      {
+       "value": "display",
+       "label": "where.form.display"
+      },
+      {
+       "value": "speaker",
+       "label": "where.form.speaker"
+      }
+     ]
+    }
+   ],
+   "save": {
+    "send": "ovos.emkay_device.where.form",
+    "label": "where.form.go"
+   }
+  },
+  {
+   "type": "form",
    "heading": "where.join.title",
    "query": "ovos.emkay_device.where.join.values",
    "show": "!paired",

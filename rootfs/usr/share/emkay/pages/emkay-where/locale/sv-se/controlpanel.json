@@ -38,5 +38,11 @@
  "where.err.wait": "Vänta en stund innan du ber om en ny kod.",
  "where.err.house": "Gå med i ett hus först.",
  "where.err.small": "Den här enheten har inte minne att tänka själv.",
- "where.forget.text": "Enheten lämnar huset och glömmer sin nyckel."
+ "where.forget.text": "Enheten lämnar huset och glömmer sin nyckel.",
+ "where.form.title": "Vad enheten är",
+ "where.form.field": "Enheten är",
+ "where.form.display": "Skärm – skärmsläckare, husets knappar, klocka",
+ "where.form.speaker": "Högtalare – öron, mun och ansikte",
+ "where.form.hint": "När huset eller Home Assistant tänker. En högtalare med Home Assistant är Emkay Assist: Home Assistant hör och talar.",
+ "where.form.go": "Byt"
 }

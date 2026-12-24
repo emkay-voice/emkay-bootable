@@ -12,18 +12,117 @@
    "query": "ovos.emkay_device.device.status",
    "refresh": 10,
    "rows": [
-    {"label": "device.name", "value": "{name}"},
-    {"label": "device.model", "value": "{model}"},
-    {"label": "device.ip", "value": "{ip}"},
-    {"label": "device.wifi", "value": "{wifi}", "when": "has_wifi"},
-    {"label": "device.up", "value": "{up}"},
-    {"label": "device.memory", "value": "{memory}"},
-    {"label": "device.disk", "value": "{disk}"},
-    {"label": "device.temp", "value": "{temp}", "when": "has_temp"}
+    {
+     "label": "device.name",
+     "value": "{name}"
+    },
+    {
+     "label": "device.model",
+     "value": "{model}"
+    },
+    {
+     "label": "device.ip",
+     "value": "{ip}"
+    },
+    {
+     "label": "device.wifi",
+     "value": "{wifi}",
+     "when": "has_wifi"
+    },
+    {
+     "label": "device.up",
+     "value": "{up}"
+    },
+    {
+     "label": "device.memory",
+     "value": "{memory}"
+    },
+    {
+     "label": "device.disk",
+     "value": "{disk}"
+    },
+    {
+     "label": "device.temp",
+     "value": "{temp}",
+     "when": "has_temp"
+    }
    ],
    "actions": [
-    {"label": "device.hello", "send": "ovos.emkay_device.device.hello", "privileged": false, "done": "device.hello.done"}
+    {
+     "label": "device.hello",
+     "send": "ovos.emkay_device.device.hello",
+     "privileged": false,
+     "done": "device.hello.done"
+    }
    ]
+  },
+  {
+   "type": "form",
+   "heading": "device.face.title",
+   "query": "ovos.emkay_device.device.face.values",
+   "fields": [
+    {
+     "name": "face",
+     "label": "device.face.field",
+     "type": "select",
+     "required": true,
+     "hint": "device.face.hint",
+     "options": [
+      {
+       "value": "emkay",
+       "label": "device.face.emkay"
+      },
+      {
+       "value": "visage",
+       "label": "device.face.visage"
+      },
+      {
+       "value": "mark1",
+       "label": "device.face.mark1"
+      },
+      {
+       "value": "buddy",
+       "label": "device.face.buddy"
+      },
+      {
+       "value": "robot",
+       "label": "device.face.robot"
+      },
+      {
+       "value": "retro",
+       "label": "device.face.retro"
+      },
+      {
+       "value": "scanner",
+       "label": "device.face.scanner"
+      },
+      {
+       "value": "orbit",
+       "label": "device.face.orbit"
+      },
+      {
+       "value": "pod",
+       "label": "device.face.pod"
+      },
+      {
+       "value": "led",
+       "label": "device.face.led"
+      },
+      {
+       "value": "camera",
+       "label": "device.face.camera"
+      },
+      {
+       "value": "hybrid",
+       "label": "device.face.hybrid"
+      }
+     ]
+    }
+   ],
+   "save": {
+    "send": "ovos.emkay_device.device.face",
+    "label": "device.face.go"
+   }
   },
   {
    "type": "status",
@@ -31,9 +130,23 @@
    "query": "ovos.emkay_device.device.status",
    "text": "device.again.text",
    "actions": [
-    {"label": "device.restart", "send": "ovos.emkay_device.device.restart", "done": "device.restart.done"},
-    {"label": "device.reboot", "send": "ovos.emkay_device.device.reboot", "confirm": "device.reboot.sure", "done": "device.reboot.done"},
-    {"label": "device.poweroff", "send": "ovos.emkay_device.device.poweroff", "confirm": "device.poweroff.sure", "done": "device.poweroff.done"}
+    {
+     "label": "device.restart",
+     "send": "ovos.emkay_device.device.restart",
+     "done": "device.restart.done"
+    },
+    {
+     "label": "device.reboot",
+     "send": "ovos.emkay_device.device.reboot",
+     "confirm": "device.reboot.sure",
+     "done": "device.reboot.done"
+    },
+    {
+     "label": "device.poweroff",
+     "send": "ovos.emkay_device.device.poweroff",
+     "confirm": "device.poweroff.sure",
+     "done": "device.poweroff.done"
+    }
    ]
   }
  ]

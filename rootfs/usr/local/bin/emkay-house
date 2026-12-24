@@ -9,6 +9,18 @@
 #   setup   not chosen yet, on a device too small to think itself (a Mark II):
 #           the screen asks
 #
+# And what the device is when the house or Home Assistant thinks
+# (~/.config/emkay/form, docs/hybrid.md):
+#
+#   display a small ovos-core of its own runs the device's skills (the
+#           screensaver, the house's buttons, the clock), the rest goes to the
+#           brain – until chosen, with the house
+#   speaker only ears, mouth and face – with Home Assistant that is Emkay
+#           Assist: Linux Voice Assistant instead of OpenVoiceOS – until chosen,
+#           with Home Assistant
+#
+# `is assist` / `is-not assist`: Home Assistant thinks and the device is a speaker.
+#
 # `emkay-house mode`, `is MODE` and `is-not MODE` are answered here, in the
 # shell: units ask before they start (ExecCondition) – root's too, so the
 # mode is emkay's wherever it is asked from – and OpenVoiceOS must start even
@@ -18,6 +30,24 @@ CONF=/home/emkay/.config/emkay
 self_ok() {
 	kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null)
 	[ "${kb:-0}" -ge 2900000 ]
+}
+
+form() {
+	case "$(cat "$CONF/form" 2>/dev/null)" in
+		speaker) echo speaker ;;
+		display) echo display ;;
+		# until chosen: a display with the house, Emkay Assist with Home Assistant
+		*) if [ "$(cat "$CONF/mode" 2>/dev/null)" = ha ]; then echo speaker; else echo display; fi ;;
+	esac
+}
+
+# assist, when Emkay Assist (Linux Voice Assistant) runs instead of OpenVoiceOS
+is_() {
+	if [ "$1" = assist ]; then
+		[ "$(mode)" = ha ] && [ "$(form)" = speaker ]
+	else
+		[ "$(mode)" = "$1" ]
+	fi
 }
 
 mode() {
@@ -30,15 +60,16 @@ mode() {
 
 case "${1:-}" in
 	mode) mode; exit 0 ;;
-	is) [ "$(mode)" = "${2:-}" ]; exit $? ;;
-	is-not) [ "$(mode)" != "${2:-}" ]; exit $? ;;
+	form) [ -z "${2:-}" ] && { form; exit 0; } ;;
+	is) is_ "${2:-}"; exit $? ;;
+	is-not) ! is_ "${2:-}"; exit $? ;;
 	can-self) self_ok; exit $? ;;
-	# ovos-core runs here, and with the house as a hybrid (the device's own
-	# skills, docs/hybrid.md) unless ~/.config/emkay/hybrid says off
+	# ovos-core runs here, and as a display with the house or Home Assistant
+	# (the device's own skills, docs/hybrid.md)
 	runs-core)
 		case "$(mode)" in
 			self) exit 0 ;;
-			house) [ "$(cat "$CONF/hybrid" 2>/dev/null)" != "off" ]; exit $? ;;
+			house|ha) [ "$(form)" = display ]; exit $? ;;
 		esac
 		exit 1 ;;
 esac

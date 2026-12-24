@@ -453,12 +453,13 @@ def confirm():
 
 def ready(seconds=600):
     """Emkay is up, wherever it thinks (emkay-house mode): OVOS' skills are
-    loaded – here, or the house's bridge answering for them – or, with Home
-    Assistant, Linux Voice Assistant runs; not chosen yet, the page that asks
+    loaded – here, as a display, or the house's bridge answering for them – or, as
+    Emkay Assist (Home Assistant, a speaker), Linux Voice Assistant runs; not chosen yet, the page that asks
     (the device's page) answers."""
     mode = subprocess.run(["/usr/local/bin/emkay-house", "mode"], capture_output=True,
                           text=True).stdout.strip() or "self"
-    if mode in ("self", "house"):
+    assist = subprocess.run(["/usr/local/bin/emkay-house", "is", "assist"]).returncode == 0
+    if mode in ("self", "house") or mode == "ha" and not assist:     # OpenVoiceOS runs here
         return subprocess.run(["/usr/local/bin/emkay-wait-ready", str(seconds), "--strict"],
                               stdout=subprocess.DEVNULL).returncode == 0
     end = time.monotonic() + seconds

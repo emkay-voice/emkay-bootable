@@ -41,6 +41,9 @@ ovos-network-log>=0.1.1
 # (house.py borrow_from_house): peers meets the house over WebRTC – in a
 # browser the browser's own, on a device aiortc (the plugin's [webrtc])
 ovos-PHAL-plugin-peers[webrtc]
+# a display with Home Assistant: Home Assistant's Assist as the last stage of the
+# pipeline (its brain stage), through the Emkay device in Home Assistant (docs/hybrid.md)
+ovos-assist-pipeline-plugin>=0.2.0
 # both names of a message (speak and ovos.utterance.speak): the house sends
 # both, the bridge passes one on (house.py Down)
 ovos-bus-names>=0.1.0a1

@@ -14,8 +14,9 @@ Every Emkay device has two choices:
      device runs those skills; everything else goes to the brain.
 
 A Mycroft Mark II (2 GB) can be a speaker or a display with the house or Home Assistant, not
-think here. A Raspberry Pi with 4 GB or more can do all of it. **Display** is the default where
-there is memory for it. In Home Assistant they are two selects side by side on the Emkay device
+think here. A Raspberry Pi with 4 GB or more can do all of it. Until it is chosen, a device is a
+**display with the house** and a **speaker with Home Assistant** (Emkay Assist) – as before, so an
+update changes nothing by itself. In Home Assistant they are two selects side by side on the Emkay device
 (*Where Emkay thinks*, *The device is*), as on the device's page.
 
 (Display was called *the hybrid* until 24 Dec; the word is gone from what people see.)

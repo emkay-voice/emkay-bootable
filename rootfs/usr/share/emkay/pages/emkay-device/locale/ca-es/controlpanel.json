@@ -24,5 +24,21 @@
  "where.err.code": "Demana primer el codi – el dispositiu el diu en veu alta.",
  "where.err.wrong": "Aquest no és el codi.",
  "where.err.three": "Codi incorrecte tres vegades – demana'n un de nou.",
- "where.err.wait": "Espera un moment abans de demanar un codi nou."
+ "where.err.wait": "Espera un moment abans de demanar un codi nou.",
+ "device.face.title": "La cara",
+ "device.face.field": "La cara a la pantalla",
+ "device.face.hint": "En tots els modes, també amb Home Assistant. També al dispositiu Emkay a Home Assistant (Cara).",
+ "device.face.go": "Mostra-la",
+ "device.face.emkay": "Emkay",
+ "device.face.visage": "Visage",
+ "device.face.mark1": "Mark 1",
+ "device.face.buddy": "Buddy",
+ "device.face.robot": "Robot",
+ "device.face.retro": "Retro",
+ "device.face.scanner": "Scanner",
+ "device.face.orbit": "Orbit",
+ "device.face.pod": "Pod",
+ "device.face.led": "LED",
+ "device.face.camera": "Camera",
+ "device.face.hybrid": "Hybrid"
 }

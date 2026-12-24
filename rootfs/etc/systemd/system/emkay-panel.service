@@ -9,7 +9,7 @@ After=network-online.target user@1000.service
 
 [Service]
 # not when Emkay thinks with Home Assistant: no OpenVoiceOS runs then
-ExecCondition=/usr/local/bin/emkay-house is-not ha
+ExecCondition=/usr/local/bin/emkay-house is-not assist
 User=emkay
 Group=emkay
 Environment=HOME=/home/emkay
