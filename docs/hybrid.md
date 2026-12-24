@@ -1,15 +1,56 @@
-# Hybrid: an Emkay with the house that keeps a few skills of its own
+# Speaker and Display: what runs on the device when Emkay thinks elsewhere
 
-*Plan, December 2026. Phases 1 and 2 are built (22 Dec); the rest is a plan. Issue: [emkay-voice/emkay-bootable#15](https://github.com/emkay-voice/emkay-bootable/issues/15).*
+*Plan, December 2026. Display with the house is built (phases 1 and 2, 22 Dec); the rest is a
+plan. Issues: [#15](https://github.com/emkay-voice/emkay-bootable/issues/15), [#22](https://github.com/emkay-voice/emkay-bootable/issues/22).*
 
-Today the image can be an Emkay in three ways ([#10](https://github.com/emkay-voice/emkay-bootable/issues/10)): **here** (everything on the device),
-**with the house** (all thinking in Emkay Home, no ovos-core on the device) and **with Home
-Assistant** ([#7](https://github.com/emkay-voice/emkay-bootable/issues/7)). *With the house* is a thin HiveMind satellite: it hears and speaks, and shows its
-face – but not what the skills show, and nothing the house can't send because nobody asked.
+Every Emkay device has two choices:
 
-The hybrid sits between the two: **the device keeps a small ovos-core with a few skills of its
-own – the ones about this device and this room – and everything you ask goes to the house.** It is
-not a plain HiveMind satellite and not a standalone Emkay. It is the device-side twin of what peers
+1. **Where Emkay thinks** – **here** (everything on the device), **with the house** (Emkay Home)
+   or **with Home Assistant**.
+2. **The device is** – when Emkay thinks with the house or Home Assistant:
+   - **Speaker** – it hears, answers and shows its face; everything else is the brain's.
+   - **Display** – the same, and the screen lives by itself: the screensaver, the house's
+     buttons, the clock, what belongs to this device and this room. A small ovos-core on the
+     device runs those skills; everything else goes to the brain.
+
+A Mycroft Mark II (2 GB) can be a speaker or a display with the house or Home Assistant, not
+think here. A Raspberry Pi with 4 GB or more can do all of it. **Display** is the default where
+there is memory for it. In Home Assistant they are two selects side by side on the Emkay device
+(*Where Emkay thinks*, *The device is*), as on the device's page.
+
+(Display was called *the hybrid* until 24 Dec; the word is gone from what people see.)
+
+| | Speaker | Display | Here |
+|---|---|---|---|
+| **The house** | a HiveMind satellite (`emkay-house`) | a small ovos-core; the rest to the house (`emkay-house-pipeline`) | the whole OpenVoiceOS; borrows the house's parts through peers |
+| **Home Assistant** | Linux Voice Assistant – a real Assist satellite: Home Assistant hears, recognises and speaks with its own pipeline | a small ovos-core; Emkay hears and speaks, Home Assistant answers as the last stage ([ovos-assist-pipeline-plugin](https://github.com/emkay-voice/ovos-assist-pipeline-plugin)) | the whole OpenVoiceOS, in Home Assistant through [ovos-PHAL-plugin-esphome](https://github.com/emkay-voice/ovos-PHAL-plugin-esphome) |
+
+**Display is the same device whoever answers** – only the last stage of its pipeline differs.
+So the screensaver, the house's buttons and the face work the same with the house and with
+Home Assistant. Wanting Home Assistant's own speech pipeline is choosing *Speaker*; wanting the
+screen to live is choosing *Display* – no third choice of who listens.
+
+**The face** is one setting for the device – one of ovos-gui-web's face packs – in every mode,
+Speaker with Home Assistant too: on the device's page, and *Face* on the Emkay device in Home
+Assistant.
+
+**In Home Assistant always:** the Emkay device (ovos-PHAL-plugin-esphome) is there in every mode
+– the update, where Emkay thinks, the device is, the face, the screen; and while an ovos-core runs
+here (Display, Here) also its voice and Home Assistant's states and actions for OpenVoiceOS.
+
+**Parts others can use, Emkay only the brand:**
+
+- `ovos-PHAL-plugin-esphome` – any OpenVoiceOS in Home Assistant
+- `ovos-assist-pipeline-plugin` – Home Assistant as a stage, and as the brain (its last stage)
+- ovos-gui-web and its face packs, `ovos-skill-hygge`, `ovos-skill-home-panel`
+- `emkay-house-pipeline` – to become a general HiveMind stage, so anyone can have a house as the brain
+- emkay-bootable is the glue, and Emkay's look
+
+# Display with the house
+
+The rest of this page is how *Display* works with the house (built 22 Dec, as "the hybrid").
+The device keeps a small ovos-core with a few skills of its own – the ones about this device and
+this room – and everything you ask goes to the house. It is the device-side twin of what peers
 does for Emkay in a browser: each device stays itself, and borrows what it can't do.
 
 ## What runs where
