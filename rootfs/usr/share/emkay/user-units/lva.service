@@ -6,7 +6,8 @@
 #
 # emkay's user service, as OVOS is: it reaches PipeWire without a login. Only
 # when Emkay thinks with Home Assistant (emkay-house is assist) – then no
-# OpenVoiceOS runs. The device's name is its own, emkay-NNNN.
+# OpenVoiceOS runs. In Home Assistant it is "Emkay Assist emkay-NNNN" (only the
+# name shown: HA knows it as lva-<mac>), next to the device itself, "Emkay emkay-NNNN".
 [Unit]
 Description=Emkay Assist – Linux Voice Assistant for Home Assistant
 After=pipewire.service wireplumber.service pipewire-pulse.service
@@ -17,7 +18,7 @@ ExecCondition=/usr/local/bin/emkay-house is assist
 Type=simple
 WorkingDirectory=%h/lva
 ExecStart=/bin/sh -c 'exec %h/lva/.venv/bin/python -m linux_voice_assistant \
-	--name "$$(cat /var/lib/emkay/name 2>/dev/null || hostname)" \
+	--name "Emkay Assist $$(cat /var/lib/emkay/name 2>/dev/null || hostname)" \
 	--preferences-file %h/.config/emkay-assist/lva-preferences.json \
 	--wake-model hey_emkay \
 	--peripheral-host 127.0.0.1 \
