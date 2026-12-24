@@ -98,6 +98,8 @@ install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/*.service
 # Voice Assistant runs then (emkay-house is assist)
 install -d -o $USER_NAME -g $USER_NAME $UNITS/ovos-.service.d
 install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/ovos-.service.d/*.conf $UNITS/ovos-.service.d/
+install -d -o $USER_NAME -g $USER_NAME $UNITS/ovos-messagebus.service.d
+install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/ovos-messagebus.service.d/*.conf $UNITS/ovos-messagebus.service.d/
 ln -sf ../lva.service $UNITS/default.target.wants/lva.service
 ln -sf ../ovos.service $UNITS/default.target.wants/ovos.service
 # the voice follows the language (voice.py), at the start and when it changes

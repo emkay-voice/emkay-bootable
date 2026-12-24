@@ -44,5 +44,7 @@
  "where.form.display": "Schermo – salvaschermo, i pulsanti della casa, l'orologio",
  "where.form.speaker": "Altoparlante – orecchie, bocca e volto",
  "where.form.hint": "Quando pensa la casa o Home Assistant. Un altoparlante con Home Assistant è Emkay Assist: Home Assistant ascolta e parla.",
- "where.form.go": "Cambia"
+ "where.form.go": "Cambia",
+ "where.form.short.display": "Schermo",
+ "where.form.short.speaker": "Altoparlante"
 }

@@ -44,5 +44,7 @@
  "where.form.display": "Pantaila – pantaila-babesa, etxeko botoiak, erlojua",
  "where.form.speaker": "Bozgorailua – belarriak, ahoa eta aurpegia",
  "where.form.hint": "Etxeak edo Home Assistantek pentsatzen duenean. Home Assistantekin bozgorailu bat Emkay Assist da: Home Assistantek entzuten eta hitz egiten du.",
- "where.form.go": "Aldatu"
+ "where.form.go": "Aldatu",
+ "where.form.short.display": "Pantaila",
+ "where.form.short.speaker": "Bozgorailua"
 }

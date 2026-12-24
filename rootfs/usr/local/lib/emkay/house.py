@@ -672,6 +672,24 @@ def _skill_ids():
         return []
 
 
+def _own_skill_ids():
+    """Skills one installed oneself from GitHub (Emkay Dev): they run on a display too –
+    whoever installs a skill on the device wants it there."""
+    try:
+        from importlib.metadata import entry_points
+        own = set()
+        for group in ("opm.skill", "ovos.plugin.skill"):
+            for ep in entry_points(group=group):
+                try:
+                    if ep.dist and ep.dist.read_text("direct_url.json"):
+                        own.add(ep.name)
+                except Exception:  # noqa: BLE001
+                    pass
+        return own
+    except Exception:  # noqa: BLE001
+        return set()
+
+
 def hybrid_conf(on, brain="house"):
     """A display: ovos-core with only the device's own skills, and the brain as
     its last stage – the house (HYBRID_PIPELINE) or Home Assistant (HA_PIPELINE):
@@ -683,7 +701,8 @@ def hybrid_conf(on, brain="house"):
         return False
     before = json.dumps(conf, sort_keys=True)
     if on:
-        others = [s for s in _skill_ids() if not s.split(".")[0] in DEVICE_SKILLS]
+        own = _own_skill_ids()
+        others = [s for s in _skill_ids() if not s.split(".")[0] in DEVICE_SKILLS and s not in own]
         conf.setdefault("intents", {})["pipeline"] = HA_PIPELINE if brain == "ha" else HYBRID_PIPELINE
         conf.setdefault("skills", {})["blacklisted_skills"] = others
         if brain == "house":
@@ -1403,9 +1422,9 @@ def run_page(port=80):
 
     def dev_status(_d, _h):
         until = dev_until()
-        bus = not is_assist()
-        return {"on": bool(until), "state": "on" if until else "off", "can_terminal": bus,
-                "can_open": bool(until) and bus,
+        # in every mode: in Emkay Assist the bus runs for the terminal alone
+        return {"on": bool(until), "state": "on" if until else "off", "can_terminal": True,
+                "can_open": bool(until),
                 "until": time.strftime("%H:%M", time.localtime(until)) if until else ""}
 
     def dev_on(d, here):
@@ -1421,11 +1440,71 @@ def run_page(port=80):
         subprocess.run(["systemctl", "--user", "--no-block", "stop", "emkay-terminal.service"], check=False)
         return {"ok": True}
 
-    def dev_terminal(d, _h):
+    # Emkay Dev: a skill (or plugin) of one's own, from GitHub or another git host, or by
+    # its name on PyPI – as Emkay Dev does in Emkay, so Emkay Blocks' and Emkay Code's skills
+    # come to the device too. pip into OpenVoiceOS' venv, then ovos-core starts again with it;
+    # emkay-update installs it again after an update, from where it came.
+    PIP = Path.home() / ".venvs/ovos/bin/pip"
+    GIT_URL = re.compile(r"^(git\+)?https://[\w.-]+/[\w.-]+/[\w.-]+?(\.git)?/?(@[\w./-]+)?$")
+    PYPI_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,80}$")
+    installing = {"state": "idle", "text": "", "progress": 0, "name": ""}
+
+    def dev_spec(raw):
+        raw = raw.strip()
+        if GIT_URL.match(raw):
+            url = raw if raw.startswith("git+") else "git+" + raw.rstrip("/")
+            return url
+        if PYPI_NAME.match(raw):
+            return raw
+        raise ValueError("dev.install.bad")
+
+    def dev_install(d, here):
         if not dev_until():
             raise ValueError("dev.state.off")
         if is_assist():
-            raise ValueError("dev.no_bus")
+            raise ValueError("dev.no_ovos")
+        if installing["state"] == "running":
+            raise ValueError("dev.install.busy")
+        spec = dev_spec(str(d.get("url") or ""))
+        take(d, here)
+
+        def run():
+            installing.update(state="running", text="dev.install.running", progress=30, name=spec)
+            r = subprocess.run([str(PIP), "install", "--pre", "-q", "--progress-bar", "off", spec],
+                               capture_output=True, text=True, timeout=1800)
+            if r.returncode == 0:
+                installing.update(state="done", text="dev.install.done", progress=100)
+                subprocess.run(["systemctl", "--user", "--no-block", "restart", "ovos-core.service"], check=False)
+            else:
+                print("pip:", r.stderr[-2000:], flush=True)
+                installing.update(state="failed", text="dev.install.failed", progress=0)
+        threading.Thread(target=run, daemon=True).start()
+        return {"ok": True}
+
+    def dev_installed(_d, _h):
+        """What came from GitHub (pip freeze's 'name @ git+…')."""
+        if is_assist():
+            return {"items": []}
+        r = subprocess.run([str(PIP), "freeze", "--exclude-editable"], capture_output=True, text=True)
+        items = []
+        for line in r.stdout.splitlines():
+            if " @ git+" in line:
+                name, url = line.split(" @ ", 1)
+                items.append({"id": name, "name": name, "from": url.removeprefix("git+").split("@")[0]})
+        return {"items": items}
+
+    def dev_remove(d, here):
+        name = str(d.get("id") or "")
+        if not PYPI_NAME.match(name) or name not in {i["id"] for i in dev_installed(None, None)["items"]}:
+            raise ValueError("dev.install.bad")
+        take(d, here)
+        subprocess.run([str(PIP), "uninstall", "-y", "-q", name], check=False)
+        subprocess.run(["systemctl", "--user", "--no-block", "restart", "ovos-core.service"], check=False)
+        return {"ok": True}
+
+    def dev_terminal(d, _h):
+        if not dev_until():
+            raise ValueError("dev.state.off")
         token = secrets.token_urlsafe(24)
         with open(TOKENS, "a") as f:
             f.write(token + "\n")
@@ -1434,7 +1513,7 @@ def run_page(port=80):
         back = urllib.parse.quote(f"http://{host}/", safe="")
         return {"url": f"http://{host}:8091/?t={token}&lang={device_lang()}&back={back}"}
 
-    # the control panel (emkay-panel): OpenVoiceOS' control panel listens on the device only
+    # the control panel (under Emkay Dev): OpenVoiceOS' control panel listens on the device only
     # (127.0.0.1:8088) and is reached through this page on port 80 – for an hour from when it
     # is opened with the spoken code; on the device's own screen without one
     panel = {"until": 0, "tokens": {}, "sessions": set()}
@@ -1665,8 +1744,6 @@ def run_page(port=80):
     # runs, Emkay Assist's only with Home Assistant
     def shown(page_id):
         # Emkay Assist (Home Assistant, a speaker) has no OpenVoiceOS, and its own page
-        if page_id == "emkay-panel":
-            return not is_assist()
         if page_id == "emkay-assist":
             return is_assist()
         return True
@@ -1685,6 +1762,9 @@ def run_page(port=80):
 
     devicepanel.HANDLERS.update({
         "ovos.emkay_device.dev.status": dev_status, "ovos.emkay_device.dev.on": dev_on,
+        "ovos.emkay_device.dev.install": dev_install,
+        "ovos.emkay_device.dev.install.job": lambda _d, _h: {k: installing[k] for k in ("state", "text", "progress")},
+        "ovos.emkay_device.dev.installed": dev_installed, "ovos.emkay_device.dev.remove": dev_remove,
         "ovos.emkay_device.dev.off": dev_off, "ovos.emkay_device.dev.terminal": dev_terminal,
     })
 
@@ -1794,6 +1874,8 @@ def run_page(port=80):
                 return self._send(200, {"name": st["name"], "model": st["model"], "ip": st["ip"],
                                         "mode": st.get("mode"), "house": st.get("house") or "",
                                         "connected": bool(st.get("connected")),
+                                        "form": form() if mode() in ("house", "ha") else "",
+                                        "face": __import__("faceurl").face(),
                                         "dev": dev_status({}, False)["state"],
                                         "panel": panel_status({}, False)["state"],
                                         "update": update_status({}, False)["state"]})

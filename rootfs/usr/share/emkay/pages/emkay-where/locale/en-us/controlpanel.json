@@ -44,5 +44,7 @@
  "where.form.display": "Display – the screensaver, the house's buttons, the clock",
  "where.form.speaker": "Speaker – ears, mouth and face",
  "where.form.hint": "When the house or Home Assistant thinks. A speaker with Home Assistant is Emkay Assist: Home Assistant hears and speaks.",
- "where.form.go": "Change"
+ "where.form.go": "Change",
+ "where.form.short.display": "Display",
+ "where.form.short.speaker": "Speaker"
 }

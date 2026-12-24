@@ -1,6 +1,6 @@
 {
  "assist.title": "Emkay Assist",
- "assist.off": "Emkay Assist kører, når Emkay tænker med Home Assistant – vælg det under Hvor Emkay tænker.",
+ "assist.off": "Emkay Assist kører, når Home Assistant tænker, og enheden er en højttaler – vælg det under Hvor Emkay tænker.",
  "assist.ha": "Home Assistant",
  "assist.ha.none": "Ikke valgt endnu",
  "assist.login": "Skærmen",

@@ -44,5 +44,7 @@
  "where.form.display": "Skærm – pauseskærm, husets knapper, ur",
  "where.form.speaker": "Højttaler – ører, mund og ansigt",
  "where.form.hint": "Når huset eller Home Assistant tænker. En højttaler med Home Assistant er Emkay Assist: Home Assistant hører og taler.",
- "where.form.go": "Skift"
+ "where.form.go": "Skift",
+ "where.form.short.display": "Skærm",
+ "where.form.short.speaker": "Højttaler"
 }

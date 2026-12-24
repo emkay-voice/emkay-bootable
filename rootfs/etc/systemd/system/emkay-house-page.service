@@ -1,7 +1,7 @@
 # The device's page: http://emkay-NNNN.local, in every mode. Its settings as
 # described pages, drawn as Emkay and Emkay Home draw theirs – where Emkay
 # thinks, Emkay Assist, Emkay Dev, the control panel. Behind it, on the
-# device only: OpenVoiceOS' control panel while that is opened (emkay-panel),
+# device only: OpenVoiceOS' control panel while that is opened (under Emkay Dev),
 # or with Home Assistant Emkay Assist's page (emkay-assist-panel). Every
 # change is confirmed with four digits the device says aloud. It switches
 # emkay's user services, so it runs as emkay with emkay's user manager.

@@ -412,7 +412,8 @@ def keep_accounts():
 
 
 def save_extras():
-    """The packages added to OVOS since the image (skills from the store)."""
+    """The packages added to OVOS since the image: skills from the store (by name,
+    their newest), and from GitHub through Emkay Dev (from where they came)."""
     pip = "/home/emkay/.venvs/ovos/bin/pip"
     try:
         base = {l.split("==")[0].lower() for l in open("/usr/share/emkay/freeze.txt") if "==" in l}
@@ -420,7 +421,16 @@ def save_extras():
     except Exception as e:
         say("could not list the added skills:", e)
         return
-    extras = [l.split("==")[0] for l in now if "==" in l and l.split("==")[0].lower() not in base]
+    extras = []
+    for line in now:
+        if " @ " in line:                      # from GitHub (Emkay Dev): again from there
+            name, spec = line.split(" @ ")[0], line
+        elif "==" in line:
+            name = spec = line.split("==")[0]
+        else:
+            continue
+        if name.lower() not in base:
+            extras.append(spec)
     open(f"{DATA}/extras.txt", "w").write("\n".join(extras) + ("\n" if extras else ""))
     if extras:
         say("added since the image, installed again after the update:", ", ".join(extras))

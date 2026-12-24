@@ -1,6 +1,6 @@
 {
  "assist.title": "Emkay Assist",
- "assist.off": "Emkay Assist fonctionne quand Emkay réfléchit avec Home Assistant – choisis-le sous Où Emkay réfléchit.",
+ "assist.off": "Emkay Assist tourne quand Home Assistant réfléchit et que l'appareil est un haut-parleur – choisissez-le sous Où Emkay réfléchit.",
  "assist.ha": "Home Assistant",
  "assist.ha.none": "Pas encore choisi",
  "assist.login": "L'écran",

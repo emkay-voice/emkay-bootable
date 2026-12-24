@@ -44,5 +44,7 @@
  "where.form.display": "Écran – économiseur, les boutons de la maison, l'horloge",
  "where.form.speaker": "Haut-parleur – oreilles, bouche et visage",
  "where.form.hint": "Quand la maison ou Home Assistant réfléchit. Un haut-parleur avec Home Assistant, c'est Emkay Assist : Home Assistant écoute et parle.",
- "where.form.go": "Changer"
+ "where.form.go": "Changer",
+ "where.form.short.display": "Écran",
+ "where.form.short.speaker": "Haut-parleur"
 }

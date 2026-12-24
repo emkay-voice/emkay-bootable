@@ -1,6 +1,6 @@
 {
  "assist.title": "Emkay Assist",
- "assist.off": "O Emkay Assist funciona quando o Emkay pensa com o Home Assistant – escolha isso em Onde o Emkay pensa.",
+ "assist.off": "O Emkay Assist roda quando o Home Assistant pensa e o dispositivo é um alto-falante – escolha isso em Onde o Emkay pensa.",
  "assist.ha": "Home Assistant",
  "assist.ha.none": "Ainda não escolhido",
  "assist.login": "A tela",

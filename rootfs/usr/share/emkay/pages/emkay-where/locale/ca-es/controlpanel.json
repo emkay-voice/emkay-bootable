@@ -44,5 +44,7 @@
  "where.form.display": "Pantalla – estalvi de pantalla, els botons de la casa, el rellotge",
  "where.form.speaker": "Altaveu – orelles, boca i cara",
  "where.form.hint": "Quan pensa la casa o Home Assistant. Un altaveu amb Home Assistant és Emkay Assist: Home Assistant escolta i parla.",
- "where.form.go": "Canvia"
+ "where.form.go": "Canvia",
+ "where.form.short.display": "Pantalla",
+ "where.form.short.speaker": "Altaveu"
 }

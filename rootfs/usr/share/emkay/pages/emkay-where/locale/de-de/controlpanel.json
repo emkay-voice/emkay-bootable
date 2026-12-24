@@ -44,5 +44,7 @@
  "where.form.display": "Display – Bildschirmschoner, die Knöpfe des Hauses, die Uhr",
  "where.form.speaker": "Lautsprecher – Ohren, Mund und Gesicht",
  "where.form.hint": "Wenn das Haus oder Home Assistant denkt. Ein Lautsprecher mit Home Assistant ist Emkay Assist: Home Assistant hört und spricht.",
- "where.form.go": "Ändern"
+ "where.form.go": "Ändern",
+ "where.form.short.display": "Display",
+ "where.form.short.speaker": "Lautsprecher"
 }

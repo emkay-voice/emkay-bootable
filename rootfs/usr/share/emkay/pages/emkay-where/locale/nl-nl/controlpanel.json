@@ -44,5 +44,7 @@
  "where.form.display": "Scherm – schermbeveiliging, de knoppen van het huis, de klok",
  "where.form.speaker": "Luidspreker – oren, mond en gezicht",
  "where.form.hint": "Als het huis of Home Assistant denkt. Een luidspreker met Home Assistant is Emkay Assist: Home Assistant hoort en spreekt.",
- "where.form.go": "Wijzigen"
+ "where.form.go": "Wijzigen",
+ "where.form.short.display": "Scherm",
+ "where.form.short.speaker": "Luidspreker"
 }

@@ -1,6 +1,6 @@
 {
  "assist.title": "Emkay Assist",
- "assist.off": "L'Emkay Assist funciona quan l'Emkay pensa amb el Home Assistant – tria-ho a On pensa l'Emkay.",
+ "assist.off": "Emkay Assist funciona quan pensa Home Assistant i el dispositiu és un altaveu: tria-ho a On pensa l'Emkay.",
  "assist.ha": "Home Assistant",
  "assist.ha.none": "Encara no triat",
  "assist.login": "La pantalla",

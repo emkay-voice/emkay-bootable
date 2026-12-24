@@ -23,10 +23,6 @@
     },
     {
      "text": "dev.what"
-    },
-    {
-     "text": "dev.no_bus",
-     "when": "!can_terminal"
     }
    ],
    "actions": [
@@ -59,6 +55,100 @@
    "text": "dev.on.text"
   },
   {
+   "type": "form",
+   "heading": "dev.install.title",
+   "query": "ovos.emkay_device.dev.status",
+   "show": "on",
+   "fields": [
+    {
+     "name": "url",
+     "label": "dev.install.field",
+     "hint": "dev.install.hint",
+     "required": true,
+     "max_length": 300
+    }
+   ],
+   "save": {
+    "send": "ovos.emkay_device.dev.install",
+    "label": "dev.install.go"
+   }
+  },
+  {
+   "type": "job",
+   "query": "ovos.emkay_device.dev.install.job",
+   "refresh": 3
+  },
+  {
+   "type": "list",
+   "heading": "dev.installed.title",
+   "query": "ovos.emkay_device.dev.installed",
+   "refresh": 30,
+   "key": "id",
+   "title": "{name}",
+   "text": "{from}",
+   "empty": "dev.installed.none",
+   "actions": [
+    {
+     "label": "dev.remove",
+     "send": "ovos.emkay_device.dev.remove",
+     "confirm": "dev.remove.confirm"
+    }
+   ]
+  },
+  {
+   "type": "status",
+   "query": "ovos.emkay_device.panel.status",
+   "refresh": 15,
+   "rows": [
+    {
+     "label": "panel.state",
+     "value": "{state@panel.state}",
+     "when": "running"
+    },
+    {
+     "label": "panel.until",
+     "value": "{until}",
+     "when": "on"
+    },
+    {
+     "text": "panel.what"
+    },
+    {
+     "text": "dev.no_ovos",
+     "when": "!running"
+    }
+   ],
+   "actions": [
+    {
+     "label": "panel.open",
+     "send": "ovos.emkay_device.panel.open",
+     "host": true,
+     "open": "url",
+     "privileged": false,
+     "when": "can_open"
+    },
+    {
+     "label": "panel.off",
+     "send": "ovos.emkay_device.panel.off",
+     "when": "on"
+    }
+   ],
+   "heading": "panel.title"
+  },
+  {
+   "type": "status",
+   "heading": "panel.on.title",
+   "query": "ovos.emkay_device.panel.status",
+   "show": "can_on",
+   "actions": [
+    {
+     "label": "panel.on",
+     "send": "ovos.emkay_device.panel.on"
+    }
+   ],
+   "text": "panel.on.text"
+  },
+  {
    "type": "status",
    "heading": "full.title",
    "query": "ovos.emkay_device.full.status",
@@ -78,7 +168,7 @@
      "text": "full.what"
     },
     {
-     "text": "dev.no_bus",
+     "text": "dev.no_ovos",
      "when": "!can"
     }
    ],

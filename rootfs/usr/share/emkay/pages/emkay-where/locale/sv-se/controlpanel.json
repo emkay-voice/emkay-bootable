@@ -44,5 +44,7 @@
  "where.form.display": "Skärm – skärmsläckare, husets knappar, klocka",
  "where.form.speaker": "Högtalare – öron, mun och ansikte",
  "where.form.hint": "När huset eller Home Assistant tänker. En högtalare med Home Assistant är Emkay Assist: Home Assistant hör och talar.",
- "where.form.go": "Byt"
+ "where.form.go": "Byt",
+ "where.form.short.display": "Skärm",
+ "where.form.short.speaker": "Högtalare"
 }

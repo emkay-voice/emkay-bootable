@@ -81,13 +81,17 @@ function front() {
     const r = await api("front");
     if (!r.ok || stopped) return;
     const f = r.data;
-    const [where, dev, pnl, upd] = await Promise.all(["emkay-where", "emkay-dev", "emkay-panel", "emkay-update"].map(pageWords));
+    const [where, dev, upd, device] = await Promise.all(["emkay-where", "emkay-dev", "emkay-update", "emkay-device"].map(pageWords));
     state.classList.toggle("device-bad", f.mode === "house" && !f.connected);
     state.textContent = [f.name, f.model, f.ip].filter(Boolean).join(" · ");
     const lines = {
-      "emkay-where": (where[`where.mode.${f.mode}`] || "") + (f.mode === "house" && f.house ? ` · ${f.house}` : ""),
-      "emkay-dev": dev[`dev.state.${f.dev}`] || "",
-      "emkay-panel": pnl[`panel.state.${f.panel}`] || "",
+      // where it thinks, the house, and what the device is (a speaker or a display)
+      "emkay-where": [where[`where.mode.${f.mode}`], f.mode === "house" && f.house,
+                      f.form && where[`where.form.short.${f.form}`]].filter(Boolean).join(" · "),
+      // Emkay Dev, and OpenVoiceOS' control panel when it is open (under Emkay Dev)
+      "emkay-dev": [dev[`dev.state.${f.dev}`], f.panel === "on" && dev["panel.state.on"] && `${dev["panel.state"]}: ${dev["panel.state.on"]}`]
+                     .filter(Boolean).join(" · "),
+      "emkay-device": device[`device.face.${f.face}`] || "",
       "emkay-update": f.update ? upd[`update.state.${f.update}`] || "" : "",
     };
     for (const tile of document.querySelectorAll("#pages .cp-tile")) {

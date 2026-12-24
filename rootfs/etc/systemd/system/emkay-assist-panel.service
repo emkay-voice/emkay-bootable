@@ -3,7 +3,7 @@
 # (panel.py). The device's page (emkay-house-page, port 80) has it behind
 # it: its Emkay Assist page, the login coming back from Home Assistant and
 # the device's own screen. OpenVoiceOS doesn't run then, nor its control
-# panel (emkay-panel).
+# panel (under Emkay Dev).
 [Unit]
 Description=Emkay Assist – its page server, behind the device's page
 After=network-online.target emkay-name.service

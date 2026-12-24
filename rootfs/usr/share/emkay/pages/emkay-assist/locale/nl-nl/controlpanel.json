@@ -1,6 +1,6 @@
 {
  "assist.title": "Emkay Assist",
- "assist.off": "Emkay Assist draait wanneer Emkay met Home Assistant denkt – kies dat onder Waar Emkay denkt.",
+ "assist.off": "Emkay Assist draait als Home Assistant denkt en het apparaat een luidspreker is – kies dat onder Waar Emkay denkt.",
  "assist.ha": "Home Assistant",
  "assist.ha.none": "Nog niet gekozen",
  "assist.login": "Het scherm",

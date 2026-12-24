@@ -13,7 +13,8 @@
 <link rel="stylesheet" href="/gui-web/ovos-gui-web.css">
 <style>
   html, body { margin: 0; height: 100%; background: #05070a; color: #fff; }
-  #pages { position: fixed; inset: 0; }
+  /* the page scrolls when it is taller than the window (a phone, a long page) */
+  #pages { position: fixed; inset: 0; overflow-y: auto; overscroll-behavior: contain; }
   /* the front, as Emkay Home's (emkay-home web/shell.css): how the device is, and tiles that say how they are */
   .device-front { display: flex; flex-direction: column; gap: 14px; }
   .device-state { margin: 0; min-height: 1.4em; color: var(--muted, #a3aebd); }

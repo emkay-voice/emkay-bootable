@@ -44,5 +44,7 @@
  "where.form.display": "Pantalla – protector de pantalla, os botóns da casa, o reloxo",
  "where.form.speaker": "Altofalante – oídos, boca e cara",
  "where.form.hint": "Cando pensa a casa ou Home Assistant. Un altofalante con Home Assistant é Emkay Assist: Home Assistant escoita e fala.",
- "where.form.go": "Cambiar"
+ "where.form.go": "Cambiar",
+ "where.form.short.display": "Pantalla",
+ "where.form.short.speaker": "Altofalante"
 }
