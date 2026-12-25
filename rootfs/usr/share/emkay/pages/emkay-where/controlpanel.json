@@ -101,6 +101,67 @@
    }
   },
   {
+   "type": "status",
+   "heading": "where.ha.title",
+   "query": "ovos.emkay_device.where.ha.status",
+   "refresh": 5,
+   "show": "ha_mode",
+   "rows": [
+    {
+     "label": "where.ha.address",
+     "value": "{ha}",
+     "empty": "where.ha.address.none"
+    },
+    {
+     "label": "where.ha.logged",
+     "value": "{logged@where.ha.logged}"
+    },
+    {
+     "label": "where.ha.home",
+     "value": "{home@where.ha.home}",
+     "when": "display"
+    },
+    {
+     "text": "where.ha.why",
+     "when": "not_logged_in"
+    }
+   ],
+   "actions": [
+    {
+     "label": "where.ha.login",
+     "send": "ovos.emkay_device.assist.authorize",
+     "host": true,
+     "open": "authorize",
+     "when": "can_login"
+    },
+    {
+     "label": "where.ha.logout",
+     "send": "ovos.emkay_device.assist.logout",
+     "confirm": "where.ha.logout.confirm",
+     "when": "logged_in"
+    }
+   ]
+  },
+  {
+   "type": "form",
+   "heading": "where.ha.address.title",
+   "query": "ovos.emkay_device.where.ha.values",
+   "show": "ha_mode",
+   "fields": [
+    {
+     "name": "url",
+     "label": "where.ha.address",
+     "type": "url",
+     "required": true,
+     "hint": "where.ha.address.hint"
+    }
+   ],
+   "save": {
+    "send": "ovos.emkay_device.where.ha.url",
+    "label": "where.ha.address.save"
+   }
+  },
+  {
    "type": "form",
    "heading": "where.join.title",
    "query": "ovos.emkay_device.where.join.values",

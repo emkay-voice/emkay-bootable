@@ -690,6 +690,98 @@ def _own_skill_ids():
         return set()
 
 
+# ---- the house's buttons with Home Assistant as the brain (#23) ------------------------
+#: Home Assistant's own login, made once on the phone (Emkay Assist's page server keeps it)
+HA_LOGIN = Path.home() / ".config/emkay-assist/ha.json"
+#: the house's buttons' own long-lived token, made from that login – the device's page never
+#: shows it; Home Assistant lists it under the user's profile, where it can be deleted
+HA_HOME = CONF / "ha-home.json"
+
+
+def _ha_login():
+    try:
+        login = json.loads(HA_LOGIN.read_text())
+    except (OSError, ValueError):
+        return None
+    t = login.get("tokens") or {}
+    url = str(login.get("url") or t.get("hassUrl") or "").rstrip("/")
+    if not (url and t.get("refresh_token") and t.get("clientId")):
+        return None
+    return url, t
+
+
+def ha_home_ready():
+    """The house's buttons have their token, for the Home Assistant the device is logged in to."""
+    try:
+        cur = json.loads(HA_HOME.read_text())
+    except (OSError, ValueError):
+        return False
+    got = _ha_login()
+    return bool(cur.get("token")) and (got is None or cur.get("url") == got[0])
+
+
+def ha_home_token():
+    """Make the house's buttons' token from Home Assistant's login – no second login. True when a
+    new one was made (ovos-PHAL-plugin-home is then started again to take it)."""
+    got = _ha_login()
+    if got is None or ha_home_ready():
+        return False
+    url, t = got
+    body = urllib.parse.urlencode({"grant_type": "refresh_token", "refresh_token": t["refresh_token"],
+                                   "client_id": t["clientId"]}).encode()
+    req = urllib.request.Request(url + "/auth/token", data=body,
+                                 headers={"Content-Type": "application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        access = json.load(r)["access_token"]
+    import websocket  # websocket-client, in OpenVoiceOS' venv as this page is
+    ws = websocket.create_connection(re.sub(r"^http", "ws", url) + "/api/websocket", timeout=15)
+    try:
+        ws.recv()                                     # auth_required
+        ws.send(json.dumps({"type": "auth", "access_token": access}))
+        if json.loads(ws.recv()).get("type") != "auth_ok":
+            raise ValueError("Home Assistant refused the login")
+        # its name is one of a kind in Home Assistant: the device and the day
+        ws.send(json.dumps({"id": 1, "type": "auth/long_lived_access_token", "lifespan": 3650,
+                            "client_name": f"Emkay {socket.gethostname()} – house buttons "
+                                           f"({time.strftime('%Y-%m-%d %H:%M')})"}))
+        r = json.loads(ws.recv())
+    finally:
+        ws.close()
+    if not r.get("success") or not r.get("result"):
+        raise ValueError(str(r.get("error") or "no token"))
+    CONF.mkdir(parents=True, exist_ok=True)
+    fd = os.open(HA_HOME, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump({"url": url, "token": r["result"]}, f)
+    return True
+
+
+def watch_ha_home(every=30):
+    """While the device is a display with Home Assistant: the token, as soon as there is a login."""
+    def run():
+        while True:
+            try:
+                if mode() == "ha" and form() == "display" and ha_home_token():
+                    print("the house's buttons: a token from Home Assistant's login", flush=True)
+                    _user("restart", "ovos-phal")
+            except Exception as e:  # noqa: BLE001 - Home Assistant away a moment: next time
+                print("the house's buttons' token:", e, flush=True)
+            time.sleep(every)
+    threading.Thread(target=run, name="ha-home", daemon=True).start()
+
+
+def _ha_brand(conf, on):
+    """Home Assistant as a brand of the device's home, from HA_HOME – only the one written here."""
+    home = conf.setdefault("PHAL", {}).setdefault(HOME_PLUGIN, {})
+    brands = home.setdefault("brands", {})
+    if on:
+        brands["homeassistant"] = {"enabled": True, "credentials_file": str(HA_HOME), "emkay": True}
+    elif (brands.get("homeassistant") or {}).get("emkay"):
+        brands.pop("homeassistant")
+    if not brands:
+        home.pop("brands")
+
+
 def hybrid_conf(on, brain="house"):
     """A display: ovos-core with only the device's own skills, and the brain as
     its last stage – the house (HYBRID_PIPELINE) or Home Assistant (HA_PIPELINE):
@@ -708,8 +800,11 @@ def hybrid_conf(on, brain="house"):
         if brain == "house":
             # the house's smart home answers (HOME_ASKS), not an empty one here
             conf.setdefault("PHAL", {}).setdefault(HOME_PLUGIN, {})["enabled"] = False
+            _ha_brand(conf, False)
         else:
             conf.get("PHAL", {}).get(HOME_PLUGIN, {}).pop("enabled", None)
+            # Home Assistant as the house's buttons' hub, with the token made from its login (#23)
+            _ha_brand(conf, True)
             if conf.get("PHAL", {}).get(HOME_PLUGIN) == {}:
                 conf["PHAL"].pop(HOME_PLUGIN)
         conf[HYBRID_KEY] = brain
@@ -717,6 +812,7 @@ def hybrid_conf(on, brain="house"):
         conf.get("intents", {}).pop("pipeline", None)
         conf.get("skills", {}).pop("blacklisted_skills", None)
         conf.get("PHAL", {}).get(HOME_PLUGIN, {}).pop("enabled", None)
+        _ha_brand(conf, False)
         if conf.get("PHAL", {}).get(HOME_PLUGIN) == {}:
             conf["PHAL"].pop(HOME_PLUGIN)
         for k in ("intents", "skills", "PHAL"):
@@ -1244,6 +1340,7 @@ def run_page(port=80):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
     codes = Codes()
+    watch_ha_home()
     unlocks = Unlocks()
     asking = Asking()
     import devicepanel
@@ -1397,6 +1494,32 @@ def run_page(port=80):
         if assist("/status") is None:
             raise ValueError("assist.off")
         assist("/sleep", {k: d[k] for k in ("saver", "minutes", "night", "night_from", "night_to") if k in d})
+        return {"ok": True}
+
+    # Home Assistant's login on "Where Emkay thinks", for a speaker and a display alike: one
+    # login on the phone; the house's buttons get their own token from it by themselves (#23)
+    def ha_status(_d, _h):
+        if mode() != "ha":
+            return {"ha_mode": False}
+        st = assist("/status") or {}
+        logged = bool(st.get("logged_in"))
+        ready = ha_home_ready()
+        return {"ha_mode": True, "ha": st.get("ha", ""), "logged_in": logged, "not_logged_in": not logged,
+                "can_login": bool(st.get("ha")) and not logged, "no_address": not st.get("ha"),
+                "logged": "yes" if logged else "no", "display": form() == "display",
+                "home": "yes" if ready else ("waiting" if logged else "no")}
+
+    def ha_values(_d, _h):
+        st = (assist("/status") or {}) if mode() == "ha" else {}
+        found = [x if isinstance(x, str) else (x or {}).get("url", "") for x in st.get("discovered") or []]
+        return {"url": st.get("ha") or next((u for u in found if u), ""), "ha_mode": mode() == "ha",
+                "found": found}
+
+    def ha_url(d, host):
+        url = str(d.get("url") or "").strip()
+        if not url:
+            raise ValueError("where.ha.url.none")
+        assist("/ha", {"url": url}, host=str(host or "").strip() or None)
         return {"ok": True}
 
     def assist_authorize(d, _h):
@@ -1785,6 +1908,7 @@ def run_page(port=80):
         B + "form.values": lambda _d, _h: {"form": form(), "elsewhere": mode() in ("house", "ha")},
         B + "form": where_form,
         B + "join.values": lambda _d, _h: {"paired": HOUSE.exists()},
+        B + "ha.status": ha_status, B + "ha.values": ha_values, B + "ha.url": ha_url,
         B + "join": where_join, B + "pair": where_pair, B + "forget": where_forget,
     })
 

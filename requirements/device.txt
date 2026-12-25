@@ -64,3 +64,4 @@ json_database>=0.7,<2.0.0         # volume (ALSA)
 pyalsaaudio~=0.9
 # webrtcvad and ovos-plugin-manager import pkg_resources
 setuptools<81
+ovos-home-plugin-homeassistant>=0.1.6
