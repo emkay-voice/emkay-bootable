@@ -76,6 +76,8 @@ def params():
     conf = _conf()
     mode = _mode()
     q = {"face": face(), "speech": "always", "captions": "0",
+         # skills' own pages (gui/web/<page>.json), from OVOS' GUI cache (screen_server.py)
+         "pages": "http://127.0.0.1:8099/gui/{skill}/web/{page}.json",
          "corners": corners(conf, mode), "lang": conf.get("lang") or "en-US"}
     if mode == "house":
         q["think"] = "house"

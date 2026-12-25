@@ -7,6 +7,8 @@
     /emkay-device.json    what this device is and where it can think
     /think/…              where Emkay thinks: the device's page's /think/api/
                           (emkay-house page, port 80), on this origin
+    /gui/<skill>/web/<page>.json   a skill's own page for the face (ovos-gui-web's &pages=):
+                          OVOS' GUI cache, the web pages only
     /panel/…              OpenVoiceOS' control panel (127.0.0.1:8088), on this origin,
                           so Emkay's page and the panel share it and Emkay
                           never needs the panel's port
@@ -28,6 +30,8 @@ import faceurl
 
 SCREEN = Path("/usr/share/emkay/screen")
 WEB = Path("/usr/share/emkay/web")
+#: OVOS' GUI cache: every skill's gui/ folder, copied there by ovos-gui
+GUI_CACHE = Path.home() / ".cache/ovos_gui"
 #: prefix -> (port, the path there in its place)
 PROXIES = {"/think/": (80, "/think/"), "/panel/": (8088, "/")}
 #: emkay-house's ways to think, by the name of Emkay's brain for each
@@ -66,6 +70,12 @@ class Screen(http.server.SimpleHTTPRequestHandler):
 
     def translate_path(self, path):
         p = urllib.parse.urlsplit(path).path
+        if p.startswith("/gui/"):
+            # only a skill's web pages (<skill>/web/<page>.json), nothing else of the cache
+            target = (GUI_CACHE / p[len("/gui/"):]).resolve()
+            ok = (str(target).startswith(str(GUI_CACHE) + "/") and target.suffix == ".json"
+                  and target.parent.name == "web")
+            return str(target) if ok else str(GUI_CACHE / "-")
         if p == "/emkay" or p.startswith("/emkay/"):
             rest = p[len("/emkay"):].lstrip("/")
             target = (WEB / rest).resolve()
