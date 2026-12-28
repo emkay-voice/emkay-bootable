@@ -15,6 +15,8 @@ ovos-dinkum-listener
 ovos-PHAL
 # ovos-media's player on a device: mpv (the apt package mpv plays)
 ovos-media-plugin-mpv
+# ... and video on the screen, which is a browser: films, and stations' own players (ovos-skill-tv)
+ovos-video-plugin-browser>=0.1.0
 # the Mark II's buttons and mute switch (the kernel's input events, "board":
 # "mark2" in mycroft.conf) and its LED ring showing what OVOS does
 ovos-PHAL-plugin-hotkeys>=0.2.0a1
