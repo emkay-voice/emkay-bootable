@@ -10,6 +10,9 @@ emits:
   speak:
     when: says a line
     data: '{lang, utterance}'
+  ovos.gui-web.badge.get:
+    when: 'as a satellite, each time it is connected to the house: who is here, for the badge in the corner – sent up'
+    data: '{id}'
   emkay.house.waiting:
     when: 'on the device''s local bus, before a sentence is matched: asks the bridge whether the house waits for an answer to its own question'
   mycroft.skill.handler.start:

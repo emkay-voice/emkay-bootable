@@ -643,6 +643,9 @@ REPLIES = ("ovos.common_play.SEI.get.response", "mycroft.volume.get.response", "
 #: (emkay-home hive.py ALLOWED). The device's own ovos-PHAL-plugin-home is off meanwhile.
 HOME_ASKS = ("ovos.home.get", "ovos.home.site.get", "ovos.home.set", "ovos.home.scene.activate")
 HOME_PLUGIN = "ovos-PHAL-plugin-home"
+#: who is here (ovos-people-plugin in the house): the badge in the screen's corner is kept there, and
+#: comes down to this device alone
+BADGE = ("ovos.gui-web.badge.get", "ovos.gui-web.badge.tap")
 TAP = "gui.interaction"              # GUI-1 §7: a tap, up to the house (#16, emkay-home#106)
 NAMESPACE = re.compile(r"^[\w-]+\.[\w-]+$")     # a skill's id: ovos-skill-weather.openvoiceos
 EVENT = re.compile(r"^[\w.-]{1,80}$")     # context mark on what the bridge puts on this bus from the house
@@ -1053,8 +1056,8 @@ def run_bridge():
             local.emit(m.forward("mycroft.skill.handler.complete", {"name": "emkay-house"}))
             m = Message("recognizer_loop:utterance", {"utterances": m.data.get("utterances") or [],
                                                       "lang": m.data.get("lang") or lang}, m.context)
-        if m.msg_type in ("recognizer_loop:utterance", TAP) or m.msg_type in REPLIES or m.msg_type in HOME_ASKS:
-            if m.msg_type != TAP:
+        if m.msg_type in ("recognizer_loop:utterance", TAP) or m.msg_type in (*REPLIES, *HOME_ASKS, *BADGE):
+            if m.msg_type != TAP and m.msg_type not in BADGE:
                 house_waits["until"] = 0.0      # answered, or asked anew
             # the session the house last gave back (active skills, a skill
             # waiting for an answer), with this device's site and the
@@ -1126,13 +1129,15 @@ def run_bridge():
         local.on(t, replied)
 
     def home_asked(m):
-        """The house's buttons here ask the house's smart home (HOME_ASKS)."""
+        """The screen here asks the house: its smart home for the buttons (HOME_ASKS), who is here (BADGE)."""
         if not (m.context or {}).get(FROM_HOUSE):
             up(m)
 
     if hyb:
         for t in HOME_ASKS:
             local.on(t, home_asked)
+    for t in BADGE:
+        local.on(t, home_asked)
     if hyb:
         local.on("emkay.house.waiting", waiting)
         local.on("ovos.intent.matched", stopped)
@@ -1145,6 +1150,8 @@ def run_bridge():
                 _write_state(connected=now, host=li["host"])
                 print(("connected to" if now else "waiting for") + f" the house at {li['host']}", flush=True)
                 was = now
+                if now:     # the screen asked when it came up, maybe before there was a house to ask
+                    up(Message(BADGE[0], {"id": "people"}))
             time.sleep(2)
 
     threading.Thread(target=watch, daemon=True).start()
