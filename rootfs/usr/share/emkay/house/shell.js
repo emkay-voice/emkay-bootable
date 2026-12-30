@@ -121,6 +121,32 @@ function front() {
   return { top: [top], bottom, closed: () => { stopped = true; clearInterval(timer); } };
 }
 
+// the key for Home Assistant (the device's page) gets a button that copies it. The page is plain http on the
+// network, where the browser has no navigator.clipboard, so the old way is there too
+async function copy(text) {
+  try { return await navigator.clipboard.writeText(text); } catch { /* the old way */ }
+  const box = Object.assign(document.createElement("textarea"), { value: text });
+  Object.assign(box.style, { position: "fixed", opacity: "0" });
+  document.body.append(box);
+  box.select();
+  const ok = document.execCommand("copy");
+  box.remove();
+  if (!ok) throw new Error("not copied");
+}
+new MutationObserver(() => {
+  for (const dd of document.querySelectorAll("#pages .cp-rows dd")) {
+    const key = dd.textContent;
+    if (dd.children.length || !/^[A-Za-z0-9+/]{43}=$/.test(key)) continue;
+    const b = el("button", "device-copy");
+    b.type = "button";
+    dd.append(" ", b);
+    void pageWords("emkay-device").then((w) => {
+      b.textContent = w["device.ha.copy"] || "Copy";
+      b.addEventListener("click", () => copy(key).then(() => { b.textContent = w["device.ha.copied"] || "Copied"; }, () => {}));
+    });
+  }
+}).observe(document.getElementById("pages"), { childList: true, subtree: true });
+
 // from Emkay Assist's corner on the device's own screen: a way back to the dashboard
 function backLink() {
   const back = new URLSearchParams(location.search).get("back");

@@ -40,5 +40,21 @@
  "device.face.pod": "Pod",
  "device.face.led": "LED",
  "device.face.camera": "Camera",
- "device.face.hybrid": "Hybrid"
+ "device.face.hybrid": "Hybrid",
+ "device.ha.title": "Dans Home Assistant",
+ "device.ha.state": "Connexion",
+ "device.ha.state.on": "Chiffrée",
+ "device.ha.state.off": "Non chiffrée",
+ "device.ha.key": "Clé",
+ "device.ha.on.text": "Home Assistant demande cette clé quand vous ajoutez l'appareil Emkay. S'il était déjà ajouté, il la demande aussi.",
+ "device.ha.off.text": "Tout ce qui est sur votre réseau peut se connecter à l'appareil Emkay et appuyer sur ses boutons. Seulement pour un réseau de confiance.",
+ "device.ha.new": "Créer une nouvelle clé",
+ "device.ha.new.sure": "Créer une nouvelle clé ? Home Assistant la demandera ensuite.",
+ "device.ha.new.done": "L'appareil redémarre. Home Assistant demande la clé.",
+ "device.ha.off": "Désactiver le chiffrement",
+ "device.ha.off.sure": "Désactiver le chiffrement ? Tout ce qui est sur votre réseau pourra alors commander l'appareil Emkay.",
+ "device.ha.on": "Activer le chiffrement",
+ "device.ha.done": "L'appareil redémarre.",
+ "device.ha.copy": "Copier",
+ "device.ha.copied": "Copié"
 }

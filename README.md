@@ -293,6 +293,16 @@ device of its own ([ovos-PHAL-plugin-esphome](https://github.com/emkay-voice/ovo
 port 6054), which Home Assistant finds by itself: *Settings → Devices &
 services → Discovered → Add*. No integration to install.
 
+The connection is **encrypted**, as with ESPHome's own devices. The key is made at
+the first start and survives updates. Home Assistant asks for it when you add the
+device: it is on the device's page under **Device → In Home Assistant**, behind the
+code, with a button to copy it. There you can also make a new key, or turn the
+encryption off on a network you trust. A device added before it had a key: Home
+Assistant asks for the key after the update. This is the Emkay device (port 6054);
+Linux Voice Assistant's own device with Emkay Assist (port 6053) is not encrypted.
+For a network you share with others, HiveMind's key and allow-list for each client
+([hivemind-homeassistant](https://github.com/JarbasHiveMind/hivemind-homeassistant)) go further.
+
 | | |
 |---|---|
 | **Firmware** | the update: the new version, **Install**, how far it is – also under *Settings → Updates* |

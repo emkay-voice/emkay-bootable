@@ -40,5 +40,21 @@
  "device.face.pod": "Pod",
  "device.face.led": "LED",
  "device.face.camera": "Camera",
- "device.face.hybrid": "Hybrid"
+ "device.face.hybrid": "Hybrid",
+ "device.ha.title": "In Home Assistant",
+ "device.ha.state": "Connection",
+ "device.ha.state.on": "Encrypted",
+ "device.ha.state.off": "Not encrypted",
+ "device.ha.key": "Key",
+ "device.ha.on.text": "Home Assistant asks for this key when you add the Emkay device. If it was added before, it asks too.",
+ "device.ha.off.text": "Anything on your network can connect to the Emkay device and press its buttons. Only for a network you trust.",
+ "device.ha.new": "Make a new key",
+ "device.ha.new.sure": "Make a new key? Home Assistant then asks for it.",
+ "device.ha.new.done": "The device starts again. Home Assistant asks for the key.",
+ "device.ha.off": "Turn encryption off",
+ "device.ha.off.sure": "Turn encryption off? Then anything on your network can control the Emkay device.",
+ "device.ha.on": "Turn encryption on",
+ "device.ha.done": "The device starts again.",
+ "device.ha.copy": "Copy",
+ "device.ha.copied": "Copied"
 }

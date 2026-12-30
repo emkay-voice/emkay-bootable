@@ -54,6 +54,8 @@ import urllib.request
 from pathlib import Path
 
 CONF = Path.home() / ".config/emkay"
+HA_KEY = CONF / "ha-key"           # the Emkay device in Home Assistant: its ESPHome key (emkay-esphome makes the first)
+HA_ENCRYPTION = CONF / "ha-encryption"   # "on" (also when missing) or "off" – emkay-ha-key.path follows it
 HOUSE = CONF / "house.json"       # the pairing link: host, port, path, key, password, siteId, lang …
 CA = CONF / "house-ca.crt"        # the house's own root certificate (Caddy's tls internal)
 MODE = CONF / "mode"              # "house" or "self"
@@ -1327,6 +1329,25 @@ def full_on():
         return False
 
 
+def ha_encrypted():
+    try:
+        return HA_ENCRYPTION.read_text().strip() != "off"
+    except OSError:
+        return True
+
+
+def ha_encryption(on, new=False):
+    """The Emkay device in Home Assistant, encrypted or not – and with a new key. It starts again with it."""
+    CONF.mkdir(parents=True, exist_ok=True)
+    if new:
+        made = HA_KEY.with_name(HA_KEY.name + ".new")
+        made.unlink(missing_ok=True)
+        with os.fdopen(os.open(made, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+            f.write(base64.b64encode(secrets.token_bytes(32)).decode() + "\n")
+        made.replace(HA_KEY)
+    HA_ENCRYPTION.write_text("on\n" if on else "off\n")
+
+
 def bare_host(host):
     """The name in a Host header, without its port – the page is on port 80."""
     host = str(host or "").strip() or socket.gethostname() + ".local"
@@ -1850,6 +1871,19 @@ def run_page(port=80):
         _ask_root("poweroff")
         return {"ok": True}
 
+    # the Emkay device in Home Assistant: its key, for those who have unlocked the page only
+    def device_ha(_d, here):
+        on = ha_encrypted()
+        key = _read_first(HA_KEY) if on and here else ""
+        return {"on": on, "state": "on" if on else "off", "key": key, "has_key": bool(key)}
+
+    def device_ha_set(on, new=False):
+        def do(d, here):
+            take(d, here)
+            ha_encryption(on, new)
+            return {"ok": True}
+        return do
+
     def device_hello(_d, _h):
         lang = device_lang()
         threading.Thread(target=speak, args=(say("hello", lang), lang), daemon=True).start()
@@ -1861,6 +1895,8 @@ def run_page(port=80):
         "ovos.emkay_device.device.face": device_face,
         "ovos.emkay_device.device.reboot": device_reboot, "ovos.emkay_device.device.poweroff": device_poweroff,
         "ovos.emkay_device.device.hello": device_hello,
+        "ovos.emkay_device.device.ha": device_ha, "ovos.emkay_device.device.ha.new": device_ha_set(True, new=True),
+        "ovos.emkay_device.device.ha.on": device_ha_set(True), "ovos.emkay_device.device.ha.off": device_ha_set(False),
     })
 
     # the pages of use where Emkay thinks now: OpenVoiceOS' control panel only where OpenVoiceOS

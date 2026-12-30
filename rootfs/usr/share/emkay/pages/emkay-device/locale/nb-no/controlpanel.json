@@ -40,5 +40,21 @@
  "device.face.pod": "Pod",
  "device.face.led": "LED",
  "device.face.camera": "Camera",
- "device.face.hybrid": "Hybrid"
+ "device.face.hybrid": "Hybrid",
+ "device.ha.title": "I Home Assistant",
+ "device.ha.state": "Tilkobling",
+ "device.ha.state.on": "Kryptert",
+ "device.ha.state.off": "Ikke kryptert",
+ "device.ha.key": "Nøkkel",
+ "device.ha.on.text": "Home Assistant spør etter nøkkelen når du legger til Emkay-enheten. Var den lagt til fra før, spør den også.",
+ "device.ha.off.text": "Alt på nettverket ditt kan koble seg til Emkay-enheten og trykke på knappene. Bare for et nettverk du stoler på.",
+ "device.ha.new": "Lag en ny nøkkel",
+ "device.ha.new.sure": "Lage en ny nøkkel? Da spør Home Assistant etter den.",
+ "device.ha.new.done": "Enheten starter på nytt. Home Assistant spør etter nøkkelen.",
+ "device.ha.off": "Slå av kryptering",
+ "device.ha.off.sure": "Slå av kryptering? Da kan alt på nettverket ditt styre Emkay-enheten.",
+ "device.ha.on": "Slå på kryptering",
+ "device.ha.done": "Enheten starter på nytt.",
+ "device.ha.copy": "Kopier",
+ "device.ha.copied": "Kopiert"
 }
