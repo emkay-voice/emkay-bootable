@@ -40,5 +40,21 @@
  "device.face.pod": "Pod",
  "device.face.led": "LED",
  "device.face.camera": "Camera",
- "device.face.hybrid": "Hybrid"
+ "device.face.hybrid": "Hybrid",
+ "device.ha.title": "In Home Assistant",
+ "device.ha.state": "Verbinding",
+ "device.ha.state.on": "Versleuteld",
+ "device.ha.state.off": "Niet versleuteld",
+ "device.ha.key": "Sleutel",
+ "device.ha.on.text": "Home Assistant vraagt om deze sleutel wanneer je het Emkay-apparaat toevoegt. Was het al toegevoegd, dan vraagt het er ook om.",
+ "device.ha.off.text": "Alles op je netwerk kan verbinding maken met het Emkay-apparaat en op de knoppen drukken. Alleen voor een netwerk dat je vertrouwt.",
+ "device.ha.new": "Nieuwe sleutel maken",
+ "device.ha.new.sure": "Een nieuwe sleutel maken? Home Assistant vraagt er dan om.",
+ "device.ha.new.done": "Het apparaat start opnieuw. Home Assistant vraagt om de sleutel.",
+ "device.ha.off": "Versleuteling uitzetten",
+ "device.ha.off.sure": "Versleuteling uitzetten? Dan kan alles op je netwerk het Emkay-apparaat bedienen.",
+ "device.ha.on": "Versleuteling aanzetten",
+ "device.ha.done": "Het apparaat start opnieuw.",
+ "device.ha.copy": "Kopiëren",
+ "device.ha.copied": "Gekopieerd"
 }

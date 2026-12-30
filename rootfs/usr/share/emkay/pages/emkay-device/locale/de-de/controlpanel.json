@@ -40,5 +40,21 @@
  "device.face.pod": "Pod",
  "device.face.led": "LED",
  "device.face.camera": "Camera",
- "device.face.hybrid": "Hybrid"
+ "device.face.hybrid": "Hybrid",
+ "device.ha.title": "In Home Assistant",
+ "device.ha.state": "Verbindung",
+ "device.ha.state.on": "Verschlüsselt",
+ "device.ha.state.off": "Nicht verschlüsselt",
+ "device.ha.key": "Schlüssel",
+ "device.ha.on.text": "Home Assistant fragt nach diesem Schlüssel, wenn du das Emkay-Gerät hinzufügst. War es schon hinzugefügt, fragt es auch.",
+ "device.ha.off.text": "Alles in deinem Netzwerk kann sich mit dem Emkay-Gerät verbinden und seine Tasten drücken. Nur für ein Netzwerk, dem du vertraust.",
+ "device.ha.new": "Neuen Schlüssel erstellen",
+ "device.ha.new.sure": "Neuen Schlüssel erstellen? Home Assistant fragt dann danach.",
+ "device.ha.new.done": "Das Gerät startet neu. Home Assistant fragt nach dem Schlüssel.",
+ "device.ha.off": "Verschlüsselung ausschalten",
+ "device.ha.off.sure": "Verschlüsselung ausschalten? Dann kann alles in deinem Netzwerk das Emkay-Gerät steuern.",
+ "device.ha.on": "Verschlüsselung einschalten",
+ "device.ha.done": "Das Gerät startet neu.",
+ "device.ha.copy": "Kopieren",
+ "device.ha.copied": "Kopiert"
 }

@@ -5,6 +5,10 @@
 # with Emkay's own things from esphome_emkay.py. OpenVoiceOS' voice comes along
 # when its bus answers; with Home Assistant as the brain there is none, and the
 # voice is Linux Voice Assistant's device beside this one.
+#
+# Encrypted as ESPHome's own devices are, with a key made at the first start and
+# kept with emkay's settings (so an update keeps it). Home Assistant asks for it;
+# the device's page shows it, makes a new one, and can turn the encryption off.
 set -eu
 . /etc/emkay-release
 NAME=$(cat /var/lib/emkay/name 2>/dev/null || hostname)
@@ -20,7 +24,10 @@ MAC=$(python3 -c 'import hashlib;h=hashlib.sha256(("emkay-device:"+open("/etc/ma
 NOBUS=
 /usr/local/bin/emkay-house runs-core || NOBUS=--no-bus
 CONF=$(mktemp)
-printf '{"data_path": "%s", "mac": "%s"}\n' "$DATA" "$MAC" >"$CONF"
+KEY=
+[ "$(cat "$HOME/.config/emkay/ha-encryption" 2>/dev/null || echo on)" = off ] ||
+	KEY=", \"encryption_key_file\": \"$HOME/.config/emkay/ha-key\""
+printf '{"data_path": "%s", "mac": "%s"%s}\n' "$DATA" "$MAC" "$KEY" >"$CONF"
 exec /home/emkay/.venvs/esphome/bin/python -m ovos_phal_plugin_esphome \
 	--name "$NAME-emkay" --friendly-name "Emkay $NAME" \
 	--manufacturer Emkay --model "$MODEL" --project Emkay.Emkay --version "${EMKAY_BUILD:-}" \

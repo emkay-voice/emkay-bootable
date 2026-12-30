@@ -126,6 +126,52 @@
   },
   {
    "type": "status",
+   "heading": "device.ha.title",
+   "query": "ovos.emkay_device.device.ha",
+   "rows": [
+    {
+     "label": "device.ha.state",
+     "value": "{state@device.ha.state}"
+    },
+    {
+     "label": "device.ha.key",
+     "value": "{key}",
+     "when": "has_key"
+    },
+    {
+     "text": "device.ha.on.text",
+     "when": "on"
+    },
+    {
+     "text": "device.ha.off.text",
+     "when": "!on"
+    }
+   ],
+   "actions": [
+    {
+     "label": "device.ha.new",
+     "send": "ovos.emkay_device.device.ha.new",
+     "confirm": "device.ha.new.sure",
+     "done": "device.ha.new.done",
+     "when": "on"
+    },
+    {
+     "label": "device.ha.off",
+     "send": "ovos.emkay_device.device.ha.off",
+     "confirm": "device.ha.off.sure",
+     "done": "device.ha.done",
+     "when": "on"
+    },
+    {
+     "label": "device.ha.on",
+     "send": "ovos.emkay_device.device.ha.on",
+     "done": "device.ha.new.done",
+     "when": "!on"
+    }
+   ]
+  },
+  {
+   "type": "status",
    "heading": "device.again.title",
    "query": "ovos.emkay_device.device.status",
    "text": "device.again.text",

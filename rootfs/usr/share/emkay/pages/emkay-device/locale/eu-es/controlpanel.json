@@ -40,5 +40,21 @@
  "device.face.pod": "Pod",
  "device.face.led": "LED",
  "device.face.camera": "Camera",
- "device.face.hybrid": "Hybrid"
+ "device.face.hybrid": "Hybrid",
+ "device.ha.title": "Home Assistanten",
+ "device.ha.state": "Konexioa",
+ "device.ha.state.on": "Zifratua",
+ "device.ha.state.off": "Zifratu gabea",
+ "device.ha.key": "Gakoa",
+ "device.ha.on.text": "Home Assistantek gako hau eskatzen du Emkay gailua gehitzean. Lehendik gehituta bazegoen, orduan ere eskatzen du.",
+ "device.ha.off.text": "Zure sareko edozer konekta daiteke Emkay gailura eta haren botoiak sakatu. Fidatzen zaren sare baterako bakarrik.",
+ "device.ha.new": "Sortu gako berria",
+ "device.ha.new.sure": "Gako berria sortu? Home Assistantek eskatuko du gero.",
+ "device.ha.new.done": "Gailua berrabiarazten ari da. Home Assistantek gakoa eskatzen du.",
+ "device.ha.off": "Desaktibatu zifratzea",
+ "device.ha.off.sure": "Zifratzea desaktibatu? Orduan zure sareko edozerk kontrolatu ahal izango du Emkay gailua.",
+ "device.ha.on": "Aktibatu zifratzea",
+ "device.ha.done": "Gailua berrabiarazten ari da.",
+ "device.ha.copy": "Kopiatu",
+ "device.ha.copied": "Kopiatuta"
 }

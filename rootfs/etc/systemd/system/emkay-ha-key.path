@@ -1,0 +1,11 @@
+# The key of the Emkay device in Home Assistant was made anew, or its encryption
+# turned on or off (the device's page writes ~emkay/.config/emkay/ha-encryption):
+# the device starts again with it.
+[Unit]
+Description=Emkay – the encryption of the device in Home Assistant
+
+[Path]
+PathChanged=/home/emkay/.config/emkay/ha-encryption
+
+[Install]
+WantedBy=multi-user.target

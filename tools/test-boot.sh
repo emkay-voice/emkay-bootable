@@ -126,6 +126,44 @@ if [ "$ok" = 1 ]; then
 	esac
 fi
 
+# the Emkay device in Home Assistant (6054): encrypted with the key the device's page shows – which
+# only an unlocked page does (here: 127.0.0.1) – and not without it (#25)
+if [ "$ok" = 1 ]; then
+	for _ in $(seq 40); do port 6054 && break; sleep 3; done
+	if in_it runuser -u emkay -- /home/emkay/.venvs/esphome/bin/python - <<'KEY'
+import asyncio, json, urllib.request
+from aioesphomeapi import APIClient
+from aioesphomeapi.core import RequiresEncryptionAPIError
+PANEL = "http://127.0.0.1/panel/api/cp/emkay-device/"
+page = json.load(urllib.request.urlopen(PANEL + "page?lang=en"))["page"]
+ref = next(b["ref"] for b in page["blocks"] if b.get("query") == "ovos.emkay_device.device.ha")
+ask = urllib.request.Request(PANEL + "query", json.dumps({"ref": ref}).encode(), {"Content-Type": "application/json"})
+key = json.load(urllib.request.urlopen(ask))["key"]
+
+
+async def info(psk):
+    c = APIClient("127.0.0.1", 6054, None, noise_psk=psk)
+    await c.connect(login=True)
+    try:
+        return await c.device_info()
+    finally:
+        await c.disconnect()
+
+assert asyncio.run(info(key)).manufacturer == "Emkay"
+try:
+    asyncio.run(info(None))
+except RequiresEncryptionAPIError:
+    pass
+else:
+    raise SystemExit("it answered without the key")
+KEY
+	then log "the device in Home Assistant: encrypted, with the page's key"
+	else
+		log "the device in Home Assistant is not encrypted as it should be"; ok=0
+		in_it journalctl -b -u emkay-esphome --no-pager -n 30 -o cat || true
+	fi
+fi
+
 log "what failed:"
 in_it systemctl --failed --no-legend --plain || true
 # ssh is off until it is turned on (emkay / emkay must not be open on the

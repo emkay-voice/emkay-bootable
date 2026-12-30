@@ -40,5 +40,21 @@
  "device.face.pod": "Pod",
  "device.face.led": "LED",
  "device.face.camera": "Camera",
- "device.face.hybrid": "Hybrid"
+ "device.face.hybrid": "Hybrid",
+ "device.ha.title": "En Home Assistant",
+ "device.ha.state": "Conexión",
+ "device.ha.state.on": "Cifrada",
+ "device.ha.state.off": "Sen cifrar",
+ "device.ha.key": "Clave",
+ "device.ha.on.text": "Home Assistant pide esta clave ao engadir o dispositivo Emkay. Se xa estaba engadido, tamén a pide.",
+ "device.ha.off.text": "Calquera cousa na túa rede pode conectarse ao dispositivo Emkay e premer os seus botóns. Só para unha rede na que confíes.",
+ "device.ha.new": "Crear unha clave nova",
+ "device.ha.new.sure": "Crear unha clave nova? Home Assistant pediraa despois.",
+ "device.ha.new.done": "O dispositivo reiníciase. Home Assistant pide a clave.",
+ "device.ha.off": "Desactivar o cifrado",
+ "device.ha.off.sure": "Desactivar o cifrado? Calquera cousa na túa rede poderá controlar o dispositivo Emkay.",
+ "device.ha.on": "Activar o cifrado",
+ "device.ha.done": "O dispositivo reiníciase.",
+ "device.ha.copy": "Copiar",
+ "device.ha.copied": "Copiado"
 }

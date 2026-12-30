@@ -1,0 +1,6 @@
+[Unit]
+Description=Emkay – the device in Home Assistant with the key it has now
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl restart --no-block emkay-esphome.service

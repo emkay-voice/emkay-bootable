@@ -40,5 +40,21 @@
  "device.face.pod": "Pod",
  "device.face.led": "LED",
  "device.face.camera": "Camera",
- "device.face.hybrid": "Hybrid"
+ "device.face.hybrid": "Hybrid",
+ "device.ha.title": "A Home Assistant",
+ "device.ha.state": "Connexió",
+ "device.ha.state.on": "Xifrada",
+ "device.ha.state.off": "Sense xifrar",
+ "device.ha.key": "Clau",
+ "device.ha.on.text": "Home Assistant demana aquesta clau quan afegeixes el dispositiu Emkay. Si ja hi era, també la demana.",
+ "device.ha.off.text": "Qualsevol cosa de la teva xarxa es pot connectar al dispositiu Emkay i prémer-ne els botons. Només per a una xarxa de confiança.",
+ "device.ha.new": "Crea una clau nova",
+ "device.ha.new.sure": "Vols crear una clau nova? Home Assistant la demanarà.",
+ "device.ha.new.done": "El dispositiu es reinicia. Home Assistant demana la clau.",
+ "device.ha.off": "Desactiva el xifratge",
+ "device.ha.off.sure": "Vols desactivar el xifratge? Qualsevol cosa de la teva xarxa podrà controlar el dispositiu Emkay.",
+ "device.ha.on": "Activa el xifratge",
+ "device.ha.done": "El dispositiu es reinicia.",
+ "device.ha.copy": "Copia",
+ "device.ha.copied": "Copiat"
 }
