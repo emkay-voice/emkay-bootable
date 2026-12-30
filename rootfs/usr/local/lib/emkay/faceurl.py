@@ -61,9 +61,10 @@ def corners(conf, mode):
     """The same corners in every mode, as in Emkay: "what happened?" top left, listening and
     ⚙ (the device's own page) top right, and – where home-panel runs on the device (here, or
     as a display with the house or Home Assistant) – the house's buttons bottom left. Bottom
-    right is left to the face."""
+    right is left to the face. Who is here (ovos-people-plugin) stands top middle once somebody
+    is on the house's list; ovos-gui-web shows nothing there until the plugin says so."""
     lang = str(conf.get("lang") or "en").lower().split("-")[0]
-    items = [{"name": "listen"}, {"name": "activity"},
+    items = [{"name": "listen"}, {"name": "activity"}, {"name": "badge:people"},
              {"name": "device", "slot": "top-right", "icon": "⚙", "label": SETTINGS.get(lang, SETTINGS["en"]),
               "open": DEVICE_PAGE}]
     if mode == "self" or mode in ("house", "ha") and conf.get("emkay_hybrid"):
