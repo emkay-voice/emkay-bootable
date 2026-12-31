@@ -47,6 +47,15 @@ listens:
   ovos.emkay_device.assist.ssh:
     does: 'device''s settings page: SSH on or off'
     data: '{on}'
+  ovos.emkay_device.assist.restart:
+    does: 'device''s settings page: restarts the Home Assistant satellite, and the screen and the board'
+  ovos.emkay_device.assist.happened:
+    does: 'device''s settings page: the last sentences Home Assistant heard here, and its answers'
+  ovos.emkay_device.assist.sleep.values:
+    does: 'device''s settings page: when the screen sleeps, for its form'
+  ovos.emkay_device.assist.sleep.save:
+    does: 'device''s settings page: saves when the screen sleeps – the screen saver, after how many minutes, and at night'
+    data: '{saver, minutes, night, night_from, night_to}'
   ovos.emkay_device.dev.status:
     does: 'device''s settings page: whether Emkay Dev is on, and whether its terminal can be opened'
   ovos.emkay_device.dev.on:
@@ -55,6 +64,16 @@ listens:
     does: 'device''s settings page: Emkay Dev off, and its terminals closed'
   ovos.emkay_device.dev.terminal:
     does: 'device''s settings page: the address of Emkay Terminal for this device, opened'
+  ovos.emkay_device.dev.install:
+    does: 'device''s settings page: installs a skill or plugin from GitHub or PyPI, while Emkay Dev is on'
+    data: '{url}'
+  ovos.emkay_device.dev.install.job:
+    does: 'device''s settings page: how far the install is'
+  ovos.emkay_device.dev.installed:
+    does: 'device''s settings page: what was installed from GitHub'
+  ovos.emkay_device.dev.remove:
+    does: 'device''s settings page: removes something installed from GitHub, and restarts OpenVoiceOS'
+    data: '{id}'
   ovos.emkay_device.full.status:
     does: 'device''s settings page: whether the full control panel runs'
   ovos.emkay_device.full.on:
@@ -77,6 +96,29 @@ listens:
     does: 'device''s settings page: looks for a newer version'
   ovos.emkay_device.update.apply:
     does: 'device''s settings page: updates the device'
+  ovos.emkay_device.device.status:
+    does: 'device''s settings page: how the device is – how long it has run, memory, disk, temperature and Wi-Fi'
+  ovos.emkay_device.device.hello:
+    does: 'device''s settings page: the device says hello, to show which one it is'
+  ovos.emkay_device.device.face.values:
+    does: 'device''s settings page: the face it shows, for the form'
+  ovos.emkay_device.device.face:
+    does: 'device''s settings page: changes the face on the screen'
+    data: '{face}'
+  ovos.emkay_device.device.ha:
+    does: 'device''s settings page: whether the Emkay device in Home Assistant is encrypted, and its key – only on an unlocked page'
+  ovos.emkay_device.device.ha.on:
+    does: 'device''s settings page: encrypts the Emkay device in Home Assistant'
+  ovos.emkay_device.device.ha.new:
+    does: 'device''s settings page: a new key for the Emkay device in Home Assistant'
+  ovos.emkay_device.device.ha.off:
+    does: 'device''s settings page: the Emkay device in Home Assistant without a key'
+  ovos.emkay_device.device.restart:
+    does: 'device''s settings page: restarts Emkay on the device, and the screen, the panel and the board'
+  ovos.emkay_device.device.reboot:
+    does: 'device''s settings page: restarts the device'
+  ovos.emkay_device.device.poweroff:
+    does: 'device''s settings page: turns the device off'
   ovos.emkay_device.where.status:
     does: 'device''s settings page: where the device thinks: by itself, in a house, or in Home Assistant'
   ovos.emkay_device.where.code:
@@ -86,6 +128,18 @@ listens:
   ovos.emkay_device.where.change:
     does: 'device''s settings page: changes where it thinks'
     data: '{mode: self, house or ha}'
+  ovos.emkay_device.where.form.values:
+    does: 'device''s settings page: whether the device is a Speaker or a Display, for the form'
+  ovos.emkay_device.where.form:
+    does: 'device''s settings page: makes the device a Speaker or a Display'
+    data: '{form: speaker or display}'
+  ovos.emkay_device.where.ha.status:
+    does: 'device''s settings page: with Home Assistant as the brain – its address, and whether the device is logged in'
+  ovos.emkay_device.where.ha.values:
+    does: 'device''s settings page: Home Assistant''s address, or the ones found on the network, for the form'
+  ovos.emkay_device.where.ha.url:
+    does: 'device''s settings page: saves Home Assistant''s address'
+    data: '{url}'
   ovos.emkay_device.where.houses:
     does: 'device''s settings page: the houses found on the network'
   ovos.emkay_device.where.join.values:
@@ -98,3 +152,5 @@ listens:
     data: '{link}'
   ovos.emkay_device.where.forget:
     does: 'device''s settings page: forgets the house'
+  mycroft.mic.listen:
+    does: 'the face on the network, on a device with no screen: a tap on the face, let through to OpenVoiceOS'
