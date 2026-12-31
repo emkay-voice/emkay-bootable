@@ -110,7 +110,16 @@ jobs:
             gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "Emkay images $GITHUB_REF_NAME" \
               --notes "Write the image for your device with Raspberry Pi Imager (Use custom): a USB stick for the Mark II (the port at the back), an SD card or USB stick for a Raspberry Pi. See the README." ./*
           else
-            gh release delete dev -R "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
-            gh release create dev -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Development images" \
-              --notes "Built from ${GITHUB_SHA::7}. Not a release – for trying things out." ./*
+            # the new images go up first, as a draft; the old dev release is only taken away
+            # when they are all there, so a failed upload leaves the last dev image in place (#30)
+            R="$GITHUB_REPOSITORY"
+            gh release delete dev-next -R "$R" --yes 2>/dev/null || true      # a draft left by a failed run
+            if ! gh release create dev-next -R "$R" --draft --prerelease --target "$GITHUB_SHA" --title "Development images" \
+                --notes "Built from ${GITHUB_SHA::7}. Not a release – for trying things out." ./*; then
+              gh release delete dev-next -R "$R" --yes 2>/dev/null || true
+              echo "::error::The upload failed; the last dev image is still there"
+              exit 1
+            fi
+            gh release delete dev -R "$R" --yes --cleanup-tag 2>/dev/null || true
+            gh release edit dev-next -R "$R" --tag dev --target "$GITHUB_SHA" --draft=false --prerelease
           fi
