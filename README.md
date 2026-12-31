@@ -282,6 +282,22 @@ Either way what you said and the answer show as speech bubbles, and a ringing
 timer shows its name – a tap on the face stops it. A Mark II's buttons and
 ring follow Assist.
 
+**Music from Music Assistant.** Emkay Assist is also a speaker for
+[Music Assistant](https://www.music-assistant.io/), with
+[sendspin-cli](https://github.com/Sendspin/sendspin-cpp-cli), a small Sendspin
+player (a few MB of memory). Music Assistant finds it by itself and puts it on the
+player it already has for the device, *Emkay Assist emkay-NNNN*. Home Assistant pairs
+it for you: the Emkay device in Home Assistant hands Music Assistant the player's
+pairing token, so nothing is typed in. That needs Home Assistant 2026.11 or newer,
+Music Assistant 2.11 or newer with Home Assistant added to it, and the Emkay device
+added to Home Assistant with its encryption on (the default). The wake word is heard
+over the music, the music goes down while Emkay listens and speaks and comes back
+after (Linux Voice Assistant's Sendspin bridge), and the volume Music Assistant sets
+is the player's own, so Emkay's voice keeps its level. The player keeps its identity
+and pairing in `~/.local/state/sendspin-cli` across updates; remove that folder and
+Music Assistant sees a new player. In a terminal: `sendspin-cli status --control-socket
+/run/user/1000/sendspin/control.sock`.
+
 In a terminal: `emkay-house mode`, `emkay-house find`, `emkay-house pair
 LINK`, `emkay-house self | house | ha`, `emkay-house form speaker | display`,
 `emkay-house forget`.
@@ -443,6 +459,11 @@ Raspberry Pi OS Lite (64-bit), with:
   the AIY Voice Bonnet – `ovos-i2csound`), and Emkay speaks through it, or
   else a USB speaker or another card, with the screen's HDMI and the Pi's jack
   last (`soundcard-autoconfigure`).
+- **Emkay Assist** – Home Assistant's
+  [Linux Voice Assistant](https://github.com/OHF-Voice/linux-voice-assistant), and
+  [sendspin-cli](https://github.com/Sendspin/sendspin-cpp-cli) (Apache-2.0, its
+  release tarball, checksum in [`pins.env`](pins.env)) as a speaker for Music
+  Assistant.
 - **Emkay's face** – [ovos-gui-web](https://github.com/emkay-voice/ovos-gui-web),
   built from source, full screen in Chromium under
   [cage](https://github.com/cage-kiosk/cage).

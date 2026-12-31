@@ -1,0 +1,38 @@
+# sendspin-cli: Emkay Assist as a speaker for Music Assistant (Sendspin).
+# Music Assistant finds it by itself (mDNS) and puts it on the player it
+# already has for this machine, "Emkay Assist emkay-NNNN". Home Assistant pairs
+# it with Music Assistant: the Emkay device in Home Assistant (emkay-esphome)
+# hands over its pairing token, read from the control socket.
+#
+# Linux Voice Assistant lowers the music while it listens and speaks, and
+# follows its volume, through the same socket (lva.service,
+# --sendspin-control-dir). The volume Music Assistant sets is the player's
+# own, on its stream, so Emkay's voice keeps its level.
+#
+# emkay's user service, as LVA is: it plays through PipeWire. It comes and goes
+# with lva.service (which wants it; it is part of it), so whatever starts, stops
+# or restarts Emkay Assist does the same to it – and only when Emkay thinks with
+# Home Assistant (emkay-house is assist). Its identity and pairings
+# are in ~/.local/state/sendspin-cli (the data partition: an update keeps them,
+# so Music Assistant and Home Assistant keep the same player).
+[Unit]
+Description=Emkay Assist – Sendspin speaker for Music Assistant
+After=pipewire.service wireplumber.service pipewire-pulse.service
+Wants=pipewire.service wireplumber.service
+Before=lva.service
+PartOf=lva.service
+
+[Service]
+ExecCondition=/usr/local/bin/emkay-house is assist
+Type=simple
+# %t is emkay's runtime directory (/run/user/1000): the socket's folder,
+# which lva.service and emkay-esphome look in
+RuntimeDirectory=sendspin
+RuntimeDirectoryPreserve=yes
+ExecStart=/bin/sh -c 'exec /usr/local/bin/sendspin-cli \
+	--name "Emkay Assist $$(cat /var/lib/emkay/name 2>/dev/null || hostname)" \
+	--output pipewire \
+	--state-dir %h/.local/state/sendspin-cli \
+	--control-socket %t/sendspin/control.sock'
+Restart=always
+RestartSec=5
