@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Home Assistant was turned away by the encryption (emkay-house page, /ha-key, only from the
+     device itself – #25): where the key is. Shown by emkay-screen (emkay-ask-screen) after the
+     device has said it aloud; OK, or five minutes, brings back what the screen showed. The key
+     itself is not here: it is on the device's page, unlocked with the code the device says. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>Emkay</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  :root { --bg: #05070a; --card: #141b24; --ink: #fff; --muted: #8a96a8; --accent: #22a7f0; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 19px/1.35 system-ui, sans-serif; overflow: hidden;
+         display: flex; align-items: center; justify-content: center; user-select: none; }
+  main { width: 100%; max-width: 1100px; padding: 16px 32px; display: grid; grid-template-columns: 1fr 200px; gap: 32px; align-items: center; }
+  h1 { font-weight: 400; font-size: 32px; line-height: 1.15; margin: 0 0 8px; }
+  p { margin: 0 0 12px; color: var(--muted); }
+  .where { font-size: 24px; color: var(--ink); background: var(--card); border-radius: 18px; padding: 14px 22px; margin-bottom: 12px; }
+  .where b { display: block; }
+  .where b { color: var(--accent); font-weight: 500; }
+  button { font: inherit; font-size: 22px; padding: 12px 36px; border-radius: 20px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+  .qr { background: #fff; border-radius: 16px; padding: 12px; }
+  .qr img { width: 100%; display: block; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } .qr { max-width: 220px; } }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1 id="title"></h1>
+    <p id="lead"></p>
+    <div class="where"><div id="address"></div><b id="path"></b></div>
+    <p id="unlock"></p>
+    <button id="ok" type="button"></button>
+  </div>
+  <div class="qr"><img id="qr" alt=""></div>
+</main>
+<script>
+const T = {
+  en: { title: "Home Assistant is asking for my key", lead: "The key is on my page:", unlock: "Open it on your phone or computer. The page is unlocked with the code I say aloud.", ok: "OK" },
+  da: { title: "Home Assistant beder om min nøgle", lead: "Nøglen står på min side:", unlock: "Åbn den på telefonen eller computeren. Siden låses op med den kode, jeg siger højt.", ok: "OK" },
+  de: { title: "Home Assistant fragt nach meinem Schlüssel", lead: "Der Schlüssel steht auf meiner Seite:", unlock: "Öffne sie auf dem Handy oder Computer. Die Seite wird mit dem Code entsperrt, den ich laut sage.", ok: "OK" },
+  sv: { title: "Home Assistant ber om min nyckel", lead: "Nyckeln finns på min sida:", unlock: "Öppna den på telefonen eller datorn. Sidan låses upp med koden jag säger högt.", ok: "OK" },
+  nb: { title: "Home Assistant ber om nøkkelen min", lead: "Nøkkelen står på siden min:", unlock: "Åpne den på telefonen eller datamaskinen. Siden låses opp med koden jeg sier høyt.", ok: "OK" },
+  nl: { title: "Home Assistant vraagt om mijn sleutel", lead: "De sleutel staat op mijn pagina:", unlock: "Open die op je telefoon of computer. De pagina gaat open met de code die ik hardop zeg.", ok: "OK" },
+  fr: { title: "Home Assistant demande ma clé", lead: "La clé se trouve sur ma page :", unlock: "Ouvrez-la sur votre téléphone ou ordinateur. La page se déverrouille avec le code que je dis à voix haute.", ok: "OK" },
+  es: { title: "Home Assistant pide mi clave", lead: "La clave está en mi página:", unlock: "Ábrela en el móvil o el ordenador. La página se desbloquea con el código que digo en voz alta.", ok: "Vale" },
+  it: { title: "Home Assistant chiede la mia chiave", lead: "La chiave è sulla mia pagina:", unlock: "Aprila sul telefono o sul computer. La pagina si sblocca con il codice che dico ad alta voce.", ok: "OK" },
+  pt: { title: "O Home Assistant pede a minha chave", lead: "A chave está na minha página:", unlock: "Abra-a no telemóvel ou no computador. A página desbloqueia-se com o código que digo em voz alta.", ok: "OK" },
+  ca: { title: "Home Assistant demana la meva clau", lead: "La clau és a la meva pàgina:", unlock: "Obre-la al mòbil o a l'ordinador. La pàgina es desbloqueja amb el codi que dic en veu alta.", ok: "D'acord" },
+  gl: { title: "Home Assistant pide a miña chave", lead: "A chave está na miña páxina:", unlock: "Ábrea no móbil ou no ordenador. A páxina desbloquéase co código que digo en voz alta.", ok: "Vale" },
+  eu: { title: "Home Assistantek nire gakoa eskatzen du", lead: "Gakoa nire orrian dago:", unlock: "Ireki telefonoan edo ordenagailuan. Orria ozen esaten dudan kodearekin desblokeatzen da.", ok: "Ados" },
+};
+const $ = id => document.getElementById(id);
+let gone = false;
+function back() {
+  if (gone) return;
+  gone = true;
+  fetch("/think/api/ha-key/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+}
+$("ok").onclick = back;
+setTimeout(back, 5 * 60 * 1000);
+fetch("/think/api/ha-key").then(r => r.json()).then(d => {
+  const short = String(d.lang || "en").toLowerCase().split("-")[0];
+  const L = T[short] || T.en;
+  document.documentElement.lang = d.lang || "en";
+  for (const k of ["title", "lead", "unlock", "ok"]) $(k).textContent = L[k];
+  $("address").textContent = d.address.replace(/\/$/, "");
+  $("path").textContent = d.page + " → " + d.part;
+  $("qr").src = "/qr.svg?text=" + encodeURIComponent(d.address);
+});
+</script>
+</body>
+</html>

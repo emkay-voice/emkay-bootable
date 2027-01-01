@@ -1,0 +1,6 @@
+[Unit]
+Description=Emkay – show something on the screen for a while (asked by the device)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/emkay-ask-screen

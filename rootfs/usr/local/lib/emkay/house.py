@@ -13,6 +13,9 @@ an Emkay Home thinks.
     emkay-house mode                where it thinks now (self, house, ha, setup)
     emkay-house forget              forget the house and think here
     emkay-house run                 the bridge (emkay-house.service)
+    emkay-house ha-refused WHY      Home Assistant was turned away by the encryption ("no key",
+                                    "another key"): say, show and tell Home Assistant where the
+                                    key is – once a day at most (emkay-esphome, #25)
     emkay-house page [PORT]         the device's page, on port 80:
                                     http://emkay-NNNN.local
                                     (emkay-house-page.service)
@@ -56,6 +59,7 @@ from pathlib import Path
 CONF = Path.home() / ".config/emkay"
 HA_KEY = CONF / "ha-key"           # the Emkay device in Home Assistant: its ESPHome key (emkay-esphome makes the first)
 HA_ENCRYPTION = CONF / "ha-encryption"   # "on" (also when missing) or "off" – emkay-ha-key.path follows it
+HA_TOLD = CONF / "ha-key-told.json"   # when the device last said where its key is, and for which key
 HOUSE = CONF / "house.json"       # the pairing link: host, port, path, key, password, siteId, lang …
 CA = CONF / "house-ca.crt"        # the house's own root certificate (Caddy's tls internal)
 MODE = CONF / "mode"              # "house" or "self"
@@ -98,6 +102,82 @@ SAY = {
         "eu": "Kaixo! Horrela entzuten naiz.",
     },
 }
+
+
+#: Home Assistant was turned away by the encryption (#25): where the key is – {0} the address,
+#: {1} and {2} the device's page and its part (the page's own words, emkay-device's locale)
+SAY.update({
+    "ha_key": {
+        "en": "Home Assistant is asking for my key. It is on my page, {0}, under {1}, {2}.",
+        "da": "Home Assistant beder om min nøgle. Den står på min side, {0}, under {1}, {2}.",
+        "de": "Home Assistant fragt nach meinem Schlüssel. Er steht auf meiner Seite, {0}, unter {1}, {2}.",
+        "sv": "Home Assistant ber om min nyckel. Den finns på min sida, {0}, under {1}, {2}.",
+        "nb": "Home Assistant ber om nøkkelen min. Den står på siden min, {0}, under {1}, {2}.",
+        "nl": "Home Assistant vraagt om mijn sleutel. Die staat op mijn pagina, {0}, onder {1}, {2}.",
+        "fr": "Home Assistant demande ma clé. Elle se trouve sur ma page, {0}, sous {1}, {2}.",
+        "es": "Home Assistant pide mi clave. Está en mi página, {0}, en {1}, {2}.",
+        "it": "Home Assistant chiede la mia chiave. È sulla mia pagina, {0}, sotto {1}, {2}.",
+        "pt": "O Home Assistant pede a minha chave. Está na minha página, {0}, em {1}, {2}.",
+        "ca": "Home Assistant demana la meva clau. És a la meva pàgina, {0}, a {1}, {2}.",
+        "gl": "Home Assistant pide a miña chave. Está na miña páxina, {0}, en {1}, {2}.",
+        "eu": "Home Assistantek nire gakoa eskatzen du. Nire orrian dago, {0}, {1}, {2} atalean.",
+    },
+    # the address aloud: emkay 7942 dot local
+    "dot": {"en": "dot", "da": "punktum", "de": "Punkt", "sv": "punkt", "nb": "punktum", "nl": "punt",
+            "fr": "point", "es": "punto", "it": "punto", "pt": "ponto", "ca": "punt", "gl": "punto",
+            "eu": "puntu"},
+    # in Home Assistant (a notification, Markdown): {0} the device, {1} its page, {2} and {3} where on it
+    "ha_key_title": {
+        "en": "Emkay {0} needs its key", "da": "Emkay {0} mangler sin nøgle",
+        "de": "Emkay {0} braucht seinen Schlüssel", "sv": "Emkay {0} behöver sin nyckel",
+        "nb": "Emkay {0} trenger nøkkelen sin", "nl": "Emkay {0} heeft zijn sleutel nodig",
+        "fr": "Emkay {0} a besoin de sa clé", "es": "Emkay {0} necesita su clave",
+        "it": "Emkay {0} ha bisogno della sua chiave", "pt": "O Emkay {0} precisa da sua chave",
+        "ca": "Emkay {0} necessita la seva clau", "gl": "Emkay {0} precisa a súa chave",
+        "eu": "Emkay {0}(e)k bere gakoa behar du",
+    },
+    "ha_key_note": {
+        "en": "The Emkay device {0} is encrypted, and Home Assistant needs its key to reach it. "
+              "The key is on the device's page, [{1}]({1}), under **{2} → {3}**. "
+              "The page is unlocked with the code the device says aloud.",
+        "da": "Emkay-enheden {0} er krypteret, og Home Assistant skal bruge dens nøgle for at nå den. "
+              "Nøglen står på enhedens side, [{1}]({1}), under **{2} → {3}**. "
+              "Siden låses op med den kode, enheden siger højt.",
+        "de": "Das Emkay-Gerät {0} ist verschlüsselt, und Home Assistant braucht seinen Schlüssel. "
+              "Der Schlüssel steht auf der Seite des Geräts, [{1}]({1}), unter **{2} → {3}**. "
+              "Die Seite wird mit dem Code entsperrt, den das Gerät laut sagt.",
+        "sv": "Emkay-enheten {0} är krypterad, och Home Assistant behöver dess nyckel för att nå den. "
+              "Nyckeln finns på enhetens sida, [{1}]({1}), under **{2} → {3}**. "
+              "Sidan låses upp med koden som enheten säger högt.",
+        "nb": "Emkay-enheten {0} er kryptert, og Home Assistant trenger nøkkelen for å nå den. "
+              "Nøkkelen står på enhetens side, [{1}]({1}), under **{2} → {3}**. "
+              "Siden låses opp med koden enheten sier høyt.",
+        "nl": "Het Emkay-apparaat {0} is versleuteld, en Home Assistant heeft de sleutel nodig. "
+              "De sleutel staat op de pagina van het apparaat, [{1}]({1}), onder **{2} → {3}**. "
+              "De pagina gaat open met de code die het apparaat hardop zegt.",
+        "fr": "L'appareil Emkay {0} est chiffré, et Home Assistant a besoin de sa clé. "
+              "La clé se trouve sur la page de l'appareil, [{1}]({1}), sous **{2} → {3}**. "
+              "La page se déverrouille avec le code que l'appareil dit à voix haute.",
+        "es": "El dispositivo Emkay {0} está cifrado, y Home Assistant necesita su clave. "
+              "La clave está en la página del dispositivo, [{1}]({1}), en **{2} → {3}**. "
+              "La página se desbloquea con el código que el dispositivo dice en voz alta.",
+        "it": "Il dispositivo Emkay {0} è cifrato, e Home Assistant ha bisogno della sua chiave. "
+              "La chiave è sulla pagina del dispositivo, [{1}]({1}), sotto **{2} → {3}**. "
+              "La pagina si sblocca con il codice che il dispositivo dice ad alta voce.",
+        "pt": "O dispositivo Emkay {0} está cifrado, e o Home Assistant precisa da sua chave. "
+              "A chave está na página do dispositivo, [{1}]({1}), em **{2} → {3}**. "
+              "A página desbloqueia-se com o código que o dispositivo diz em voz alta.",
+        "ca": "El dispositiu Emkay {0} està xifrat, i Home Assistant necessita la seva clau. "
+              "La clau és a la pàgina del dispositiu, [{1}]({1}), a **{2} → {3}**. "
+              "La pàgina es desbloqueja amb el codi que el dispositiu diu en veu alta.",
+        "gl": "O dispositivo Emkay {0} está cifrado, e Home Assistant precisa a súa chave. "
+              "A chave está na páxina do dispositivo, [{1}]({1}), en **{2} → {3}**. "
+              "A páxina desbloquéase co código que o dispositivo di en voz alta.",
+        "eu": "Emkay {0} gailua zifratuta dago, eta Home Assistantek bere gakoa behar du. "
+              "Gakoa gailuaren orrian dago, [{1}]({1}), **{2} → {3}** atalean. "
+              "Orria gailuak ozen esaten duen kodearekin desblokeatzen da.",
+    },
+})
 
 
 def say(what, lang, *args):
@@ -1295,7 +1375,7 @@ class Unlocks:
             self.sids.pop(sid, None)
             self._save()
 #: this page's own paths; the rest is the control panel's, when it is open
-OWN = ("/", "/index.html", "/shell.js", "/icon.svg", "/favicon.ico", "/screen")
+OWN = ("/", "/index.html", "/shell.js", "/icon.svg", "/favicon.ico", "/screen", "/ha-key")
 OWN_PREFIX = ("/panel/", "/gui-web/", "/qr.svg", "/think/")
 #: with Home Assistant, Emkay Assist's: its login coming back from Home Assistant …
 ASSIST_PUBLIC = ("/auth/callback",)
@@ -1353,6 +1433,96 @@ def ha_encryption(on, new=False):
             f.write(base64.b64encode(secrets.token_bytes(32)).decode() + "\n")
         made.replace(HA_KEY)
     HA_ENCRYPTION.write_text("on\n" if on else "off\n")
+
+
+#: the device's page in a language: its own words for the device's part and for Home Assistant's
+DEVICE_LOCALE = Path("/usr/share/emkay/pages/emkay-device/locale")
+HA_TELL_SECONDS = 24 * 3600       # Home Assistant tries again every few seconds; it is said once a day
+
+
+def ha_key_where(lang):
+    """Where the key is on the device's page, in its own words: ("Enheden", "I Home Assistant")."""
+    lang = (lang or "en-us").lower()
+    found = sorted(DEVICE_LOCALE.glob(f"{lang}/*.json")) or \
+        sorted(DEVICE_LOCALE.glob(f"{lang.split('-')[0]}-*/*.json")) or sorted(DEVICE_LOCALE.glob("en-us/*.json"))
+    try:
+        words = json.loads(found[0].read_text(encoding="utf-8"))
+    except (IndexError, OSError, ValueError):
+        words = {}
+    return words.get("device.title", "Device"), words.get("device.ha.title", "In Home Assistant")
+
+
+def ha_key_address():
+    return f"http://{socket.gethostname()}.local/"
+
+
+def _key_mark():
+    """Which key was told about – a hash, never the key itself."""
+    import hashlib
+    try:
+        key = HA_KEY.read_text().strip()
+    except OSError:
+        key = ""
+    return hashlib.sha256(key.encode()).hexdigest()[:16]
+
+
+def ha_refused(why, now=None):
+    """Home Assistant was turned away ("no key" or "another key"): the device says where its
+    key is, shows it on the screen, and – where it is logged in to Home Assistant (#23) – leaves
+    a notification there. Once a day at most for the same key; a new key is told at once."""
+    if not ha_encrypted():
+        return False
+    now = time.time() if now is None else now
+    mark = _key_mark()
+    try:
+        told = json.loads(HA_TOLD.read_text())
+    except (OSError, ValueError):
+        told = {}
+    if told.get("key") == mark and now - float(told.get("at") or 0) < HA_TELL_SECONDS:
+        return False
+    CONF.mkdir(parents=True, exist_ok=True)
+    HA_TOLD.write_text(json.dumps({"at": now, "key": mark, "why": why}) + "\n")
+    print(f"Home Assistant was turned away ({why}): telling where the key is", flush=True)
+    lang = device_lang()
+    page, part = ha_key_where(lang)
+    name = socket.gethostname()
+    try:
+        _ask_root_screen("ha-key")
+    except OSError as e:
+        print(f"could not show it on the screen: {e}", file=sys.stderr, flush=True)
+    try:
+        ha_key_notify(lang, name, page, part)
+    except Exception as e:  # noqa: BLE001 - the voice and the screen still tell it
+        print(f"no notification in Home Assistant: {e!r}", file=sys.stderr, flush=True)
+    spoken = f"{name.replace('-', ' ')} {say('dot', lang)} local"
+    speak(say("ha_key", lang, spoken, page, part), lang)
+    return True
+
+
+def _ask_root_screen(what):
+    """The screen shows the key's card ("ha-key") or goes back ("back") – emkay-ask-screen.path."""
+    f = Path("/run/emkay-ask/screen")
+    f.write_text(what + "\n")
+
+
+def ha_key_notify(lang, name, page, part):
+    """A notification in Home Assistant, with the house's buttons' token (ha-home.json), where the
+    device has one: Home Assistant's own message only says it wants a key."""
+    try:
+        home = json.loads(HA_HOME.read_text())
+    except (OSError, ValueError):
+        return False
+    if not (home.get("url") and home.get("token")):
+        return False
+    body = {"notification_id": f"emkay_{re.sub(r'[^a-z0-9]', '_', name.lower())}_key",
+            "title": say("ha_key_title", lang, name),
+            "message": say("ha_key_note", lang, name, ha_key_address(), page, part)}
+    req = urllib.request.Request(home["url"].rstrip("/") + "/api/services/persistent_notification/create",
+                                 data=json.dumps(body).encode(), method="POST",
+                                 headers={"Authorization": f"Bearer {home['token']}",
+                                          "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=10):
+        return True
 
 
 def bare_host(host):
@@ -2168,6 +2338,14 @@ def run_page(port=80):
                 return self._send(404, {"error": "not here"})
             if self.path.split("?")[0] == "/screen" and self._here():
                 return self._send(200, (PAGE.parent / "screen.html").read_bytes(), "text/html; charset=utf-8")
+            # Home Assistant was turned away (#25): where the key is, on the device's own screen
+            if path == "/ha-key" and self._here():
+                return self._send(200, (PAGE.parent / "ha-key.html").read_bytes(), "text/html; charset=utf-8")
+            if path == "/think/api/ha-key" and self._here():
+                lang = device_lang()
+                page, part = ha_key_where(lang)
+                return self._send(200, {"lang": lang, "name": socket.gethostname(), "address": ha_key_address(),
+                                        "page": page, "part": part})
             if path in ("/icon.svg", "/favicon.ico"):       # Emkay's icon, as the tab's icon and at the top
                 return self._send(200, Path("/usr/share/emkay/logo.svg").read_bytes(), "image/svg+xml")
             if self.path.startswith("/qr.svg?"):
@@ -2195,6 +2373,9 @@ def run_page(port=80):
                 if self.path == "/think/api/check":
                     c = check(body.get("link"))
                     return self._send(200, {"host": c["host"], "fingerprint": c["fingerprint"]})
+                if self.path == "/think/api/ha-key/done" and self._here():
+                    _ask_root_screen("back")
+                    return self._send(200, {"ok": True})
                 if self.path == "/think/api/code":
                     codes.new()
                     return self._send(200, {"ok": True, "seconds": CODE_SECONDS})
@@ -2286,6 +2467,9 @@ def main(argv):
         return 0
     if cmd == "run":
         return run_bridge()
+    if cmd == "ha-refused":
+        ha_refused(argv[2] if len(argv) > 2 else "no key")
+        return 0
     if cmd == "page":
         run_page(int(argv[2]) if len(argv) > 2 else 80)
         return 0

@@ -12,6 +12,10 @@ says, the volume, the microphone.
     Screen                a light: on/off and brightness, the display's backlight
     Screen shows          with Home Assistant as Emkay's brain: Emkay's face or the dashboard
 
+When Home Assistant is turned away by the encryption – it had the device before the key, or
+has an old key – the device says where the key is, shows it on the screen and leaves a note in
+Home Assistant (emkay-house ha-refused, #25): Home Assistant itself only asks for a key.
+
 Root's steps are asked for as the device's page asks for them: a file in
 /run/emkay-update-ask (check, apply) or /run/emkay-ask (services, reboot,
 poweroff) – the device runs as emkay. Choosing where Emkay thinks runs
@@ -188,7 +192,20 @@ def screen_set(on, brightness):
     Path(f"{bl}/brightness").write_text(str(max(1, round(top * max(0.05, min(1.0, level)))) if on else 0))
 
 
+#: Home Assistant tries again every few seconds; emkay-house decides when it is said again
+REFUSED_SECONDS = 600
+_refused_at = [0.0]
+
+
+def refused(why):
+    if time.time() - _refused_at[0] < REFUSED_SECONDS:
+        return
+    _refused_at[0] = time.time()
+    subprocess.Popen(["/usr/local/bin/emkay-house", "ha-refused", why], start_new_session=True)
+
+
 def entities(device, config):
+    device.on_refused = refused
     w = WORDS.get(lang(), WORDS["en"])
     mode = house("mode").stdout.strip() or "self"
     places = [m for m in ("self", "house", "ha")
