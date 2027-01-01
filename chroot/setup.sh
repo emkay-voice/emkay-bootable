@@ -16,6 +16,7 @@
 #   xvf3510.bin           the XVF3510 firmware
 #   hey_emkay_v0.1.onnx   Emkay's wake word
 #   hey_emkay_v0.1.tflite .json   the same for LVA's openWakeWord (Emkay Assist)
+#   sendspin-cli/         the Sendspin player for Emkay Assist (its release tarball)
 #   screen/               ovos-gui-web, built
 #   pins.env              what all of it was taken from
 #
@@ -49,6 +50,10 @@ apt-get install -y -q --no-install-recommends \
 # it and to Home Assistant over WebSockets, and find Home Assistant (mDNS)
 apt-get install -y -q --no-install-recommends libmpv2 libmpv-dev \
 	python3-websockets python3-evdev python3-zeroconf
+# ... and its Sendspin player (sendspin-cli) finds Music Assistant and is found
+# by it through Avahi's DNS-SD library; the rest it needs is above (ALSA,
+# PortAudio, PipeWire, PulseAudio's client)
+apt-get install -y -q --no-install-recommends libavahi-compat-libdnssd1 libpulse0
 if [ "$KIND" = mark2 ]; then
 	apt-get install -y -q --no-install-recommends dkms device-tree-compiler linux-headers-rpi-v8
 fi
@@ -259,6 +264,16 @@ python3 script/setup
 LVAEOF
 echo "LVA: $(grep -c . $HOME_DIR/.config/emkay-assist/lva-packages.txt) packages"
 
+step "sendspin-cli: Emkay Assist as a speaker for Music Assistant"
+# the program and its papers only: its own system and user units are not used,
+# emkay's sendspin.service runs it (only with Emkay Assist, beside lva.service)
+install -m 755 $B/sendspin-cli/usr/local/bin/sendspin-cli /usr/local/bin/sendspin-cli
+install -d /usr/local/share/doc/sendspin-cli
+install -m 644 -t /usr/local/share/doc/sendspin-cli $B/sendspin-cli/usr/local/share/doc/sendspin-cli/* $B/sendspin-cli/BUILD-INFO.txt
+# every library it needs is there
+if ldd /usr/local/bin/sendspin-cli | grep 'not found'; then exit 1; fi
+/usr/local/bin/sendspin-cli --version
+
 step "OpenVoiceOS with Emkay's skills"
 cp $B/main.txt $B/nodeps.txt /tmp/
 cp -a $B/gui-tui /tmp/gui-tui
@@ -288,12 +303,12 @@ echo "$(grep -c . $HOME_DIR/.venvs/ovos-packages.txt) packages installed"
 mkdir -p /usr/share/emkay && cp $HOME_DIR/.venvs/ovos-packages.txt /usr/share/emkay/freeze.txt
 
 step "The Emkay device in Home Assistant (ESPHome)"
-# ovos-PHAL-plugin-esphome in a venv of its own: its ESPHome and crypto packages
+# ovos-PHAL-plugin-esphome (0.1.0a12: the Sendspin pairing token) in a venv of its own: its ESPHome and crypto packages
 # stay out of OpenVoiceOS' and Linux Voice Assistant's (emkay-esphome)
 runuser -u $USER_NAME -- bash -euo pipefail <<ESPEOF
 cd $HOME_DIR
 python3 -m venv .venvs/esphome
-.venvs/esphome/bin/pip install -q --progress-bar off "ovos-PHAL-plugin-esphome==0.1.0a11"
+.venvs/esphome/bin/pip install -q --progress-bar off "ovos-PHAL-plugin-esphome==0.1.0a12"
 .venvs/esphome/bin/python -c "import ovos_phal_plugin_esphome, aioesphomeapi, ovos_bus_client"
 ESPEOF
 

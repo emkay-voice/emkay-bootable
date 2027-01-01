@@ -8,10 +8,14 @@
 # when Emkay thinks with Home Assistant (emkay-house is assist) – then no
 # OpenVoiceOS runs. In Home Assistant it is "Emkay Assist emkay-NNNN" (only the
 # name shown: HA knows it as lva-<mac>), next to the device itself, "Emkay emkay-NNNN".
+#
+# Its Sendspin bridge drives the speaker for Music Assistant (sendspin.service)
+# through its control socket: the music goes down while it listens and speaks
+# (ducking its stream in PipeWire), and comes back after.
 [Unit]
 Description=Emkay Assist – Linux Voice Assistant for Home Assistant
-After=pipewire.service wireplumber.service pipewire-pulse.service
-Wants=pipewire-pulse.service wireplumber.service
+After=pipewire.service wireplumber.service pipewire-pulse.service sendspin.service
+Wants=pipewire-pulse.service wireplumber.service sendspin.service
 
 [Service]
 ExecCondition=/usr/local/bin/emkay-house is assist
@@ -22,7 +26,8 @@ ExecStart=/bin/sh -c 'exec %h/lva/.venv/bin/python -m linux_voice_assistant \
 	--preferences-file %h/.config/emkay-assist/lva-preferences.json \
 	--wake-model hey_emkay \
 	--peripheral-host 127.0.0.1 \
-	--enable-sendspin-bridge 0 \
+	--enable-sendspin-bridge 1 \
+	--sendspin-control-dir %t/sendspin \
 	--audio-input-channels 1'
 Restart=always
 RestartSec=5
