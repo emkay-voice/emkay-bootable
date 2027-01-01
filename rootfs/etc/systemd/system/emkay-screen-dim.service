@@ -1,0 +1,16 @@
+# When Emkay's face sleeps (closed eyes, Zzz – its night schedule, or the
+# bus's sleep message), the screen dims with it; a wake word or a touch
+# brings it back (screen_dim.py). As root: the backlight is root's to write.
+[Unit]
+Description=Emkay - dim the screen when Emkay's face sleeps
+After=network.target
+ConditionVirtualization=!container
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/emkay/screen_dim.py
+Restart=always
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

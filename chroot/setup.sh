@@ -16,7 +16,6 @@
 #   xvf3510.bin           the XVF3510 firmware
 #   hey_emkay_v0.1.onnx   Emkay's wake word
 #   hey_emkay_v0.1.tflite .json   the same for LVA's openWakeWord (Emkay Assist)
-#   sendspin-cli/         the Sendspin player for Emkay Assist (its release tarball)
 #   screen/               ovos-gui-web, built
 #   pins.env              what all of it was taken from
 #
@@ -50,10 +49,6 @@ apt-get install -y -q --no-install-recommends \
 # it and to Home Assistant over WebSockets, and find Home Assistant (mDNS)
 apt-get install -y -q --no-install-recommends libmpv2 libmpv-dev \
 	python3-websockets python3-evdev python3-zeroconf
-# ... and its Sendspin player (sendspin-cli) finds Music Assistant and is found
-# by it through Avahi's DNS-SD library; the rest it needs is above (ALSA,
-# PortAudio, PipeWire, PulseAudio's client)
-apt-get install -y -q --no-install-recommends libavahi-compat-libdnssd1 libpulse0
 if [ "$KIND" = mark2 ]; then
 	apt-get install -y -q --no-install-recommends dkms device-tree-compiler linux-headers-rpi-v8
 fi
@@ -100,11 +95,9 @@ UNITS=$HOME_DIR/.config/systemd/user
 install -d -o $USER_NAME -g $USER_NAME $HOME_DIR/.config $UNITS $UNITS/default.target.wants $UNITS/ovos.service.wants
 install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/*.service /usr/share/emkay/user-units/*.path $UNITS/
 # every ovos-* stands aside when Emkay thinks with Home Assistant, and Linux
-# Voice Assistant runs then (emkay-house is assist)
+# Voice Assistant runs then (emkay-house is ha)
 install -d -o $USER_NAME -g $USER_NAME $UNITS/ovos-.service.d
 install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/ovos-.service.d/*.conf $UNITS/ovos-.service.d/
-install -d -o $USER_NAME -g $USER_NAME $UNITS/ovos-messagebus.service.d
-install -o $USER_NAME -g $USER_NAME -m 644 /usr/share/emkay/user-units/ovos-messagebus.service.d/*.conf $UNITS/ovos-messagebus.service.d/
 ln -sf ../lva.service $UNITS/default.target.wants/lva.service
 ln -sf ../ovos.service $UNITS/default.target.wants/ovos.service
 # the voice follows the language (voice.py), at the start and when it changes
@@ -240,12 +233,17 @@ A=/usr/share/emkay/assist
 rm -rf $A/face $A/extension/face
 cp -a $B/screen/lib $A/face
 cp -a $B/screen/lib $A/extension/face
+# BMO's face: the bemo pack, beside the lib everywhere the lib is served
+# (the screen app's /lib/, the assist panel's /face/, the extension's copy)
+cp -a /usr/local/lib/emkay/bemo-pack /usr/share/emkay/screen/lib/bemo
+cp -a /usr/local/lib/emkay/bemo-pack $A/face/bemo
+cp -a /usr/local/lib/emkay/bemo-pack $A/extension/face/bemo
 chmod -R a+rX /usr/share/emkay
 
 step "Linux Voice Assistant, for Emkay with Home Assistant"
 # in emkay's home, as LVA's own setup makes it: its sounds and wake words
 # beside it, the wake words Home Assistant sends kept there too. It runs only
-# when Emkay thinks with Home Assistant (lva.service, emkay-house is assist).
+# when Emkay thinks with Home Assistant (lva.service, emkay-house is ha).
 LVA=$HOME_DIR/lva
 rm -rf $LVA
 cp -a $B/lva $LVA
@@ -264,21 +262,10 @@ python3 script/setup
 LVAEOF
 echo "LVA: $(grep -c . $HOME_DIR/.config/emkay-assist/lva-packages.txt) packages"
 
-step "sendspin-cli: Emkay Assist as a speaker for Music Assistant"
-# the program and its papers only: its own system and user units are not used,
-# emkay's sendspin.service runs it (only with Emkay Assist, beside lva.service)
-install -m 755 $B/sendspin-cli/usr/local/bin/sendspin-cli /usr/local/bin/sendspin-cli
-install -d /usr/local/share/doc/sendspin-cli
-install -m 644 -t /usr/local/share/doc/sendspin-cli $B/sendspin-cli/usr/local/share/doc/sendspin-cli/* $B/sendspin-cli/BUILD-INFO.txt
-# every library it needs is there
-if ldd /usr/local/bin/sendspin-cli | grep 'not found'; then exit 1; fi
-/usr/local/bin/sendspin-cli --version
-
 step "OpenVoiceOS with Emkay's skills"
 cp $B/main.txt $B/nodeps.txt /tmp/
 cp -a $B/gui-tui /tmp/gui-tui
-cp -a $B/emkay-house-pipeline /tmp/emkay-house-pipeline
-chown -R $USER_NAME: /tmp/main.txt /tmp/nodeps.txt /tmp/gui-tui /tmp/emkay-house-pipeline
+chown -R $USER_NAME: /tmp/main.txt /tmp/nodeps.txt /tmp/gui-tui
 mkdir -p $HOME_DIR/.config/mycroft $HOME_DIR/.venvs $HOME_DIR/Music
 chown -R $USER_NAME: $HOME_DIR
 runuser -u $USER_NAME -- bash -euo pipefail <<EOF
@@ -292,8 +279,6 @@ $VENV/bin/pip install --pre --progress-bar off -r /tmp/main.txt
 $VENV/bin/pip install --pre --progress-bar off --no-deps -r /tmp/nodeps.txt
 # Emkay's face in a terminal (emkay-face): only websockets, which is there
 $VENV/bin/pip install --progress-bar off --no-deps /tmp/gui-tui
-# the house as the last stage of a hybrid's pipeline (docs/hybrid.md)
-$VENV/bin/pip install --progress-bar off --no-deps /tmp/emkay-house-pipeline
 $VENV/bin/python -c "import websockets, ovos_gui_tui.legacy"
 $VENV/bin/pip freeze > $HOME_DIR/.venvs/ovos-packages.txt
 EOF
@@ -301,16 +286,6 @@ echo "$(grep -c . $HOME_DIR/.venvs/ovos-packages.txt) packages installed"
 # what the image has: an update installs again only what was added since
 # (skills from the store), see emkay-update
 mkdir -p /usr/share/emkay && cp $HOME_DIR/.venvs/ovos-packages.txt /usr/share/emkay/freeze.txt
-
-step "The Emkay device in Home Assistant (ESPHome)"
-# ovos-PHAL-plugin-esphome (0.1.0a12: the Sendspin pairing token) in a venv of its own: its ESPHome and crypto packages
-# stay out of OpenVoiceOS' and Linux Voice Assistant's (emkay-esphome)
-runuser -u $USER_NAME -- bash -euo pipefail <<ESPEOF
-cd $HOME_DIR
-python3 -m venv .venvs/esphome
-.venvs/esphome/bin/pip install -q --progress-bar off "ovos-PHAL-plugin-esphome==0.1.0a12"
-.venvs/esphome/bin/python -c "import ovos_phal_plugin_esphome, aioesphomeapi, ovos_bus_client"
-ESPEOF
 
 step "Models, so Emkay hears and speaks from the first start"
 # each is tried; one that cannot be fetched now is fetched by Emkay later
@@ -364,30 +339,16 @@ EOF
 
 step "Services"
 if [ "$KIND" = mark2 ]; then systemctl enable emkay-board.service emkay-assist-board.service; fi
-# a sound HAT found on the Pi's I2C (started by udev), and which card Emkay
-# speaks through (raspOVOS' ovos-i2csound and soundcard-autoconfigure); the
-# Mark II knows its own (emkay-board, the SJ201 profile)
-if [ "$KIND" = mark2 ]; then
-	rm -f /usr/libexec/ovos-i2csound /usr/libexec/soundcard-autoconfigure /usr/lib/udev/rules.d/99-i2c.rules \
-		/etc/systemd/system/i2csound.service /etc/systemd/system/autoconfigure_soundcard.service
-else
-	[ "$KIND" = pi ] || rm -f /usr/libexec/ovos-i2csound /usr/lib/udev/rules.d/99-i2c.rules /etc/systemd/system/i2csound.service
-	systemctl enable autoconfigure_soundcard.service
-fi
 # OVOS itself is emkay's user services (above); these are the system's: the
 # admin PHAL, and Emkay's own parts
 systemctl enable ovos-phal-admin.service \
-	emkay-panel.service emkay-screen-files.service emkay-screen.service \
+	emkay-panel.service emkay-screen-files.service emkay-screen.service emkay-screen-dim.service \
 	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service emkay-ssh.service emkay-memory.service \
 	emkay-house-page.service emkay-face-web.service \
-	emkay-assist-panel.service emkay-assist-ha.service emkay-assist-ssh.path emkay-mode.path \
-	emkay-ask-reboot.path emkay-ask-poweroff.path emkay-ask-services.path emkay-esphome.service emkay-ha-key.path emkay-face-chosen.path \
-	emkay-panel-full.service emkay-panel-full.path \
-	emkay-timezone.service emkay-timezone.path emkay-house-ca.service emkay-house-ca.path \
+	emkay-assist-panel.service emkay-assist-ssh.path emkay-mode.path \
 	emkay-extras.service
 # the data partition and the A/B updates (emkay-data, emkay-update)
-systemctl enable emkay-data.service emkay-update-confirm.service \
-	emkay-update-check.timer emkay-update-check.path emkay-update-apply.path emkay-update-resume.service
+systemctl enable emkay-data.service emkay-update-confirm.service
 
 step "A quiet start"
 # Emkay's start screen (emkay-splash) instead of Linux's text: the kernel's
