@@ -27,7 +27,12 @@ CONF=$(mktemp)
 KEY=
 [ "$(cat "$HOME/.config/emkay/ha-encryption" 2>/dev/null || echo on)" = off ] ||
 	KEY=", \"encryption_key_file\": \"$HOME/.config/emkay/ha-key\""
-printf '{"data_path": "%s", "mac": "%s"%s}\n' "$DATA" "$MAC" "$KEY" >"$CONF"
+# Emkay Assist's speaker for Music Assistant (sendspin.service): Home Assistant
+# reads its pairing token here and Music Assistant pairs it (only encrypted)
+SENDSPIN=
+/usr/local/bin/emkay-house is assist &&
+	SENDSPIN=", \"sendspin_control_socket\": \"/run/user/$(id -u)/sendspin/control.sock\""
+printf '{"data_path": "%s", "mac": "%s"%s%s}\n' "$DATA" "$MAC" "$KEY" "$SENDSPIN" >"$CONF"
 exec /home/emkay/.venvs/esphome/bin/python -m ovos_phal_plugin_esphome \
 	--name "$NAME-emkay" --friendly-name "Emkay $NAME" \
 	--manufacturer Emkay --model "$MODEL" --project Emkay.Emkay --version "${EMKAY_BUILD:-}" \

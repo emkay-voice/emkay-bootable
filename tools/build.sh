@@ -84,6 +84,10 @@ echo "$HEY_EMKAY_JSON_SHA256  $B/hey_emkay_v0.1.json" | sha256sum -c -
 # Linux Voice Assistant, for Emkay with Home Assistant (Emkay Assist)
 fetch "$LVA_REPO" "$LVA_REF" "$B/lva"
 rm -rf "$B/lva/.git"
+# ... and its Sendspin player, for Music Assistant
+curl -fsSL -o "$WORK/sendspin-cli.tgz" "$SENDSPIN_CLI_URL"
+echo "$SENDSPIN_CLI_SHA256  $WORK/sendspin-cli.tgz" | sha256sum -c -
+mkdir -p "$B/sendspin-cli" && tar xzf "$WORK/sendspin-cli.tgz" -C "$B/sendspin-cli" --strip-components=1
 fetch "$GUI_TUI_REPO" "$GUI_TUI_REF" "$B/gui-tui"
 rm -rf "$B/gui-tui/.git"
 cp -a --no-preserve=ownership "$HERE/pkgs/emkay-house-pipeline" "$B/emkay-house-pipeline"
