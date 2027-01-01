@@ -1,0 +1,10 @@
+# The device asks the screen to show something for a while (house.py, as emkay): a file in
+# /run/emkay-ask – "ha-key" (where Home Assistant's key is, #25) or "back".
+[Unit]
+Description=Emkay – the device asks: the screen
+
+[Path]
+PathExists=/run/emkay-ask/screen
+
+[Install]
+WantedBy=multi-user.target

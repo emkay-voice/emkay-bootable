@@ -308,7 +308,7 @@ step "The Emkay device in Home Assistant (ESPHome)"
 runuser -u $USER_NAME -- bash -euo pipefail <<ESPEOF
 cd $HOME_DIR
 python3 -m venv .venvs/esphome
-.venvs/esphome/bin/pip install -q --progress-bar off "ovos-PHAL-plugin-esphome==0.1.0a12"
+.venvs/esphome/bin/pip install -q --progress-bar off "ovos-PHAL-plugin-esphome==0.1.0a13"
 .venvs/esphome/bin/python -c "import ovos_phal_plugin_esphome, aioesphomeapi, ovos_bus_client"
 ESPEOF
 
@@ -381,7 +381,7 @@ systemctl enable ovos-phal-admin.service \
 	emkay-wifi.service emkay-name.service emkay-splash.service emkay-setup.service emkay-ssh.service emkay-memory.service \
 	emkay-house-page.service emkay-face-web.service \
 	emkay-assist-panel.service emkay-assist-ha.service emkay-assist-ssh.path emkay-mode.path \
-	emkay-ask-reboot.path emkay-ask-poweroff.path emkay-ask-services.path emkay-esphome.service emkay-ha-key.path emkay-face-chosen.path \
+	emkay-ask-reboot.path emkay-ask-poweroff.path emkay-ask-services.path emkay-ask-screen.path emkay-esphome.service emkay-ha-key.path emkay-face-chosen.path \
 	emkay-panel-full.service emkay-panel-full.path \
 	emkay-timezone.service emkay-timezone.path emkay-house-ca.service emkay-house-ca.path \
 	emkay-extras.service

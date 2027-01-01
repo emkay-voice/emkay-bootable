@@ -314,7 +314,11 @@ the first start and survives updates. Home Assistant asks for it when you add th
 device: it is on the device's page under **Device → In Home Assistant**, behind the
 code, with a button to copy it. There you can also make a new key, or turn the
 encryption off on a network you trust. A device added before it had a key: Home
-Assistant asks for the key after the update. This is the Emkay device (port 6054);
+Assistant asks for the key after the update. Home Assistant only says it wants a
+key, so the device says where it is: aloud, on its screen (OK takes the card away),
+and, when Home Assistant is Emkay's brain and the device is logged in, as a
+notification in Home Assistant. It does this once a day at most, and at once after
+a new key. The key itself is only on the unlocked page. This is the Emkay device (port 6054);
 Linux Voice Assistant's own device with Emkay Assist (port 6053) is not encrypted.
 For a network you share with others, HiveMind's key and allow-list for each client
 ([hivemind-homeassistant](https://github.com/JarbasHiveMind/hivemind-homeassistant)) go further.

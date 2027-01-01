@@ -1,0 +1,27 @@
+#!/bin/sh
+# The screen shows a card of the device's for a while, and then what it showed before
+# (emkay-ask-screen.service, as root – the device runs as emkay and asks in
+# /run/emkay-ask/screen):
+#
+#   ha-key   where Home Assistant's key is (the device's page, /ha-key – #25)
+#   back     what the screen showed before – only when it shows the card
+#
+# As emkay-wifi does with its QR code: the address in /run/emkay-screen.url,
+# and emkay-screen starts again with it. The Wi-Fi setup's own address is
+# never replaced or removed here.
+set -eu
+ASK=/run/emkay-ask/screen
+URL=/run/emkay-screen.url
+CARD=http://127.0.0.1/ha-key
+what=$(head -c 16 "$ASK" 2>/dev/null | tr -cd 'a-z-')
+rm -f "$ASK"
+case "$what" in
+	ha-key)
+		[ -s "$URL" ] && exit 0     # the Wi-Fi setup is on the screen
+		echo "$CARD" >"$URL" ;;
+	back)
+		[ "$(cat "$URL" 2>/dev/null)" = "$CARD" ] || exit 0
+		rm -f "$URL" ;;
+	*) exit 0 ;;
+esac
+systemctl try-restart emkay-screen.service

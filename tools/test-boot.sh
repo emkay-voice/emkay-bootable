@@ -8,6 +8,8 @@
 #   - the device's page answers (port 80), and Emkay thinks here
 #   - with Home Assistant (emkay-house ha): Linux Voice Assistant (6053, 6055)
 #     and Emkay Assist's page come up and OpenVoiceOS stands aside – and back
+#   - the device in Home Assistant (6054) is encrypted, and tells where its key
+#     is when it is turned away without it
 # The hardware services (listener, screen, board, start screen) do not start
 # in a container: there is no microphone and no screen
 # (ConditionVirtualization). OVOS runs as emkay's user services, so the
@@ -162,6 +164,43 @@ KEY
 		log "the device in Home Assistant is not encrypted as it should be"; ok=0
 		in_it journalctl -b -u emkay-esphome --no-pager -n 30 -o cat || true
 	fi
+fi
+
+# turned away without the key – as Home Assistant that had the device before the key, on a device
+# updated from an image without one (which starts as this one does: no key, no ha-encryption) –
+# the device tells where the key is: said (not checked here: no speaker), the card on the screen
+# (/run/emkay-screen.url; the screen itself doesn't start in a container), and OK takes it away (#25)
+if [ "$ok" = 1 ]; then
+	told=; card=
+	for _ in $(seq 20); do
+		told=$(in_it cat /home/emkay/.config/emkay/ha-key-told.json 2>/dev/null | tr -d '\r')
+		card=$(in_it cat /run/emkay-screen.url 2>/dev/null | tr -d '\r')
+		case "$told|$card" in *'"no key"'*'|http://127.0.0.1/ha-key') break ;; esac
+		sleep 2
+	done
+	page=$(curl -fsS http://127.0.0.1/think/api/ha-key 2>/dev/null || true)
+	curl -fsS -o /dev/null -X POST -H 'Content-Type: application/json' -d '{}' \
+		http://127.0.0.1/think/api/ha-key/done 2>/dev/null || true
+	gone=
+	for _ in $(seq 10); do
+		in_it test -e /run/emkay-screen.url || { gone=1; break; }
+		sleep 1
+	done
+	key=$(in_it cat /home/emkay/.config/emkay/ha-key 2>/dev/null | tr -d '\r')
+	case "$told|$card|$page|$gone" in
+		*'"no key"'*'|http://127.0.0.1/ha-key|'*'Home Assistant'*'|1')
+			if [ -z "$key" ]; then
+				log "no key on the device"; ok=0
+			elif case "$told$page" in *"$key"*) true ;; *) false ;; esac; then
+				log "the key itself was in what the device told"; ok=0
+			else
+				log "turned away without the key: the device tells where it is, on the screen until OK"
+			fi ;;
+		*)
+			log "turned away without the key: told ${told:-no}, screen ${card:-nothing}, page ${page:-no}, OK took it away: ${gone:-no}"
+			ok=0
+			in_it journalctl -b -u emkay-esphome -u emkay-ask-screen --no-pager -n 30 -o cat || true ;;
+	esac
 fi
 
 log "what failed:"
