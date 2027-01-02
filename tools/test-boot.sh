@@ -265,6 +265,102 @@ if [ -n "${REPORT_DIR:-}" ]; then
 	{ echo "## Just started"; echo; memory; } > "$REPORT_DIR/memory.md"
 fi
 
+# Emkay's voice (phoonnx, #41): a sentence through OpenVoiceOS' own voice (ovos-audio), and
+# how long and how much memory it takes. English's voice is in the image, so it is made with
+# the network shut out (HF_HUB_OFFLINE); Danish's is fetched, as it is when Danish is chosen.
+# On GitHub's Arm runner, which is faster than a Mark II or a Pi 4: the times are not theirs.
+if [ "$ok" = 1 ]; then
+	audio_mb() { in_it bash -c 'ps -o rss= -p "$(pgrep -d, -u emkay -f ovos-audio)" 2>/dev/null' | awk '{ s+=$1 } END { printf "%.0f", s/1024 }'; }
+	before=$(audio_mb)
+	spoke=$(in_it runuser -u emkay -- /home/emkay/.venvs/ovos/bin/python - <<'SPEAK' 2>&1 | tr -d '\r' | tail -1
+import threading, time
+from ovos_bus_client import Message, MessageBusClient
+bus = MessageBusClient()
+bus.run_in_thread()
+bus.connected_event.wait(30)
+started, ended = threading.Event(), threading.Event()
+bus.on("recognizer_loop:audio_output_start", lambda _m: started.set())
+bus.on("recognizer_loop:audio_output_end", lambda _m: ended.set())
+t = time.monotonic()
+bus.emit(Message("speak", {"utterance": "Hello, I am Emkay.", "lang": "en-US"}))
+if started.wait(180):
+    first = time.monotonic() - t
+    ended.wait(60)
+    t = time.monotonic()
+    started.clear()
+    bus.emit(Message("speak", {"utterance": "And I can say it again.", "lang": "en-US"}))
+    again = time.monotonic() - t if started.wait(60) else None
+    print(f"spoke {first:.1f} {again if again is None else round(again, 1)}")
+else:
+    print("silent")
+SPEAK
+)
+	after=$(audio_mb)
+	case "$spoke" in
+		spoke*) set -- $spoke
+			log "the voice through ovos-audio: first sentence after ${2} s, the next after ${3} s; ovos-audio ${before} -> ${after} MB" ;;
+		*) log "the voice through ovos-audio did not speak: $spoke"; ok=0
+			in_it journalctl -b _SYSTEMD_USER_UNIT=ovos-audio.service --no-pager -n 40 -o cat || true ;;
+	esac
+	# each voice in a process of its own, as ovos-audio opens one: its own time and memory
+	one_voice() { # lang who offline
+		in_it runuser -u emkay -- env HOME=/home/emkay HF_HUB_OFFLINE="$3" /home/emkay/.venvs/ovos/bin/python - "$1" "$2" "$3" <<'VOICE' 2>/dev/null | tr -d '\r' | tail -1
+import resource, sys, time, wave
+sys.path.insert(0, "/usr/local/lib/emkay")
+import voice
+lang, who, offline = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
+
+def rss():
+    with open("/proc/self/status") as f:
+        return next(int(l.split()[1]) for l in f if l.startswith("VmRSS")) / 1024
+
+sentence = {"en-US": "The weather tomorrow is sunny, with a light wind from the west.",
+            "da-DK": "Vejret i morgen bliver solrigt, med en let vind fra vest."}[lang]
+settings = voice.settings(lang, who)
+name = f"{voice.NAMES[who]}, {lang} ({settings['voice'].split('/')[-1]})"
+try:
+    from ovos_plugin_manager.tts import OVOSTTSFactory
+    base = rss()
+    t = time.monotonic()
+    tts = OVOSTTSFactory.create({"module": voice.PHOONNX, "lang": lang, voice.PHOONNX: settings})
+    made = time.monotonic() - t
+    t = time.monotonic()
+    tts.get_tts(sentence, "/tmp/voice-1.wav", lang=lang)
+    first = time.monotonic() - t
+    t = time.monotonic()
+    tts.get_tts(sentence + " " + sentence, "/tmp/voice-2.wav", lang=lang)
+    took = time.monotonic() - t
+    with wave.open("/tmp/voice-2.wav") as w:
+        speed = w.getnframes() / w.getframerate() / took
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    where = "in the image" if offline else "fetched"
+    print(f"| {name} | {where} | {made:.1f} s | {first:.1f} s | {took:.1f} s | {speed:.1f}× | "
+          f"{rss() - base:.0f} MB | {peak:.0f} MB |")
+except Exception as e:  # noqa: BLE001 - in the table
+    print(f"| {name} | failed: {type(e).__name__}: {str(e)[:80]} | | | | | | |")
+VOICE
+	}
+	measured=$(
+		echo "| Voice | Model | Plugin made | First sentence | Next (twice as long) | Speed | Memory for the voice | Whole process, highest |"
+		echo "|---|---|---:|---:|---:|---:|---:|---:|"
+		one_voice en-US emkay 1
+		one_voice da-DK emkay 0
+		one_voice en-US emkayla 0
+		echo
+		echo "Each voice in a process of its own. The first sentence includes opening the model; a fetched model is fetched there too."
+		echo "Speed: seconds of speech made per second. Memory for the voice: what the process grew by from just before the plugin was made."
+	)
+	echo "$measured"
+	if [ -n "${REPORT_DIR:-}" ]; then
+		{ echo; echo "## The voice (phoonnx)"; echo
+		  echo "Through ovos-audio: ${spoke:-nothing} (seconds to the first and the next sentence); ovos-audio ${before} MB before, ${after} MB after."
+		  echo; echo "$measured"; echo
+		  echo "Measured on GitHub's Arm runner, not on a Mark II or a Pi 4."
+		} >> "$REPORT_DIR/memory.md"
+	fi
+	echo "$measured" | grep -q "in the image | [0-9]" || { log "English's voice is not in the image, or did not speak"; ok=0; }
+fi
+
 # Emkay's language for OVOS here (emkay's own mycroft.conf, in the overlay
 # only), then a freshly started ovos-core in it
 CONF=/home/emkay/.config/mycroft/mycroft.conf

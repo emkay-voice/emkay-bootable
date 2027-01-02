@@ -70,6 +70,10 @@ fetch() { # repo ref dir
 }
 fetch "$EMKAY_REPO" "$EMKAY_REF" "$WORK/emkay.src"
 python3 "$HERE/tools/requirements.py" "$WORK/emkay.src" "$B"
+# Emkay's voices and its voice page, from the same Emkay: one list, not a copy that drifts (#41)
+cp "$WORK/emkay.src/py/emkay_mobile/phoonnx_voices.py" "$B/"
+mkdir -p "$B/pages" && cp -a "$WORK/emkay.src/py/emkay_voice" "$B/pages/emkay-voice"
+rm -rf "$B/pages/emkay-voice/__init__.py" "$B/pages/emkay-voice/__pycache__"
 fetch "$SJ201_REPO" "$SJ201_REF" "$B/sj201"
 fetch "$VF_REPO" "$VF_REF" "$WORK/vf.src"
 cp "$WORK/vf.src/sj201-rev10-pwm-fan-overlay.dts" "$B/"

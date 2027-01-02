@@ -138,8 +138,37 @@ What each language's skills understand is learnt while the image is built,
 for all 13 of Emkay's languages, so a new language answers at once. The
 speech is not: English's speech recognition and voice are in the image, and
 another language's are downloaded the first time it is chosen (NVIDIA's
-Parakeet for Danish, each language's own Piper voice) – so that first
+Parakeet for Danish, Emkay's voice for the language) – so that first
 switch needs the internet once.
+
+## Emkay's voice
+
+Emkay speaks with OpenVoiceOS' [phoonnx](https://github.com/TigreGotico/phoonnx),
+on the device, with the same voices as Emkay in a browser – one list, taken
+from the Emkay the image is built from (`phoonnx_voices.py` in
+[emkay](https://github.com/emkay-voice/emkay)):
+
+- **Emkay** is Miro, OpenVoiceOS' own voice: the same man in every language he
+  speaks (Danish, English, German, Spanish, French, Italian, Dutch,
+  Portuguese, Catalan, Basque, Galician and Swedish). Danish Miro is slowed
+  down a little; he talks fast.
+- **Emkayla** is Dii, the same woman in English, German, Spanish, Italian,
+  Dutch, Portuguese and Basque. Where she has no voice yet, Emkay speaks.
+- **A free voice** in every language, and Norwegian's voice (talesyntese).
+
+Choose on the device's page, under *Emkay's voice and ears*. The voice
+follows the language by itself; a voice you name yourself in
+`~/.config/mycroft/mycroft.conf` (`tts` → `ovos-tts-plugin-phoonnx` →
+`voice`) is left alone.
+
+**Licences.** Miro and Dii are **CC BY-NC-ND 4.0**, from TigreGotico: free
+for private use and for schools and clubs that don't charge; whoever charges
+for it or sells it asks TigreGotico first. The free voices are CC0 (Danish,
+English, German, Spanish, Dutch, Portuguese, Swedish, Norwegian), except
+French (CC BY-SA 4.0), Italian and Basque (CC BY 4.0), Catalan (Apache-2.0)
+and Galician (MIT). The page shows the licence of the voice that speaks.
+What turns text into sounds for most voices, espyak and scriptconv-copyleft,
+is GPL-3.0, and text2spoken's data is CC BY-SA 4.0.
 
 ## A ready-made Emkay
 
@@ -238,11 +267,11 @@ about itself and its room – Hygge, the Home buttons and the clock – and
 its answers back.
 The wake word stays on the device. A device without the memory to think
 itself (a Mark II, a small Pi) also hears and speaks in the house, when the house offers
-speech: Emkay Home's speech recognition and Piper at `/speech/`, reached
+speech: Emkay Home's speech recognition and voice at `/speech/`, reached
 through a small proxy in `emkay-house` that carries the device's key and
 checks the house's own certificate, so the sound never leaves the home and
-the device keeps some 300 MB free. Piper stays on the device as the fallback,
-so it says so if the house is away.
+the device keeps some 300 MB free. Its own voice (phoonnx) stays as the
+fallback, so it says so if the house is away.
 
 What a skill in the house shows comes to the screen of the Emkay that asked,
 and a tap on it goes back to that skill. Music is the house's too: the device
@@ -443,11 +472,12 @@ Raspberry Pi OS Lite (64-bit), with:
   ([`requirements/drop.txt`](requirements/drop.txt)); what a device needs is
   added ([`requirements/device.txt`](requirements/device.txt)): OVOS'
   listener, the microphones, speech recognition (OpenVoiceOS'
-  onnx-asr), Piper's voices, mpv for music, PHAL with the buttons and the
+  onnx-asr), Emkay's voice (phoonnx), mpv for music, PHAL with the buttons and the
   ring.
 - **Every language's intents, learnt** – padatious' cache for Emkay's 13
   languages, made while the image is started in a container
-  ([`tools/test-boot.sh`](tools/test-boot.sh)); only English's speech models.
+  ([`tools/test-boot.sh`](tools/test-boot.sh)); only English's speech models
+  and Emkay's English voice.
 - **Emkay's settings** as a distribution's, in
   [`/etc/mycroft/mycroft.conf`](rootfs/etc/mycroft/mycroft.conf): the wake
   word "hey M K", speech on the device, Emkay's intent pipeline (good

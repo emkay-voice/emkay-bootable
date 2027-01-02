@@ -5,7 +5,6 @@
 
 # speech and sound that are the browser's (the device has its own, device.txt)
 ovos-stt-plugin-browser
-ovos-tts-plugin-piper-browser
 ovos-tts-plugin-browser
 ovos-stt-plugin-whisper-browser
 ovos-audio-plugin-browser
