@@ -60,7 +60,7 @@ does for Emkay in a browser: each device stays itself, and borrows what it can't
 |---|---|
 | Listener: wake word, VAD, speech to text | ovos-core with every other skill: teachers, games, recipes, knowledge, timers and alarms, music providers, stories |
 | Audio transformers: autovolume, overheard manners | The home (ovos-PHAL-plugin-home and its brands), lent to the devices through peers |
-| ovos-audio with Piper, ovos-media for what plays here | The house's assistant (persona), when it is turned on |
+| ovos-audio with phoonnx, ovos-media for what plays here | The house's assistant (persona), when it is turned on |
 | PHAL: buttons, LED ring, volume, netpolicy, peers | The calendar, the lists, the house's music |
 | ovos-gui and Emkay's screen (ovos-gui-web / the device brain, [emkay#384](https://github.com/emkay-voice/emkay/issues/384)) | |
 | **ovos-core with the device skills** (below) | |
@@ -90,7 +90,7 @@ Everything else lives in the house, once, and every Emkay uses it.
    → local pipeline: stop · device skills (high) · the house ──HiveMind──► ovos-core: the maths teacher
                                                                            speak + gui.* + destination
    ◄────────────────────────────── answer, screen, sound ─────────────────┘
-   Piper speaks, ovos-gui-web shows the teacher's picture
+   phoonnx speaks, ovos-gui-web shows the teacher's picture
 ```
 
 ### Phase 1 – device skills without a voice of their own

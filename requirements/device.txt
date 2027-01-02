@@ -8,6 +8,12 @@
 # (emkay requirements/browser-nodeps.txt). Those are in device-nodeps.txt,
 # installed without their dependencies; their dependencies are here.
 
+# Emkay's voice: OpenVoiceOS' phoonnx, Miro (Emkay) and Dii (Emkayla) in
+# every language they have (#41). Emkay's own list has it too; the device
+# names it, as its mycroft.conf speaks with it. [espeak]: espyak, which makes
+# the sounds for most of the voices
+phoonnx[espeak]
+
 # the services a browser does not run (no [extras]: they bring plugins that
 # cap ovos-plugin-manager below 3)
 ovos-messagebus
@@ -56,8 +62,6 @@ sounddevice
 webrtcvad-wheels                  # VAD (webrtcvad)
 onnx-asr[cpu,hub]>=0.11.0,<0.13   # speech recognition (onnx-asr)
 ovos-spec-tools>=1.6.0a2,<2.0.0
-langcodes                         # voice (Piper)
-quebra-frases
 tqdm                              # openWakeWord on onnx (no tflite-runtime
 scipy                             # for Python 3.13: the plugin's [onnx])
 scikit-learn

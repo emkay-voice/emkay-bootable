@@ -18,6 +18,8 @@
 #   hey_emkay_v0.1.tflite .json   the same for LVA's openWakeWord (Emkay Assist)
 #   sendspin-cli/         the Sendspin player for Emkay Assist (its release tarball)
 #   screen/               ovos-gui-web, built
+#   phoonnx_voices.py     Emkay's voices (emkay py/emkay_mobile), beside voice.py
+#   pages/emkay-voice/    Emkay's voice page (emkay py/emkay_voice)
 #   pins.env              what all of it was taken from
 #
 # Nothing here starts a service: the image is not running.
@@ -229,6 +231,10 @@ echo i2c-dev > /etc/modules-load.d/emkay-i2c.conf
 
 step "Emkay's wake word and screen"
 install -D -m 644 $B/hey_emkay_v0.1.onnx /usr/share/emkay/wakewords/hey_emkay_v0.1.onnx
+# Emkay's voices and voice page, from the Emkay this image is built from (#41)
+install -D -m 644 $B/phoonnx_voices.py /usr/local/lib/emkay/phoonnx_voices.py
+rm -rf /usr/share/emkay/pages/emkay-voice
+cp -a $B/pages/emkay-voice /usr/share/emkay/pages/emkay-voice
 rm -rf /usr/share/emkay/screen
 cp -a $B/screen /usr/share/emkay/screen
 sed "s|__EMKAY_RELEASE__|Emkay for the $( [ "$KIND" = mark2 ] && echo Mark II || echo Raspberry Pi ) · ${EMKAY_BOOTABLE_VERSION:-dev}|" \
@@ -342,10 +348,16 @@ def stt(lang):
     print(f"  {lang}: {model_id}")
     s._load_with_fallback(model_id, lang)
 
-def tts(lang, voice):
+def tts(lang, who="emkay"):
+    # phoonnx fetches a voice at its first sentence: Emkay's English voice now
+    # (voice.py's choice, from Emkay's list); another language's when it is chosen
+    import sys
+    sys.path.insert(0, "/usr/local/lib/emkay")
+    import voice
     from ovos_plugin_manager.tts import OVOSTTSFactory
-    t = OVOSTTSFactory.create({"module": "ovos-tts-plugin-piper", "lang": lang,
-                               "ovos-tts-plugin-piper": {"voice": voice}})
+    settings = voice.settings(lang, who)
+    print(f"  {lang}: {settings['voice']}")
+    t = OVOSTTSFactory.create({"module": voice.PHOONNX, "lang": lang, voice.PHOONNX: settings})
     t.get_tts("Hello", "/tmp/emkay-hello.wav")
 
 def m2v():
@@ -358,8 +370,7 @@ def m2v():
 tryit("openWakeWord", oww)
 tryit("intent model (m2v)", m2v)
 tryit("speech recognition, English", lambda: stt("en-US"))
-# "default": Alan for English, each language's own voice for the others
-tryit("voice, English (Alan)", lambda: tts("en-US", "default"))
+tryit("voice, English (Emkay)", lambda: tts("en-US"))
 EOF
 
 step "Services"

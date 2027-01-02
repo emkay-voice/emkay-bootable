@@ -430,7 +430,7 @@ def save(li, ca=None):
     HOUSE.write_text(json.dumps(li, indent=1))
     HOUSE.chmod(0o600)
     if li.get("lang"):
-        set_lang(li["lang"], (li.get("speech") or {}).get("voice"))
+        set_lang(li["lang"], li.get("speech") or {})
     # a new house is a new HiveMind node: forget the old one's pinned key
     for old in (Path.home() / ".config/hivemind/emkay").glob("*"):
         if old.is_file():
@@ -581,8 +581,8 @@ class Asking:
         self._set(state="gone")
 
 
-# Piper's voice, named for the language (voice.py: "default" made Danish Norwegian)
-from voice import voice_for  # noqa: E402 - beside this file in /usr/local/lib/emkay
+# phoonnx' voice, named for the language (voice.py: Emkay's own list)
+import voice  # noqa: E402 - beside this file in /usr/local/lib/emkay
 
 
 def formats_for(lang):
@@ -596,25 +596,32 @@ def formats_for(lang):
     return {"time_format": "full", "date_format": "DMY"}
 
 
-def set_lang(lang, voice=None):
-    """The house's language, so this device hears and speaks it too – with
-    the house's own voice for it when the house names one."""
+def set_lang(lang, speech=None):
+    """The house's language, so this device hears and speaks it too – and who
+    speaks (Emkay or Emkayla) when the house says so. The house's own voice
+    (a Piper voice from a house before phoonnx, emkay-home's speech.py) is
+    not taken: the device speaks with Emkay's voice for the language."""
+    speech = speech or {}
     try:
         conf = json.loads(USER_CONF.read_text()) if USER_CONF.exists() else {}
     except ValueError:
         return
-    piper = conf.setdefault("tts", {}).setdefault("ovos-tts-plugin-piper", {})
-    voice = voice_for(lang, voice)
-    formats = formats_for(lang)
-    if conf.get("lang") != lang or (voice and piper.get("voice") != voice) \
-            or any(conf.get(k) != v for k, v in formats.items()):
-        conf["lang"] = lang
-        conf.update(formats)
-        if voice:
-            conf["tts"].setdefault("module", "ovos-tts-plugin-piper")
-            piper["voice"] = voice
+    before = json.dumps(conf, sort_keys=True)
+    conf["lang"] = lang
+    conf.update(formats_for(lang))
+    own = conf.setdefault("tts", {}).setdefault(voice.PHOONNX, {})
+    if speech.get("who") in voice.pv.WHO:
+        own["who"] = speech["who"]
+    if not own:
+        conf["tts"].pop(voice.PHOONNX)
+    if not conf["tts"]:
+        conf.pop("tts")
+    changed = json.dumps(conf, sort_keys=True) != before
+    if changed:
         USER_CONF.parent.mkdir(parents=True, exist_ok=True)
         USER_CONF.write_text(json.dumps(conf, indent=2))
+    # then the voice for the language, before the voice starts again
+    if voice.fix(USER_CONF) or changed:
         subprocess.run(["systemctl", "--user", "--no-block", "restart",
                         "ovos-listener.service", "ovos-audio.service", "ovos-core.service"], check=False)
 
@@ -648,13 +655,13 @@ def forget():
 # --- speech in the house -----------------------------------------------------
 #
 # A device without the memory to think here (can_self) hears and speaks in the
-# house too: Emkay Home serves speech recognition and Piper at /speech/stt/ and
+# house too: Emkay Home serves speech recognition and a voice at /speech/stt/ and
 # /speech/tts/ for a paired Emkay (its HiveMind key as a Bearer token), as it
 # does for Emkay in a browser. OpenVoiceOS' own server plugins talk to a small
 # proxy here, which adds the key and checks the house's own certificate
 # authority – the plugins can do neither. The device keeps the wake word, the
-# VAD and the playing; Piper stays as the fallback, so "I can't reach the
-# house" is still said.
+# VAD and the playing; its own voice (phoonnx) stays as the fallback, so "I
+# can't reach the house" is still said.
 
 SPEECH_PORT = 8597
 SPEECH_KEY = "emkay_house_speech"     # marks what speech_in_house wrote in USER_CONF
@@ -925,7 +932,9 @@ def speech_in_house(on):
                        "ovos-stt-plugin-server": {"url": f"{local}/stt", "timeout": 15}}
         tts = conf.setdefault("tts", {})
         tts["module"] = "ovos-tts-plugin-server"
-        tts["fallback_module"] = "ovos-tts-plugin-piper"
+        tts["fallback_module"] = voice.PHOONNX
+        # opened only when the house is away: until then it costs this device nothing
+        tts["preload_fallback"] = False
         tts["ovos-tts-plugin-server"] = {"host": f"{local}/tts", "v2": True}
         conf[SPEECH_KEY] = True
     elif conf.pop(SPEECH_KEY, False):
@@ -933,7 +942,8 @@ def speech_in_house(on):
         tts = conf.get("tts", {})
         tts.pop("ovos-tts-plugin-server", None)
         tts.pop("fallback_module", None)
-        tts["module"] = "ovos-tts-plugin-piper"
+        tts.pop("preload_fallback", None)
+        tts["module"] = voice.PHOONNX
     if json.dumps(conf, sort_keys=True) == before:
         return
     USER_CONF.parent.mkdir(parents=True, exist_ok=True)
@@ -1299,7 +1309,7 @@ def qr_svg(text):
 
 def speak(text, lang):
     """Say it on the device: through OpenVoiceOS' voice when it runs, else – with
-    Home Assistant, when no OpenVoiceOS runs – with Piper here, straight to the
+    Home Assistant, when no OpenVoiceOS runs – with phoonnx here, straight to the
     speaker, so the code is said in every mode."""
     if not is_assist():
         from ovos_bus_client import Message, MessageBusClient
@@ -1317,10 +1327,10 @@ def speak(text, lang):
 def speak_here(text, lang):
     import tempfile
     from ovos_plugin_manager.tts import OVOSTTSFactory
-    from voice import voice_for
     try:
-        tts = OVOSTTSFactory.create({"module": "ovos-tts-plugin-piper", "lang": lang,
-                                     "ovos-tts-plugin-piper": {"voice": voice_for(lang) or voice_for("en")}})
+        conf = json.loads(USER_CONF.read_text()) if USER_CONF.exists() else {}
+        tts = OVOSTTSFactory.create({"module": voice.PHOONNX, "lang": lang,
+                                     voice.PHOONNX: voice.settings(lang, voice.who({**conf, "lang": lang}))})
         with tempfile.NamedTemporaryFile(suffix=".wav") as wav:
             tts.get_tts(text, wav.name, lang=lang)
             subprocess.run(["pw-play", wav.name], check=False, timeout=60)
@@ -2076,12 +2086,25 @@ def run_page(port=80):
         "ovos.emkay_device.device.ha.on": device_ha_set(True), "ovos.emkay_device.device.ha.off": device_ha_set(False),
     })
 
+    # Emkay's voice page (Emkay's own, from the Emkay the image is built from): who speaks
+    def voice_who(d, _h):
+        if voice.choose((d or {}).get("who")):
+            subprocess.run(["systemctl", "--user", "--no-block", "restart", "ovos-audio.service"], check=False)
+        return voice.state()
+
+    devicepanel.HANDLERS.update({
+        "ovos.emkay.voice.get": lambda _d, _h: voice.state(), "ovos.emkay.voice.who": voice_who,
+    })
+
     # the pages of use where Emkay thinks now: OpenVoiceOS' control panel only where OpenVoiceOS
     # runs, Emkay Assist's only with Home Assistant
     def shown(page_id):
         # Emkay Assist (Home Assistant, a speaker) has no OpenVoiceOS, and its own page
         if page_id == "emkay-assist":
             return is_assist()
+        # the voice page is OpenVoiceOS' voice: Home Assistant speaks with its own
+        if page_id == "emkay-voice":
+            return not is_assist()
         return True
 
     devicepanel.SHOWN = shown
