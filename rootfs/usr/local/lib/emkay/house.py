@@ -719,7 +719,11 @@ SKILL_INTENT = re.compile(r"^[^.:\s]+\.[^.:\s]+:")    # "ovos-skill-date-time.op
 ASK = "emkay.house.ask"              # the house stage's match (emkay-house-pipeline)
 FROM_HOUSE = "emkay_from_house"
 #: the device's answers to the house's questions about it (emkay-home hive.py ALLOWED)
-REPLIES = ("ovos.common_play.SEI.get.response", "mycroft.volume.get.response", "mycroft.mic.get_status.response")
+REPLIES = ("ovos.common_play.SEI.get.response", "mycroft.volume.get.response", "mycroft.mic.get_status.response",
+           "ovos.common_play.status.response")
+#: what the device's player (ovos-media) does: PLAYING, PAUSED or STOPPED, and what it plays
+PLAYER_STATUS = "ovos.common_play.status.response"
+PLAYER_KEYS = ("player_state", "media_state", "media_type")
 #: the house's buttons (ovos-skill-home-panel here) ask the house's smart home, not the
 #: device's own: these go up in this device's session, and the answers come back down
 #: (emkay-home hive.py ALLOWED). The device's own ovos-PHAL-plugin-home is off meanwhile.
@@ -1210,6 +1214,27 @@ def run_bridge():
     for t in REPLIES:
         local.on(t, replied)
 
+    # what the device's player does, as the house last heard it
+    played = {"status": None}
+
+    def player_status(m):
+        """A speaker: the device's player tells what it does when it changes – also an outside
+        player it drives over MPRIS, such as Music Assistant's – and the house's OCP hears it in
+        this device's session. Without it the house takes "pause", "next" and "stop" for nothing
+        playing and lets them fall through to a fallback; with it, it sends them down to the
+        player here. Only a change goes up."""
+        if (m.context or {}).get(FROM_HOUSE):
+            return      # the house asked: replied sends it
+        status = {k: (m.data or {}).get(k) for k in PLAYER_KEYS if (m.data or {}).get(k) is not None}
+        if "player_state" not in status or status == played["status"]:
+            return
+        if hm.connected_event.is_set() and hm.handshake_event.is_set():
+            played["status"] = status
+        up(Message(PLAYER_STATUS, status))
+
+    if not hyb:     # a display has OCP here, in its own ovos-core
+        local.on(PLAYER_STATUS, player_status)
+
     def home_asked(m):
         """The screen here asks the house: its smart home for the buttons (HOME_ASKS), who is here (BADGE)."""
         if not (m.context or {}).get(FROM_HOUSE):
@@ -1234,6 +1259,9 @@ def run_bridge():
                 was = now
                 if now:     # the screen asked when it came up, maybe before there was a house to ask
                     up(Message(BADGE[0], {"id": "people"}))
+                    if not hyb:     # a house that came again knows nothing of the player here
+                        played["status"] = None
+                        local.emit(Message("ovos.common_play.status"))
             time.sleep(2)
 
     threading.Thread(target=watch, daemon=True).start()
