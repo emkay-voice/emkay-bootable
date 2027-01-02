@@ -281,11 +281,29 @@ bus.connected_event.wait(30)
 started, ended = threading.Event(), threading.Event()
 bus.on("recognizer_loop:audio_output_start", lambda _m: started.set())
 bus.on("recognizer_loop:audio_output_end", lambda _m: ended.set())
+
+# the answer has the question's own name, with "speaking" in it (ovos-audio handle_speak_status)
+silent = threading.Event()
+bus.on("mycroft.audio.is_speaking", lambda m: "speaking" in m.data and not m.data["speaking"] and silent.set())
+
+def quiet(seconds=120):
+    # ovos-audio says "start" once for a queue, not per sentence: wait for it to be quiet
+    # (the device may be saying something of its own, as where Home Assistant's key is)
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        silent.clear()
+        bus.emit(Message("mycroft.audio.is_speaking"))
+        if silent.wait(3):
+            return
+        time.sleep(1)
+
+quiet()
 t = time.monotonic()
 bus.emit(Message("speak", {"utterance": "Hello, I am Emkay.", "lang": "en-US"}))
 if started.wait(180):
     first = time.monotonic() - t
     ended.wait(60)
+    quiet()
     t = time.monotonic()
     started.clear()
     bus.emit(Message("speak", {"utterance": "And I can say it again.", "lang": "en-US"}))
