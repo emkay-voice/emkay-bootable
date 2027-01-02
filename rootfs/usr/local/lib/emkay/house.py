@@ -933,6 +933,8 @@ def speech_in_house(on):
         tts = conf.setdefault("tts", {})
         tts["module"] = "ovos-tts-plugin-server"
         tts["fallback_module"] = voice.PHOONNX
+        # opened only when the house is away: until then it costs this device nothing
+        tts["preload_fallback"] = False
         tts["ovos-tts-plugin-server"] = {"host": f"{local}/tts", "v2": True}
         conf[SPEECH_KEY] = True
     elif conf.pop(SPEECH_KEY, False):
@@ -940,6 +942,7 @@ def speech_in_house(on):
         tts = conf.get("tts", {})
         tts.pop("ovos-tts-plugin-server", None)
         tts.pop("fallback_module", None)
+        tts.pop("preload_fallback", None)
         tts["module"] = voice.PHOONNX
     if json.dumps(conf, sort_keys=True) == before:
         return
